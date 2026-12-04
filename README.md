@@ -102,6 +102,20 @@ Descarga desde la [**web de Shakes**](https://iamjuaness.github.io/Shakes/) o de
 
 Hay un proyecto de ejemplo en [`ejemplos/La_ultima_farola.shks`](ejemplos/La_ultima_farola.shks).
 
+## Política de firma de código (Code signing policy)
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+El instalador de Windows se compila desde este repositorio en GitHub Actions (`.github/workflows/build.yml`) y se firma antes de publicar cada release. Cómo está montado: [`docs/firma.md`](docs/firma.md).
+
+- **Autores y revisores** (*Committers and reviewers*): [iamjuaness](https://github.com/iamjuaness). Los cambios de otras personas (pull requests) se revisan antes de aceptarlos.
+- **Aprobadores** (*Approvers*): [iamjuaness](https://github.com/iamjuaness). Cada petición de firma se aprueba a mano.
+
+**Privacidad:** este programa no transfiere información a otros sistemas en red, salvo cuando lo pide quien lo usa o lo instala (*This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it*). Las únicas conexiones son estas, y ninguna envía tus textos:
+- buscar actualizaciones en GitHub (se desactiva en Ajustes);
+- instalar plugins desde GitHub;
+- descargar el diccionario ortográfico de un idioma distinto del español o el inglés desde jsDelivr.
+
 ## Plugins
 
 Un plugin es un archivo JSON. Los de temas y estructuras **no ejecutan código**: solo aportan datos validados. Los de herramientas (`"tool": "id"` y `"main": "main.js"`) traen su código compilado con `npm run plugins` desde [`plugins/herramientas`](plugins/herramientas); Shakes pide confirmación antes de instalarlos y los incluidos en la app se actualizan solos. Todo se instala desde la pestaña **Plugins**, que también lista los de la carpeta [`plugins/`](plugins/README.md).

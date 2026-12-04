@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Configuración de artefacto de SignPath (slug «instalador»): copia este contenido en el proyecto de SignPath.
+     El artefacto que sube el CI es un zip con el instalador NSIS de Windows; se firma con Authenticode.
+     SignPath Foundation exige fijar el nombre y la versión del producto: `version` lo pasa el CI en cada release. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="Shakes_${version}_x64-setup.exe" product-name="Shakes" product-version="${version}">
+      <authenticode-sign/>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

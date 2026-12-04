@@ -17,16 +17,17 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.v.outputs.tag }}
+      version: ${{ steps.v.outputs.version }}
       publicar: ${{ steps.v.outputs.publicar }}
     steps:
       - uses: actions/checkout@v4
       - id: v
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"; echo "publicar=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"; echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"; echo "publicar=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           tag="v$(node -p "require('./package.json').version")"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/master ] && [ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
             echo "publicar=true" >> "$GITHUB_OUTPUT"; echo "Versión nueva: se publicará $tag"
           else
@@ -34,7 +35,10 @@ jobs:
           fi
 
   windows:
+    needs: version
     runs-on: windows-latest
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }} # firma gratuita de SignPath Foundation (ver docs/firma.md)
     steps:
       - uses: actions/checkout@v4
 
@@ -69,6 +73,49 @@ jobs:
           else
             npm run tauri build
           fi
+
+      # Solo al publicar y con SignPath configurado: el instalador sale firmado (Authenticode) por SignPath Foundation.
+      # Cada firma la aprueba a mano un aprobador del proyecto en SignPath; el job espera hasta una hora.
+      - name: Subir instalador sin firmar
+        id: sin-firmar
+        if: needs.version.outputs.publicar == 'true' && env.SIGNPATH_API_TOKEN != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shakes-windows-sin-firmar
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+
+      - name: Firmar con SignPath
+        if: steps.sin-firmar.outcome == 'success'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'Shakes' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_SLUG || 'instalador' }}
+          github-artifact-id: ${{ steps.sin-firmar.outputs.artifact-id }}
+          parameters: |
+            version: "${{ needs.version.outputs.version }}"
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: firmado
+
+      # El .exe firmado cambia sus bytes: la firma del actualizador (.sig) se vuelve a hacer sobre él.
+      - name: Usar el instalador firmado
+        if: steps.sin-firmar.outcome == 'success'
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          cd src-tauri/target/release/bundle/nsis
+          for f in ../../../../../firmado/*.exe; do cp -f "$f" .; done
+          if ls *.sig >/dev/null 2>&1; then
+            rm -f *.sig
+            for f in *.exe; do npx tauri signer sign "$f"; done
+          fi
+          ls -la
 
       - uses: actions/upload-artifact@v4
         with:

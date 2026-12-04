@@ -5,8 +5,10 @@ instalador de Windows (`.exe`) y el de Mac (`.dmg`). Lo hace `scripts/virustotal
 `.github/workflows/build.yml`.
 
 - **0 detecciones**: ✅ se publica.
-- **1 o 2**: ⚠️ se publica igual. Suelen ser falsos positivos de apps sin firma digital.
-- **3 o más**: ❌ la release **no** se publica. Revisa los informes en el log del job.
+- **Detecciones por aprendizaje automático o heurística** (por ejemplo `Wacatac.B!ml`, `grayware_confidence_60%` o un simple `Unsafe`): ⚠️ se publica igual. Son los falsos positivos típicos de una app nueva sin firma digital. La tabla muestra cada motor y su resultado.
+- **3 o más detecciones con una firma concreta** (una familia de malware con nombre): ❌ la release **no** se publica. Revisa los informes en el log del job.
+
+Para reducir los falsos positivos, firma el instalador: ver [`firma.md`](firma.md).
 
 La tabla con el resultado y el enlace a cada informe se añade al final de las notas de la release y al resumen del
 job en GitHub Actions.
