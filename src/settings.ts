@@ -14,9 +14,22 @@ export interface Settings {
   fontSize: number; // px del texto del editor
   width: number; // ancho máximo de la columna de texto, en px
   tour: boolean; // el recorrido de la primera vez ya se vio
+  sencillo: boolean; // interfaz reducida a escribir (manuscrito, fichas, corcho, progreso); el resto, con «Todas las herramientas»
+  letra: Letra; // tipografía del editor (las dos últimas, pensadas para leer con dificultad)
+  interlineado: number; // alto de línea del editor
+  espaciado: number; // espacio entre letras, en em
+  foco: boolean; // atenúa todo menos el párrafo en que se escribe
 }
+export type Letra = "auto" | "serif" | "sans" | "atkinson" | "opendyslexic";
+export const LETRAS: Record<Letra, string | null> = {
+  auto: null, // la del tema
+  serif: 'Georgia, "Iowan Old Style", "Palatino Linotype", serif',
+  sans: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+  atkinson: '"Atkinson Hyperlegible", system-ui, sans-serif',
+  opendyslexic: '"OpenDyslexic", system-ui, sans-serif',
+};
 
-export const DEFAULTS: Settings = { lang: detectLang(), theme: "auto", copyMinutes: 10, checkUpdates: true, spell: true, quiet: false, fontSize: 19, width: 700, tour: false };
+export const DEFAULTS: Settings = { lang: detectLang(), theme: "auto", copyMinutes: 10, checkUpdates: true, spell: true, quiet: false, fontSize: 19, width: 700, tour: false, sencillo: true, letra: "auto", interlineado: 1.75, espaciado: 0, foco: false };
 
 let cur: Settings = DEFAULTS;
 const subs = new Set<() => void>();
@@ -24,7 +37,12 @@ const apply = (s: Settings) => { cur = s; setLang(s.lang); subs.forEach((f) => f
 
 export const getSettings = () => cur;
 export async function loadSettings(): Promise<void> {
-  try { apply({ ...DEFAULTS, ...((await idbGet<Partial<Settings>>("settings")) ?? {}) }); } catch { apply(DEFAULTS); }
+  try {
+    const guardados = await idbGet<Partial<Settings>>("settings");
+    // Quien ya usaba Shakes (vio el recorrido) sigue con la interfaz completa; quien llega nuevo empieza en la sencilla.
+    const sencillo = guardados?.sencillo ?? !guardados?.tour;
+    apply({ ...DEFAULTS, ...(guardados ?? {}), sencillo });
+  } catch { apply(DEFAULTS); }
 }
 export function saveSettings(patch: Partial<Settings>) {
   apply({ ...cur, ...patch });

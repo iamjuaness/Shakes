@@ -2,6 +2,13 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import Root from "./Root";
 import "./App.css";
+// Letras legibles para el ajuste «Letra del texto» (el navegador solo las descarga si se usan).
+import "@fontsource/atkinson-hyperlegible/400.css";
+import "@fontsource/atkinson-hyperlegible/400-italic.css";
+import "@fontsource/atkinson-hyperlegible/700.css";
+import "@fontsource/opendyslexic/400.css";
+import "@fontsource/opendyslexic/400-italic.css";
+import "@fontsource/opendyslexic/700.css";
 import { idbGet } from "./store";
 import { normalize } from "./tree";
 import { loadSettings } from "./settings";
@@ -29,3 +36,6 @@ async function boot() {
   );
 }
 boot();
+
+// Versión web: se instala como app y funciona sin conexión (public/sw.js). En el escritorio no hace falta.
+if (import.meta.env.PROD && !enTauri() && "serviceWorker" in navigator) navigator.serviceWorker.register(import.meta.env.BASE_URL + "sw.js").catch(() => {});

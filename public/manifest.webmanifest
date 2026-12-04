@@ -1,0 +1,14 @@
+{
+  "name": "Shakes",
+  "short_name": "Shakes",
+  "description": "Escribe historias: manuscrito, fichas, corcho y exportación. Funciona sin conexión.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f6fb",
+  "theme_color": "#6240d8",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

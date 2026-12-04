@@ -1,0 +1,9 @@
+{
+  "shakes": 1,
+  "id": "proceso",
+  "name": "Registro del proceso",
+  "version": "1.0.0",
+  "description": "Anota cuánto tecleas, pegas y borras cada día y genera un informe con la huella del texto para enseñar cómo escribiste tu obra. No prueba autoría ni detecta IA.",
+  "tool": "proceso",
+  "main": "main.js"
+}

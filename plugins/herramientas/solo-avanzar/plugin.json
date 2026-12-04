@@ -1,0 +1,9 @@
+{
+  "shakes": 1,
+  "id": "solo-avanzar",
+  "name": "Solo avanzar",
+  "version": "1.0.0",
+  "description": "Un botón junto al texto que impide borrar mientras escribes: el primer borrador sale entero y lo corriges después.",
+  "tool": "solo-avanzar",
+  "main": "main.js"
+}

@@ -9,12 +9,15 @@ import { PASO, colocar, familia } from "./arbol-genealogico/familia.ts";
 import { docxBloques, estructura, mdBloques } from "../../src/importar.ts";
 import { toFountain, toLatex } from "../../src/formatos.ts";
 import { aplicar, bloques, corregirSeguras, informe, revisarLibro } from "./mesa-edicion/analisis.ts";
-import { frases } from "./lectura-voz/frases.ts";
 import { carta, dossierMd } from "./kit-publicacion/dossier.ts";
 import { revisarEscena, separar, voces } from "./mesa-edicion/narracion.ts";
 import { generar } from "./_comun/nombres.ts";
 import { cardToMd, nombreArchivo } from "./obsidian-sync/obsidian.ts";
 import { resumir } from "./resumen-escenas/resumen.ts";
+import { csv, limite, resumen as resumenEnvios, vencidos } from "./envios/envios.ts";
+import type { Envio } from "./envios/envios.ts";
+import { calendario, formatear } from "./serial/serial.ts";
+import { anotar, huella, informeHtml, totales } from "./proceso/proceso.ts";
 
 // ortografía (corrector simulado: solo conoce estas palabras)
 const dicc = { correct: (w: string) => ["hola", "mundo", "casa", "la", "es", "de"].includes(w.toLowerCase()) };
@@ -457,7 +460,7 @@ import { readFileSync } from "node:fs";
   console.log("idiomas y magia ok");
 }
 
-// mesa de edición, lectura en voz alta y kit de publicación
+// mesa de edición y kit de publicación
 {
   const html = '<p>Dijo <strong>hola</strong> &amp; "adiós"...</p><ul><li><p>uno</p></li></ul><p>a<br>b</p>';
   assert.deepEqual(bloques(html).map((b) => b.texto), ['Dijo hola & "adiós"...', "uno", "a\nb"]);
@@ -482,7 +485,6 @@ import { readFileSync } from "node:fs";
   const inf = informe(libro, hs);
   assert.ok(inf[0].palabras > 10 && inf[0].dialogo > 0 && inf[1].avisos.includes("Vacío."));
 
-  assert.deepEqual(frases("Hola. ¿Qué tal? …").map((f) => f.t), ["Hola.", "¿Qué tal?"]);
   assert.ok(carta({ genero: "thriller" }, "Ruido", "Ana", 81234).includes("81.000 palabras"));
   assert.ok(dossierMd({ logline: "Una frase." }, "Ruido", "Ana").includes("## Logline"));
   console.log("edición ok");
@@ -528,4 +530,40 @@ import { readFileSync } from "node:fs";
   assert.ok(reglas("Er kam , sah und ging.", "de").includes("espacio-signo"));
 
   console.log("edición avanzada ok");
+}
+
+// envíos
+{
+  const e = (x: Partial<Envio>): Envio => ({ id: "x", destino: "Agencia", tipo: "agente", fecha: "2026-10-01", estado: "enviado", semanas: 4, notas: "", ...x });
+  const l = [e({ id: "a" }), e({ id: "b", estado: "pidio", semanas: 0 }), e({ id: "c", estado: "rechazo" }), e({ id: "d", fecha: "2026-11-20" })];
+  assert.equal(limite(l[0]), "2026-10-29");
+  assert.deepEqual(vencidos(l, "2026-12-04").map((x) => x.id), ["a"], "sin plazo o ya respondido no vence");
+  assert.deepEqual(resumenEnvios(l), { total: 4, abiertos: 3, respondidos: 2, interes: 1, tasa: 25 });
+  assert.equal(csv([e({ notas: 'dijo "sí", luego no' })], ["A"]).split("\n")[1], 'Agencia,agente,2026-10-01,enviado,4,2026-10-29,"dijo ""sí"", luego no"');
+}
+
+// publicación por entregas
+{
+  const html = '<p data-sp="x">Era <em>muy</em> tarde<span data-pie="una%20nota"></span>.</p><hr><p><strong>Fin</strong> &amp; ya</p><p><img src="data:image/jpeg;base64,AAA"></p>';
+  assert.equal(formatear(html, "html"), '<p>Era <em>muy</em> tarde<sup>[1]</sup>.</p><p style="text-align:center">* * *</p><p><strong>Fin</strong> &amp; ya</p><p></p><p style="text-align:center">* * *</p><p><sup>[1]</sup> una nota</p>');
+  assert.equal(formatear(html, "texto"), "Era muy tarde[1].\n\n* * *\n\nFin & ya\n\n* * *\n\n[1] una nota");
+  assert.equal(formatear(html, "markdown"), "Era *muy* tarde[1].\n\n---\n\n**Fin** & ya\n\n---\n\n[1] una nota");
+  assert.equal(formatear("<p>Era <em>muy</em></p><blockquote><p>cita</p></blockquote>", "bbcode"), "Era [i]muy[/i]\n\n[quote]cita[/quote]");
+  const c = calendario(["1", "2", "3"], { "1": { id: "1", publicado: "2026-12-01" } }, "2026-12-04", 7);
+  assert.deepEqual(c, { fechas: { "2": "2026-12-04", "3": "2026-12-11" }, reserva: 2, semanas: 2 });
+}
+
+// registro del proceso
+{
+  let r = anotar(undefined, "2026-12-03", { tecleado: 300, minutos: 5 });
+  r = anotar(r, "2026-12-04", { tecleado: 100, pegado: 100, borrado: 7, minutos: 2 }, [{ fecha: "2026-12-04T10:00:00Z", cap: "c", n: 250 }]);
+  r = anotar(r, "2026-12-04", { tecleado: 100 });
+  assert.equal(r.desde, "2026-12-03");
+  assert.deepEqual(r.dias["2026-12-04"], { tecleado: 200, pegado: 100, borrado: 7, minutos: 2 });
+  assert.deepEqual(totales(r), { tecleado: 500, pegado: 100, borrado: 7, minutos: 7, dias: 2, pctTecleado: 83 });
+  const h = await huella("hola");
+  assert.equal(h, "b221d9dbb083a7f33428d7c2a3c3198ae925614d70210e28716ccaa7cd4ddb79");
+  const tx = Object.fromEntries(["titulo", "obra", "autor", "palabras", "generado", "periodo", "tecleado", "pegado", "borrado", "minutos", "dias", "porDia", "fecha", "pegados", "huella", "huellaD", "aviso", "capitulo", "car"].map((k) => [k, k])) as any;
+  const inf = informeHtml({ obra: "<Mi libro>", autor: "Ana", palabras: 1200, hash: h, registro: r, ahora: "2026-12-04T12:00:00Z", caps: { c: "Capítulo 1" }, tx, lang: "es" });
+  assert.ok(inf.includes("&lt;Mi libro&gt;") && inf.includes(h) && inf.includes("Capítulo 1") && inf.includes("(83 %)"));
 }

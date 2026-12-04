@@ -1,0 +1,9 @@
+{
+  "shakes": 1,
+  "id": "envios",
+  "name": "Registro de envíos",
+  "version": "1.0.0",
+  "description": "Anota a qué agentes, editoriales, revistas o concursos mandas tu obra, en qué queda cada envío y cuáles pasaron el plazo sin respuesta. Exporta a hoja de cálculo.",
+  "tool": "envios",
+  "main": "main.js"
+}

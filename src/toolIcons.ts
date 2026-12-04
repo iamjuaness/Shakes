@@ -1,6 +1,10 @@
 // Iconos de la barra de herramientas: trazos SVG en una caja de 24×24, por id de herramienta.
 // Un plugin de terceros puede traer el suyo en `ToolPlugin.icon`.
 export const TOOL_ICONS: Record<string, string> = {
+  envios: "M3 6h18v12H3zM3 6l9 7 9-7",
+  serial: "M4 5h16v15H4zM8 3v4M16 3v4M4 10h16M8 14l2 2 4-4",
+  proceso: "M6 3h9l3 3v15H6zM9 12l2 2 4-4",
+  "solo-avanzar": "M4 6l7 6-7 6zM13 6l7 6-7 6z",
   "arbol-genealogico": "M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",
   "arcos-personaje": "M3 20c4 0 5-14 10-14 4 0 5 6 8 6M3 4v16h18",
   borrador: "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8",
@@ -14,7 +18,6 @@ export const TOOL_ICONS: Record<string, string> = {
   inconsistencias: "M12 3l10 18H2zM12 10v5M12 17.500v.500",
   "linter-estilo": "M4 5h16M4 10h10M4 15h7M13 17l3 3 5-6",
   "mesa-edicion": "M4 3h12v18H4zM8 8h4M8 12h3M13 17l7-7-2-2-7 7v2z",
-  "lectura-voz": "M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11",
   "kit-publicacion": "M12 3c4 2 6 6 5 11l-3 3h-4l-3-3C6 9 8 5 12 3zM12 9v3M7 15l-3 5 5-2M17 15l3 5-5-2",
   "mapa-lugares": "M12 21c-4-5-7-8-7-12a7 7 0 0 1 14 0c0 4-3 7-7 12zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
   "maquina-escribir": "M7 9V3h10v6M3 9h18v11H3zM6.500 13h1M11.500 13h1M16.500 13h1M8 16.500h8",

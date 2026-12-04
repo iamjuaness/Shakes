@@ -1,0 +1,9 @@
+{
+  "shakes": 1,
+  "id": "serial",
+  "name": "Publicar por entregas",
+  "version": "1.0.0",
+  "description": "Para novelas por entregas: copia cada capítulo listo para Wattpad, AO3, Royal Road, foros o Markdown, marca lo publicado y calcula cuántas semanas de reserva te quedan.",
+  "tool": "serial",
+  "main": "main.js"
+}

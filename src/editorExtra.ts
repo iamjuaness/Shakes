@@ -141,3 +141,18 @@ export function filaTabla(editor: Editor, que: keyof typeof ORDENES) {
   editor.view.focus();
   return ok;
 }
+
+// Marca con «actual» el bloque de primer nivel donde está el cursor: el CSS atenúa los demás (ajuste «Foco en el párrafo»).
+export const ParrafoActual = Extension.create({
+  name: "parrafoActual",
+  addProseMirrorPlugins: () => [new Plugin({
+    props: {
+      decorations: (state) => {
+        const $p = state.selection.$from;
+        if ($p.depth < 1) return null;
+        const ini = $p.before(1);
+        return DecorationSet.create(state.doc, [Decoration.node(ini, ini + $p.node(1).nodeSize, { class: "actual" })]);
+      },
+    },
+  })],
+});

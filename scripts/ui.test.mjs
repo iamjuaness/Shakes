@@ -74,6 +74,15 @@ try {
   await pulsar("Saltar");
   assert.ok(!caja.textContent.includes("Menú Archivo"), "el recorrido se cierra");
 
+  // Interfaz sencilla (la de quien empieza): solo lo esencial, sin cinta ni barra de herramientas
+  assert.ok(document.querySelector(".topbar.sencilla"), "empieza en modo sencillo");
+  assert.ok(!document.querySelector(".ribbon") && !document.querySelector(".actbar"), "sin cinta ni barra de herramientas");
+  await pulsar("Estadísticas");
+  await ve("Terminar el");
+  await pulsar("Manuscrito");
+  await pulsar("Todas las herramientas");
+  await hasta(() => document.querySelector(".ribbon"), "la cinta vuelve");
+
   // Editor: texto, nota al pie y tabla
   await hasta(() => document.querySelector(".ProseMirror"), "editor");
   assert.ok(document.querySelector('.ProseMirror span[data-pie]'), "la nota al pie se conserva");
@@ -98,6 +107,7 @@ try {
   await pulsar("Editar");
   await pulsar("Cambios");
   await ve("Control de cambios");
+  await ve("Lectores beta");
   await pulsar("Mesa de edición");
   await ve("Informe editorial");
   await hasta(() => [...document.querySelectorAll(".mesa button")].find((b) => b.textContent.startsWith("Correcciones")), "correcciones");

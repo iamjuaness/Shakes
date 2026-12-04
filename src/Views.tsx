@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
-import { CARD_TYPES, CHAR_LONG, CHAR_SHORT, Card, CardType, Node, Project, Style, analyze, chronological, countWords, dialogueShare, diffVersions, esObra, mentions, plainText, scenes, today, writtenOn } from "./tree";
+import { CARD_TYPES, CHAR_LONG, CHAR_SHORT, Card, CardType, Node, Project, Style, analyze, chronological, countWords, dialogueShare, diffVersions, esObra, mentions, plainText, scenes, today, totalWords, writtenOn } from "./tree";
 import { ask, confirmAsk } from "./dialog";
-import { t } from "./i18n";
+import { getLang, t } from "./i18n";
+import { cuota, mejorRacha, racha, sumarDias } from "./progreso";
+import type { Metas } from "./progreso";
 import { curve, layout } from "./mapLayout";
 import { BotonesZoom, COLORES, PERSONA, useLienzo } from "../plugins/herramientas/_comun/lienzo";
 
@@ -165,7 +167,53 @@ function Stats({ s, dialogue, es }: { s: Style; dialogue: number; es: boolean })
   );
 }
 
-export function Analysis({ book, current, cards, project, onDailyGoal, lang }: { book: Node; current?: Node; cards: Card[]; project: Project; onDailyGoal: (n: number) => void; lang: string }) {
+// ---------- Constancia: racha, calendario y fecha límite ----------
+const SEMANAS = 18;
+export function Constancia({ project, palabras, onGoal, onMetas }: { project: Project; palabras: number; onGoal: (n: number) => void; onMetas: (m: Metas) => void }) {
+  const m: Metas = project.ext?.metas ?? {};
+  const libres = m.libres ?? [], hoy = today(), meta = project.dailyGoal;
+  const actual = racha(project.log, meta, libres, hoy), mejor = mejorRacha(project.log, meta, libres, hoy);
+  const hoyN = writtenOn(project.log, hoy);
+  const q = project.goal > 0 ? cuota(palabras, hoyN, project.goal, m.fecha, hoy, libres) : null;
+  // Calendario: columnas = semanas (lunes arriba), la última es la actual.
+  const lunes = sumarDias(hoy, -((new Date(hoy + "T12:00").getDay() + 6) % 7) - 7 * (SEMANAS - 1));
+  const tope = Math.max(meta, 1, ...Object.keys(project.log).map((d) => writtenOn(project.log, d)));
+  const nivel = (n: number) => (!n ? 0 : meta ? (n >= meta ? 4 : n >= meta / 2 ? 2 : 1) : Math.min(4, 1 + Math.floor((n / tope) * 3.99)));
+  const semana = Array.from({ length: 7 }, (_, i) => new Date(2026, 10, 30 + i)); // lunes a domingo
+  const nombres = semana.map((d) => d.toLocaleDateString(getLang(), { weekday: "narrow" })), largos = semana.map((d) => d.toLocaleDateString(getLang(), { weekday: "long" }));
+  const fmt = (n: number) => n.toLocaleString(getLang());
+  return (
+    <section className="constancia">
+      <div className="row">
+        <span className="racha" title={t("streak.title")}>🔥 {actual === 1 ? t("streak.n1") : t("streak.n", { n: actual })}</span>
+        <span className="muted">{t("streak.best", { n: mejor })}</span>
+      </div>
+      <div className="heat" role="img" aria-label={t("streak.cal")}>
+        {Array.from({ length: SEMANAS * 7 }, (_, i) => {
+          const d = sumarDias(lunes, Math.floor(i / 7) * 7 + (i % 7));
+          const n = writtenOn(project.log, d);
+          return <i key={d} className={`n${d > hoy ? "x" : nivel(n)}`} style={{ gridRow: (i % 7) + 1, gridColumn: Math.floor(i / 7) + 1 }} title={`${d}: ${fmt(n)}`} />;
+        })}
+      </div>
+      <div className="row">
+        <label className="fld">{t("proj.goal.label")}<input type="number" min={0} className="goal" placeholder="0" value={project.goal || ""} onChange={(e) => onGoal(Math.max(0, Math.floor(Number(e.target.value))) || 0)} /></label>
+        <label className="fld">{t("streak.deadline")}<input type="date" value={m.fecha ?? ""} onChange={(e) => onMetas({ ...m, fecha: e.target.value || undefined })} /></label>
+        <span className="fld">{t("streak.off")}
+          <span className="libres">{[1, 2, 3, 4, 5, 6, 0].map((d, i) => (
+            <label key={d} title={t("streak.off.title")}><input type="checkbox" aria-label={largos[i]} checked={libres.includes(d)} onChange={(e) => onMetas({ ...m, libres: e.target.checked ? [...libres, d] : libres.filter((x) => x !== d) })} />{nombres[i]}</label>
+          ))}</span>
+        </span>
+      </div>
+      {m.fecha && !project.goal && <p className="muted">{t("streak.needGoal")}</p>}
+      {q && (q.diaria === 0 ? <p className="mq-ok">✓ {t("streak.done")}</p>
+        : q.diaria === Infinity ? <p className="warn">{t("streak.noDays")}</p>
+        : <p>{t("streak.quota", { n: fmt(q.diaria), d: q.dias, f: new Date(m.fecha + "T12:00").toLocaleDateString(getLang(), { day: "numeric", month: "long" }) })} <span className="muted">{t("streak.todayQ", { n: fmt(Math.max(0, q.diaria - hoyN)) })}</span></p>)}
+      {project.goal > 0 && m.fecha && m.fecha < hoy && <p className="muted">{t("streak.past")}</p>}
+    </section>
+  );
+}
+
+export function Analysis({ book, current, cards, project, onDailyGoal, lang, onGoal, onMetas }: { book: Node; current?: Node; cards: Card[]; project: Project; onDailyGoal: (n: number) => void; lang: string; onGoal: (n: number) => void; onMetas: (m: Metas) => void }) {
   const es = /^es(-|$)/i.test(lang);
   const names = cards.map((c) => c.name);
   const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return d.toLocaleDateString("sv"); });
@@ -173,6 +221,7 @@ export function Analysis({ book, current, cards, project, onDailyGoal, lang }: {
   return (
     <div className="panel">
       <div className="row"><h3 style={{ margin: 0 }}>{t("prog.title")}</h3><span className="spacer" /><label className="fld">{t("prog.goal.label")}<input type="number" min={0} className="goal" placeholder="0" value={project.dailyGoal || ""} onChange={(e) => onDailyGoal(Math.max(0, Math.floor(Number(e.target.value))) || 0)} /></label></div>
+      <Constancia project={project} palabras={totalWords(project.book)} onGoal={onGoal} onMetas={onMetas} />
       <div className="days">
         {days.filter((d) => d === today() || project.log[d]).map((d) => {
           const n = writtenOn(project.log, d);

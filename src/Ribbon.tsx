@@ -20,7 +20,10 @@ export interface RibbonProps {
   focus: boolean; onFocus: () => void; onSettings: () => void;
   quiet: boolean; onQuiet: () => void;
   vista: Vista; onVista: (v: Vista) => void;
+  sencillo: boolean; onSencillo: () => void;
 }
+// Pestañas de la interfaz sencilla: lo justo para escribir una historia. El resto sigue a mano con Ctrl+K o «Todas las herramientas».
+export const SENCILLAS = ["book", "cards", "cork", "style"];
 export type Vista = "normal" | "partida" | "continua";
 
 const num = (v: string) => Math.max(0, Math.floor(Number(v))) || 0;
@@ -48,9 +51,7 @@ export function Ribbon(p: RibbonProps) {
   const activo = modo ?? ultimo;
   const tabsDe = (m: Modo) => MODOS.find((x) => x.id === m)!.tabs.flatMap((id) => p.tabs.find((x) => x.id === id) ?? []);
   const pestana = (id: string) => <button key={id} data-tab={id} role="tab" aria-selected={p.tab === id} className={p.tab === id ? "on" : ""} onClick={() => p.onTab(id)}>{p.tabs.find((x) => x.id === id)?.label}</button>;
-  return (
-    <nav className="topbar">
-      <div className="tabs" role="tablist">
+  const archivo = (
         <details className="menu filemenu">
           <summary>{t("file.menu")}</summary>
           <div>
@@ -77,6 +78,27 @@ export function Ribbon(p: RibbonProps) {
             <button title={t("file.close.title")} onClick={(e) => item(e, p.onClose)}>{t("file.close")}</button>
           </div>
         </details>
+  );
+  const vistaBtns = <>
+    <button className="buscar-accion" title={t("pal.title")} aria-label={t("pal.btn")} onClick={abrirPaleta}>🔍 <kbd>Ctrl+K</kbd></button>
+    <button onClick={p.onFocus}>{p.focus ? t("view.exit") : t("view.focus")}</button>
+  </>;
+  if (p.sencillo) return (
+    <nav className="topbar sencilla">
+      <div className="tabs" role="tablist">
+        {archivo}
+        {[...SENCILLAS, ...(SENCILLAS.includes(p.tab) || p.tab === "settings" ? [] : [p.tab])].map(pestana)}
+        <span className="spacer" />
+        {vistaBtns}
+        <button title={t("settings.open")} aria-label={t("settings.open")} className={p.tab === "settings" ? "on" : ""} onClick={p.onSettings}>⚙</button>
+        <button className="completo" title={t("simple.full.title")} onClick={p.onSencillo}>{t("simple.full")}</button>
+      </div>
+    </nav>
+  );
+  return (
+    <nav className="topbar">
+      <div className="tabs" role="tablist">
+        {archivo}
         {pestana("guide")}
         <div className="modos" role="tablist" aria-label={t("modo.titulo")}>
           {MODOS.map((m) => <button key={m.id} role="tab" aria-selected={modo === m.id} className={activo === m.id && p.tab !== "guide" ? "on" : ""} onClick={() => p.onTab(recuerdo.current[m.id] ?? tabsDe(m.id)[0].id)}>{t(`modo.${m.id}`)}</button>)}
@@ -120,10 +142,10 @@ export function Ribbon(p: RibbonProps) {
         <div className="rgroup">
           <div className="rbtns">
             {p.tab === "book" && scene && (["partida", "continua"] as const).map((v) => <button key={v} className={p.vista === v ? "on" : ""} aria-pressed={p.vista === v} onClick={() => p.onVista(p.vista === v ? "normal" : v)}>{t(`vista.${v}`)}</button>)}
-            <button className="buscar-accion" title={t("pal.title")} aria-label={t("pal.btn")} onClick={abrirPaleta}>🔍 <kbd>Ctrl+K</kbd></button>
-            <button onClick={p.onFocus}>{p.focus ? t("view.exit") : t("view.focus")}</button>
+            {vistaBtns}
             <button title={t("view.quiet.title")} className={p.quiet ? "on" : ""} aria-pressed={p.quiet} onClick={p.onQuiet}>{p.quiet ? t("view.check") : t("view.quiet")}</button>
             <button title={t("settings.open")} aria-label={t("settings.open")} className={p.tab === "settings" ? "on" : ""} onClick={p.onSettings}>⚙</button>
+            <button className="sencillo" title={t("simple.on.title")} onClick={p.onSencillo}>{t("simple.on")}</button>
           </div>
           <span className="rlabel">{t("g.view")}</span>
         </div>

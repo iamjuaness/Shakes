@@ -6,15 +6,30 @@ import { leerParaRevisar } from "./importing";
 import { newNode, scenes, snapshot, update } from "./tree";
 import type { Node, Project } from "./tree";
 import { getLang, t } from "./i18n";
+import { ICONO, TIPOS, aComentarios, htmlLectores, leerRespuesta, resumen } from "./beta";
+import type { ComentarioBeta } from "./beta";
+import { guardar } from "../plugins/herramientas/_comun/guardar";
+
+// Varios archivos a la vez (las respuestas de todos los lectores).
+const elegirVarios = (accept: string) => new Promise<File[]>((res) => {
+  const i = document.createElement("input");
+  i.type = "file"; i.accept = accept; i.multiple = true;
+  i.onchange = () => res([...(i.files ?? [])]);
+  i.oncancel = () => res([]);
+  i.click();
+});
 
 const MAX = 150; // cambios a la vista por capítulo: los siguientes salen al resolver estos
 
-export function RevisionPanel({ project, setProject, onOpen, onTexto }: { project: Project; setProject: (f: (p: Project) => Project) => void; onOpen: (id: string) => void; onTexto: () => void }) {
+// `obra`: el libro que se reparte a los lectores beta (en una saga, el actual).
+export function RevisionPanel({ project, obra, setProject, onOpen, onTexto }: { project: Project; obra: Node; setProject: (f: (p: Project) => Project) => void; onOpen: (id: string) => void; onTexto: () => void }) {
   const r: Revision | undefined = project.ext?.revision;
   const comentarios: Comentario[] = project.ext?.comentarios ?? [];
   const [version, setVersion] = useState("");
   const [error, setError] = useState("");
   const [hechos, setHechos] = useState(false);
+  const [lector, setLector] = useState(""); // filtro de comentarios por autor
+  const [aviso, setAviso] = useState("");
   const capitulos = scenes(project.book).map((s) => ({ ...s.scene, nombre: s.path ? `${s.path} › ${s.scene.title}` : s.scene.title }));
   const ext = (p: Project, patch: Record<string, unknown>) => ({ ...p, ext: { ...p.ext, ...patch } });
 
@@ -55,7 +70,31 @@ export function RevisionPanel({ project, setProject, onOpen, onTexto }: { projec
 
   const pendientes = r ? capitulos.map((c) => ({ c, lista: cambios(piezasDe(r, c.id, c.content ?? "")) })).filter((x) => x.lista.length) : [];
   const total = pendientes.reduce((n, x) => n + x.lista.length, 0);
-  const visibles = comentarios.filter((c) => hechos || !c.hecho);
+  const visibles = comentarios.filter((c) => (hechos || !c.hecho) && (!lector || c.autor === lector));
+  const autores = [...new Set(comentarios.map((c) => c.autor).filter(Boolean))];
+  const beta = comentarios as ComentarioBeta[];
+  const porCapitulo = beta.some((c) => c.lector) ? resumen(beta, obra).filter((x) => x.n) : [];
+
+  async function copiaLectores() {
+    const n = await guardar(`${obra.title} - ${t("beta.archivo")}.html`, htmlLectores(obra, getLang(), obra.meta?.author ?? ""), "text/html");
+    if (n) setAviso(t("beta.creada", { n }));
+  }
+  async function cargarRespuestas() {
+    const files = await elegirVarios(".json");
+    if (!files.length) return;
+    const malos: string[] = [], de: string[] = [];
+    let nuevos: ComentarioBeta[] = [];
+    for (const f of files) {
+      let r = null;
+      try { r = leerRespuesta(JSON.parse(await f.text())); } catch { /* no es JSON */ }
+      if (!r) { malos.push(f.name); continue; }
+      const mas = aComentarios(r, obra, [...comentarios, ...nuevos]);
+      nuevos = [...nuevos, ...mas];
+      de.push(`${r.lector} (${mas.length})`);
+    }
+    if (nuevos.length) setProject((p) => ext(p, { comentarios: [...(p.ext?.comentarios ?? []), ...nuevos] }));
+    setAviso([de.length ? t("beta.cargadas", { n: nuevos.length, de: de.join(", ") }) : "", malos.length ? t("beta.malos", { f: malos.join(", ") }) : ""].filter(Boolean).join(" "));
+  }
   const comentario = (id: string, f: (c: Comentario) => Comentario | null) => setProject((p) => ext(p, { comentarios: (p.ext?.comentarios ?? []).flatMap((c: Comentario) => (c.id === id ? f(c) ?? [] : c)) }));
 
   return (
@@ -115,14 +154,33 @@ export function RevisionPanel({ project, setProject, onOpen, onTexto }: { projec
         </>
       )}
 
+      <h3>{t("beta.titulo")}</h3>
+      <p className="muted">{t("beta.ayuda")}</p>
+      <div className="row">
+        <button className="on" onClick={copiaLectores}>{t("beta.crear")}</button>
+        <button onClick={cargarRespuestas}>{t("beta.cargar")}</button>
+      </div>
+      {aviso && <p role="status">{aviso}</p>}
+      {porCapitulo.length > 0 && (
+        <table className="beta-resumen">
+          <thead><tr><th>{t("beta.cap")}</th><th title={t("beta.n")}>💬</th>{TIPOS.map((x) => <th key={x} title={t(`beta.${x}`)}>{ICONO[x]}</th>)}</tr></thead>
+          <tbody>{porCapitulo.map((x) => (
+            <tr key={x.id}><td><button className="link" onClick={() => onOpen(x.id)}>{x.titulo}</button></td><td>{x.n}</td>{TIPOS.map((k) => <td key={k} className={k === "paro" && x.paro ? "warn" : ""}>{x[k] || ""}</td>)}</tr>
+          ))}</tbody>
+        </table>
+      )}
+
       <h3>{t("com.titulo")}</h3>
+      {autores.length > 1 && <label className="fld">{t("beta.filtro")} <select value={lector} onChange={(e) => setLector(e.target.value)}>
+        <option value="">{t("beta.todos")}</option>{autores.map((a) => <option key={a} value={a}>{a}</option>)}
+      </select></label>}
       <label className="check"><input type="checkbox" checked={hechos} onChange={(e) => setHechos(e.target.checked)} />{t("com.verHechos")}</label>
       {!visibles.length && <p className="muted">{t("com.vacio")}</p>}
       {visibles.map((c) => (
         <div key={c.id} className={`cambio ${c.hecho ? "hecho" : ""}`}>
           <p className="muted">{capitulos.find((x) => x.id === c.cap)?.nombre ?? "—"}{c.autor && ` · ${c.autor}`}</p>
           {c.cita && <blockquote>{c.cita}</blockquote>}
-          <p>{c.texto}</p>
+          <p>{(c as ComentarioBeta).tipo ? ICONO[(c as ComentarioBeta).tipo!] + " " : ""}{c.texto}</p>
           <div className="row">
             <button onClick={() => comentario(c.id, (x) => ({ ...x, hecho: !x.hecho }))}>{c.hecho ? t("com.reabrir") : t("com.hecho")}</button>
             {capitulos.some((x) => x.id === c.cap) && <button onClick={() => onOpen(c.cap)}>{t("rev.abrir")}</button>}

@@ -48,8 +48,10 @@ Tus datos son tuyos: archivos JSON abiertos, sin cuenta ni nube.</p>
 - Guion con formato de industria: Tab / Intro entre elementos, autocompletado de personajes, desglose, PDF propio (Courier 12, Carta o A4) y Fountain.
 
 **Escritura cómoda**
+- Interfaz sencilla al empezar: manuscrito, fichas, corcho y estadísticas. Las demás herramientas aparecen con un clic cuando las necesitas.
 - Corrector ortográfico en el idioma de cada libro (unos 90 idiomas); modo «Sin subrayados» para escribir sin el crítico interno.
-- Modo concentración, tamaño y ancho del texto, metas por capítulo, libro y día; retomas donde lo dejaste.
+- Modo concentración, foco en el párrafo, tamaño, ancho e interlineado del texto, y letras legibles (Atkinson Hyperlegible, OpenDyslexic).
+- Metas por capítulo, libro y día; racha de días escribiendo, calendario de palabras y fecha límite con la cuota diaria. Retomas donde lo dejaste.
 
 **Creatividad**
 - Taller creativo: personajes completos de acuerdo a la historia (nombre, edad, oficio, virtudes, defecto, herida, mentira, arco, deseo, miedo, secreto y relación con el protagonista), lugares, objetos, conflictos, giros, «¿y si…?», títulos, «Estoy atascado» y sprints.
@@ -60,8 +62,9 @@ Tus datos son tuyos: archivos JSON abiertos, sin cuenta ni nube.</p>
 - Estadísticas, repeticiones y muletillas, búsqueda en panel lateral con resaltado y reemplazo, versiones con comparación y restauración.
 
 **Edición**
-- Mesa de edición (informe, correcciones, gramática, punto de vista, voces, revisión paso a paso) y lectura en voz alta. Todo en tu equipo, sin IA ni servicios externos.
+- Mesa de edición (informe, correcciones, gramática, punto de vista, voces, revisión paso a paso) Todo en tu equipo, sin IA ni servicios externos.
 - Control de cambios con lo que devuelven tus lectores y comentarios sobre el texto.
+- Lectores beta: una copia en `.html` para comentar desde el navegador; Shakes junta las respuestas y te dice dónde dejan de leer.
 
 **Salida**
 - Maquetación completa de libros (notas al pie, imágenes, tablas, fuentes propias) y cubierta, con vista previa y PDF.
@@ -80,7 +83,7 @@ Para verla en local: `python -m http.server 4321 -d docs` y abre <http://localho
 
 Descarga desde la [**web de Shakes**](https://iamjuaness.github.io/Shakes/) o desde [**Releases**](https://github.com/iamjuaness/Shakes/releases/latest).
 
-**Sin instalar nada:** [**usa Shakes en el navegador**](https://iamjuaness.github.io/Shakes/app/). Es la misma app. Los textos se guardan en el navegador y se pueden guardar como `.shks`. En Chrome y Edge guarda directamente en una carpeta del equipo.
+**Sin instalar nada:** [**usa Shakes en el navegador**](https://iamjuaness.github.io/Shakes/app/). Es la misma app. Los textos se guardan en el navegador y se pueden guardar como `.shks`. En Chrome y Edge guarda directamente en una carpeta del equipo. Se puede instalar como app (también en el móvil) y funciona sin conexión.
 
 **Windows 10 y 11:** ejecuta `Shakes_<versión>_x64-setup.exe` y sigue el asistente.
 

@@ -4,9 +4,18 @@ import react from "@vitejs/plugin-react";
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
 
+// Lista de archivos de la compilación para que public/sw.js los guarde y la versión web funcione sin conexión.
+const precache = {
+  name: "precache",
+  apply: "build" as const,
+  generateBundle(this: any, _: unknown, bundle: Record<string, unknown>) {
+    this.emitFile({ type: "asset", fileName: "precache.json", source: JSON.stringify(Object.keys(bundle).filter((f) => !f.endsWith(".map"))) });
+  },
+};
+
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  plugins: [react()],
+  plugins: [react(), precache],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

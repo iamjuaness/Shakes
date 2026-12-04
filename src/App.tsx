@@ -13,19 +13,19 @@ import { idbGet, idbSet, recentAdd } from "./store";
 import { PluginState, activeTheme, allSceneTemplates, allStructures, install, themeCss } from "./plugins";
 import { PluginsPanel } from "./PluginsPanel";
 import { SettingsPanel } from "./SettingsPanel";
-import { getBackupDir, saveSettings, useSettings } from "./settings";
+import { LETRAS, getBackupDir, saveSettings, useSettings } from "./settings";
 import { Ribbon } from "./Ribbon";
 import type { Vista } from "./Ribbon";
 import { Continua, Partida } from "./VistasEscritura";
 import { Guia, Recorrido } from "./Guia";
-import { modoDe } from "./progreso";
+import { modoDe, racha } from "./progreso";
 import { ToolBar } from "./ToolBar";
 import { canSavePick, pickProject, readHandle, saveProjectAs } from "./fileio";
 import { copiaEn, guardador } from "./guardado";
 import type { Guardador } from "./guardado";
 import { ExportKind, exportAs } from "./exporting";
 import { Paleta } from "./Paleta";
-import { EXTRAS, comentariosEnTexto, comentarSeleccion, filaTabla, insertarImagen, insertarNota, insertarTabla } from "./editorExtra";
+import { EXTRAS, ParrafoActual, comentariosEnTexto, comentarSeleccion, filaTabla, insertarImagen, insertarNota, insertarTabla } from "./editorExtra";
 import { RevisionPanel } from "./PanelRevision";
 import type { Comentario } from "./revision";
 import { importDoc } from "./importing";
@@ -76,7 +76,7 @@ function SceneEditor({ html, onChange, tools, host, lang, formato, comentarios, 
   const notasRef = useRef(comentarios);
   notasRef.current = comentarios;
   const editor = useEditor({
-    extensions: [StarterKit, SpAttr, Resaltar, ...(guion(formato) ? [] : EXTRAS), comentariosEnTexto(() => notasRef.current), ...(formato === "poetry" ? [Verso] : []), ...(lang ? [ortografia(lang, () => hostRef.current.cards, (m) => hostRef.current.notify(m))] : []), ...tools.flatMap((t) => t.extensions?.(() => hostRef.current) ?? [])],
+    extensions: [StarterKit, SpAttr, Resaltar, ParrafoActual, ...(guion(formato) ? [] : EXTRAS), comentariosEnTexto(() => notasRef.current), ...(formato === "poetry" ? [Verso] : []), ...(lang ? [ortografia(lang, () => hostRef.current.cards, (m) => hostRef.current.notify(m))] : []), ...tools.flatMap((t) => t.extensions?.(() => hostRef.current) ?? [])],
     content: html,
     autofocus: compacto ? false : "end",
     editorProps: { attributes: { spellcheck: "false", lang: host.bookLang } },
@@ -429,11 +429,13 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const editable = !!current && conTexto(current.kind);
   const sceneCards = editable ? cards.filter((c) => mentions(current!, c.name, c.alias).length) : [];
   const dayWords = writtenOn(project.log, today());
+  const enRacha = racha(project.log, project.dailyGoal, project.ext?.metas?.libres, today());
 
   return (
-    <div className={`app ${focus ? "focus" : ""} ${settings.quiet ? "quiet" : ""}`} style={{ "--editor-size": settings.fontSize + "px", "--editor-width": settings.width + "px" } as React.CSSProperties}>
+    <div className={`app ${focus ? "focus" : ""} ${settings.quiet ? "quiet" : ""} ${settings.foco ? "foco-parrafo" : ""} ${settings.sencillo ? "sencilla" : ""}`}
+      style={{ "--editor-size": settings.fontSize + "px", "--editor-width": settings.width + "px", "--editor-lh": settings.interlineado, "--editor-ls": settings.espaciado + "em", ...(LETRAS[settings.letra] ? { "--editor-font": LETRAS[settings.letra] } : {}) } as React.CSSProperties}>
       <DialogHost />
-      {!settings.tour && !hidden && <Recorrido onTab={(id) => tabs.some((x) => x.id === id) && setTab(id)} />}
+      {!settings.tour && !hidden && <Recorrido sencillo={settings.sencillo} onTab={(id) => tabs.some((x) => x.id === id) && setTab(id)} />}
       <Paleta acciones={() => [
         ...tabs.map((x) => ({ grupo: t("pal.ir"), nombre: x.label, run: () => setTab(x.id) })),
         { grupo: t("pal.ir"), nombre: t("settings.open"), run: () => setTab("settings") },
@@ -441,6 +443,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
         { grupo: t("g.file"), nombre: t("file.save"), run: saveNow }, { grupo: t("g.file"), nombre: t("file.saveas"), run: saveAs },
         ...(["pdf", "docx", "epub", "md", "html"] as const).map((k) => ({ grupo: t("file.exportH"), nombre: t(`export.${k}`), run: () => void exportar(k) })),
         { grupo: t("g.view"), nombre: t("view.focus"), run: () => { setTab("book"); setFocus(true); } },
+        { grupo: t("g.view"), nombre: settings.sencillo ? t("simple.full") : t("simple.on"), run: () => saveSettings({ sencillo: !settings.sencillo }) },
         { grupo: t("g.view"), nombre: settings.quiet ? t("view.check") : t("view.quiet"), run: () => saveSettings({ quiet: !settings.quiet }) },
         { grupo: t("g.insert"), nombre: t("ins.structure"), run: addTemplate },
         ...tools.flatMap((x) => [
@@ -462,6 +465,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
         tools={tools} host={host}
         focus={focus} onFocus={() => setFocus(!focus)} onSettings={() => setTab("settings")}
         quiet={settings.quiet} onQuiet={() => saveSettings({ quiet: !settings.quiet })}
+        sencillo={settings.sencillo} onSencillo={() => saveSettings({ sencillo: !settings.sencillo })}
       />
       <div className="body">
       <aside className="sidebar">
@@ -543,9 +547,10 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           <Corkboard book={scope} onSelect={openScene} onSummary={(id, summary) => setBook((b) => update(b, id, (n) => ({ ...n, summary })))} />
         ) : tab === "style" ? (
           <Analysis book={scope} current={current} cards={cards} project={project} lang={bookLang}
-            onDailyGoal={(n) => setProject((p) => ({ ...p, dailyGoal: n }))} />
+            onDailyGoal={(n) => setProject((p) => ({ ...p, dailyGoal: n }))} onGoal={(n) => setProject((p) => ({ ...p, goal: n }))}
+            onMetas={(m) => setProject((p) => ({ ...p, ext: { ...p.ext, metas: m } }))} />
         ) : tab === "review" ? (
-          <RevisionPanel project={project} setProject={setProject} onOpen={openScene} onTexto={() => setRev((v) => v + 1)} />
+          <RevisionPanel project={project} obra={scope} setProject={setProject} onOpen={openScene} onTexto={() => setRev((v) => v + 1)} />
         ) : tab === "versions" ? (
           <Versions
             project={project}
@@ -609,13 +614,14 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
             {langs.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
           </select>
           {tab === "book" && editable && <span>{t("st.words.scene", { n: countWords(current!.content) + (current!.goal ? ` / ${current!.goal}` : "") })}</span>}
+          {enRacha > 0 && <button className="racha-chip" title={t("streak.title")} onClick={() => setTab("style")}>🔥 {enRacha}</button>}
           <span>{t("st.today", { n: dayWords + (project.dailyGoal > 0 ? ` / ${project.dailyGoal}` : "") })}</span>
           <span>{t("st.words", { n: words })}{goal > 0 && t("st.pct", { n: Math.round((words / goal) * 100) })}</span>
         </div>
       </main>
       {buscar && <PanelBuscar key="buscar" k={buscar.k} reemplazo={buscar.reemplazo} book={book} actual={tab === "book" ? current?.id : undefined} editor={() => editorActivo.current}
         onOpen={(id, n) => { pendiente.current = n; openScene(id); }} onReplaceAll={replaceEverywhere} onClose={() => setBuscar(null)} />}
-      <ToolBar tools={tools} name={toolName} tab={tab} onTab={setTab} host={host} />
+      {!settings.sencillo && <ToolBar tools={tools} name={toolName} tab={tab} onTab={setTab} host={host} />}
       </div>
     </div>
   );

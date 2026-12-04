@@ -42,10 +42,13 @@ Todo plugin de Shakes vive aquí. Se instalan desde la pestaña **Plugins** (lis
 | `tramas` | Línea de tiempo de tramas y subtramas | Barra derecha |
 | `generador-nombres` | Nombres por cultura → ficha | Barra derecha |
 | `mesa-edicion` | Informe editorial, correcciones (gramática, punto de vista), voces de personajes y revisión paso a paso | Barra derecha |
-| `lectura-voz` | Lee en voz alta desde el cursor | Editor |
 | `kit-publicacion` | Sinopsis, contraportada, carta a editoriales y lista de publicación | Barra derecha |
 | `obsidian-sync` | Fichas → notas `.md` | Archivo › Exportar a |
 | `resumen-escenas` | Rellena sinopsis vacías | Barra derecha |
+| `envios` | Registro de envíos a agentes, editoriales, revistas y concursos; avisa de plazos vencidos; `.csv` | Publicar |
+| `serial` | Capítulos listos para Wattpad, AO3, Royal Road, foros o Markdown; calendario de entregas y reserva | Publicar |
+| `proceso` | Registro de lo tecleado, pegado y borrado por día; informe con huella SHA-256 | Publicar |
+| `solo-avanzar` | Botón que impide borrar mientras se escribe | Editor |
 
 Tests: `node plugins/herramientas/herramientas.test.ts` y `node plugins/herramientas/fichas-auto/detect.test.ts`.
 

@@ -4,6 +4,7 @@ import { pasos, siguiente } from "./progreso";
 import type { Node, Project } from "./tree";
 import { saveSettings } from "./settings";
 import { t } from "./i18n";
+import type { Key } from "./i18n";
 
 export function Guia({ project, obra, onIr }: { project: Project; obra: Node; onIr: (tab: string) => void }) {
   const lista = pasos(project, obra), toca = siguiente(lista);
@@ -33,17 +34,24 @@ export function Guia({ project, obra, onIr }: { project: Project; obra: Node; on
 
 // Recorrido de la primera vez: cada parada resalta una zona (si hay selector), cambia a la pestaña que la muestra
 // y explica qué se puede hacer ahí y cómo, en pasos.
-const PARADAS = [
+const TODAS = [
   ["hola", null, "book"], ["archivo", ".filemenu"], ["guia", "[data-tab=guide]"], ["modos", ".modos"],
   ["arbol", ".sidebar", "book"], ["hoja", ".main", "book"], ["cinta", ".ribbon", "book"],
   ["planificar", ".subtabs", "cards"], ["escribir", ".subtabs", "book"], ["editar", ".subtabs", "style"], ["publicar", ".subtabs", "layout"],
   ["buscar", "[data-tab=search]", "book"], ["herramientas", ".actbar"], ["paleta", ".buscar-accion"],
   ["vista", ".ribbon .rgroup:last-child"], ["estado", ".statusbar"], ["final", "[data-tab=guide]"],
 ] as const satisfies readonly (readonly [string, string | null, string?])[];
+// Interfaz sencilla: solo lo que hay en pantalla, y cómo llegar al resto.
+const SENCILLO = [
+  ["hola", null, "book"], ["archivo", ".filemenu"], ["arbol", ".sidebar", "book"], ["hoja", ".main", "book"],
+  ["pestanas", ".topbar .tabs", "book"], ["paleta", ".buscar-accion"], ["completo", ".completo"], ["estado", ".statusbar"], ["fin2", null],
+] as const satisfies readonly (readonly [string, string | null, string?])[];
+type Parada = readonly [string, string | null, string?];
 
-export function Recorrido({ onTab }: { onTab: (tab: string) => void }) {
+export function Recorrido({ onTab, sencillo }: { onTab: (tab: string) => void; sencillo: boolean }) {
   const [i, setI] = useState(0);
-  const [id, selector, tab] = PARADAS[i] as readonly [(typeof PARADAS)[number][0], string | null, string?];
+  const PARADAS: readonly Parada[] = sencillo ? SENCILLO : TODAS;
+  const [id, selector, tab] = PARADAS[Math.min(i, PARADAS.length - 1)];
   useEffect(() => { if (tab) onTab(tab); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let el: Element | null = null;
@@ -58,10 +66,10 @@ export function Recorrido({ onTab }: { onTab: (tab: string) => void }) {
   const ultima = i === PARADAS.length - 1;
   return (
     <div className={`tour ${selector === ".actbar" ? "izq" : ""}`} role="dialog" aria-label={t("tour.titulo")} onKeyDown={(e) => e.key === "Escape" && fin()}>
-      <p><strong>{t(`tour.${id}`)}</strong> <span className="muted">{i + 1} / {PARADAS.length}</span></p>
+      <p><strong>{t(`tour.${id}` as Key)}</strong> <span className="muted">{i + 1} / {PARADAS.length}</span></p>
       <progress value={i + 1} max={PARADAS.length} aria-hidden />
-      <p>{t(`tour.${id}.d`, { n: PARADAS.length })}</p>
-      <ul className="tour-como">{t(`tour.${id}.c`).split("|").map((x) => <li key={x}>{x}</li>)}</ul>
+      <p>{t(`tour.${id}.d` as Key, { n: PARADAS.length })}</p>
+      <ul className="tour-como">{t(`tour.${id}.c` as Key).split("|").map((x) => <li key={x}>{x}</li>)}</ul>
       <div className="row">
         <button onClick={fin}>{t("tour.saltar")}</button>
         <span className="spacer" />

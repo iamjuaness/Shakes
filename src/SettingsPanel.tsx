@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { t } from "./i18n";
 import type { Key, Lang } from "./i18n";
-import { getBackupDir, getProjectsDir, saveSettings, setBackupDir, setProjectsDir, useSettings } from "./settings";
+import { LETRAS, getBackupDir, getProjectsDir, saveSettings, setBackupDir, setProjectsDir, useSettings } from "./settings";
+import type { Letra } from "./settings";
 import { Update, checkUpdate, openUpdate } from "./update";
 import { confirmAsk } from "./dialog";
 import { enTauri } from "./tauriFs";
@@ -79,6 +80,7 @@ export function SettingsPanel({ update, onUpdate, seccion, onSeccion }: { update
       <div className="scontent">
         <h2>{t(SECCIONES.find((x) => x[0] === sec)![2])}</h2>
         {sec === "general" && <>
+          <Opcion titulo={t("set.simple")} ayuda={t("set.simple.hint")}><Interruptor on={s.sencillo} set={(v) => saveSettings({ sencillo: v })} label={t("set.simple")} /></Opcion>
           <Opcion titulo={t("set.lang")} ayuda={t("set.lang.hint")}>
             <select value={s.lang} onChange={(e) => saveSettings({ lang: e.target.value as Lang })}>
               <option value="es">Español</option><option value="en">English</option>
@@ -108,6 +110,22 @@ export function SettingsPanel({ update, onUpdate, seccion, onSeccion }: { update
               <option value={560}>{t("set.width.n")}</option><option value={700}>{t("set.width.m")}</option><option value={900}>{t("set.width.w")}</option>
             </select>
           </Opcion>
+          <Opcion titulo={t("set.letra")} ayuda={t("set.letra.hint")}>
+            <select value={s.letra} onChange={(e) => saveSettings({ letra: e.target.value as Letra })}>
+              {(Object.keys(LETRAS) as Letra[]).map((l) => <option key={l} value={l} style={LETRAS[l] ? { fontFamily: LETRAS[l]! } : undefined}>{t(`set.letra.${l}`)}</option>)}
+            </select>
+          </Opcion>
+          <Opcion titulo={t("set.lh")} ayuda={t("set.lh.hint")}>
+            <select value={s.interlineado} onChange={(e) => saveSettings({ interlineado: Number(e.target.value) })}>
+              {[1.5, 1.75, 2, 2.4].map((n) => <option key={n} value={n}>{n.toLocaleString(s.lang)}</option>)}
+            </select>
+          </Opcion>
+          <Opcion titulo={t("set.ls")} ayuda={t("set.ls.hint")}>
+            <select value={s.espaciado} onChange={(e) => saveSettings({ espaciado: Number(e.target.value) })}>
+              <option value={0}>{t("set.ls.0")}</option><option value={0.03}>{t("set.ls.1")}</option><option value={0.08}>{t("set.ls.2")}</option>
+            </select>
+          </Opcion>
+          <Opcion titulo={t("set.foco")} ayuda={t("set.foco.hint")}><Interruptor on={s.foco} set={(v) => saveSettings({ foco: v })} label={t("set.foco")} /></Opcion>
           <Opcion titulo={t("set.tour")} ayuda={t("set.tour.hint")}><button disabled={!s.tour} onClick={() => saveSettings({ tour: false })}>{t("set.tour.again")}</button></Opcion>
         </>}
         {sec === "saving" && <>
