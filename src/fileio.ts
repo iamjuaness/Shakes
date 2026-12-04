@@ -1,6 +1,7 @@
 // Entrada/salida de archivos de proyecto (.shks) con File System Access API y respaldo por <input>/descarga.
 // Un solo sitio para abrir, leer y escribir: lo usan App y Welcome.
 import { Project, normalize } from "./tree";
+import { getProjectsDir } from "./settings";
 
 const w = window as any;
 export const OPEN_TYPES = [{ description: "Proyecto Shakes", accept: { "application/json": [".shks", ".shakes"] } }]; // .shakes: extensión antigua, aún se abre
@@ -42,7 +43,8 @@ export async function writeProject(handle: any, project: Project): Promise<void>
 // Guardar como… con selector; sin File System Access API descarga el .shks y devuelve handle null.
 export async function saveProjectAs(project: Project, suggested: string): Promise<{ handle: any | null } | null> {
   if (!canSavePick()) { await saveBlob(`${suggested}.shks`, new Blob([JSON.stringify(project)], { type: "application/json" })); return { handle: null }; }
-  try { return { handle: await w.showSaveFilePicker({ types: SAVE_TYPES, suggestedName: `${suggested}.shks` }) }; }
+  const startIn = (await getProjectsDir()) ?? "documents"; // la carpeta de proyectos de Ajustes, si hay
+  try { return { handle: await w.showSaveFilePicker({ types: SAVE_TYPES, suggestedName: `${suggested}.shks`, startIn }) }; }
   catch (e) { if (isAbort(e)) return null; throw e; }
 }
 

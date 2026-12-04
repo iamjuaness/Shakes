@@ -1,6 +1,6 @@
 // Ejecutar: node src/tree.test.ts
 import assert from "node:assert/strict";
-import { TEMPLATES, applyTemplate, dialogueShare, diffVersions, logWords, mentions, replaceAll, search, shift, writtenOn, analyze, chronological, plainText, restore, scenes, snapshot, addChild, countWords, find, move, newProject, normalize, remove, sampleBook, toMarkdown, totalWords, update } from "./tree.ts";
+import { coincidencias, TEMPLATES, applyTemplate, dialogueShare, diffVersions, logWords, mentions, replaceAll, search, shift, writtenOn, analyze, chronological, plainText, restore, scenes, snapshot, addChild, countWords, find, move, newProject, normalize, remove, sampleBook, toMarkdown, totalWords, update } from "./tree.ts";
 
 const b = sampleBook();
 const scene = b.children[0]; // libro nuevo: un capítulo con el texto
@@ -64,6 +64,12 @@ const [rb2, n2] = replaceAll(sb, "Elena", "Ana");
 assert.equal(n2, 3);
 assert.equal(find(rb2, scene.id)!.content, '<p class="p">Ana y Ana</p><p>Anas no</p>');
 assert.equal(mentions(sb, "elena").length, 1, "palabra completa o plural no cuenta como otra escena");
+// panel Buscar: n por capítulo, palabra completa, mayúsculas, entidades
+assert.deepEqual(coincidencias(sb, "elena").map((c) => [c.n, c.texto]), [[0, "Elena"], [1, "elena"], [2, "Elena"]]);
+assert.equal(coincidencias(sb, "elena", { palabra: true }).length, 2);
+assert.equal(coincidencias(sb, "elena", { caso: true }).length, 1);
+assert.equal(coincidencias(update(b, scene.id, (n) => ({ ...n, content: "<p>Tom &amp; Jerry</p>" })), "Tom & J").length, 1);
+assert.equal(replaceAll(sb, "elena", "Ana", { palabra: true, caso: true })[1], 1);
 assert.equal(mentions(sb, "Ele").length, 0);
 
 // plantillas

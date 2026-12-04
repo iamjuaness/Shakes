@@ -1,9 +1,10 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useState } from "react";
 import { Session, Welcome } from "./Welcome";
 import { idbSet, recentAdd } from "./store";
 import { APP_VERSION, UpdateBar } from "./SettingsPanel";
 import { Update, checkUpdate } from "./update";
-import { useSettings } from "./settings";
+import { isDark, useSettings, useSystemDark } from "./settings";
+import { enTauri } from "./tauriFs";
 import { t } from "./i18n";
 import { DialogHost } from "./dialog";
 
@@ -13,12 +14,17 @@ const App = lazy(() => import("./App"));
 // Sin sesión no hay proyecto: se muestra la pantalla de inicio. `granted`: el handle guardado aún tiene permiso.
 export default function Root({ initial, handle, granted }: { initial: Session["project"] | null; handle: any; granted: boolean }) {
   const settings = useSettings(); // re-renderiza toda la app al cambiar idioma o tema
+  const dark = isDark(settings, useSystemDark());
+  // Aquí (no en App) para que también cambie en la pantalla de inicio y sus Ajustes.
+  useLayoutEffect(() => { document.documentElement.dataset.theme = dark ? "dark" : "light"; document.documentElement.style.colorScheme = dark ? "dark" : "light"; }, [dark]);
+  // Escritorio: la barra de título de Windows sigue el mismo tema (null = el del sistema).
+  useEffect(() => { if (enTauri()) import("@tauri-apps/api/window").then((m) => m.getCurrentWindow().setTheme(settings.theme === "auto" ? null : settings.theme)).catch(() => {}); }, [settings.theme]);
   const [s, setS] = useState<{ project: Session["project"]; handle: any; granted: boolean; n: number } | null>(initial ? { project: initial, handle, granted, n: 0 } : null);
   const [creating, setCreating] = useState(false);
   const [update, setUpdate] = useState<Update | null>(null);
   const [hidden, setHidden] = useState(false);
   const [notes, setNotes] = useState(false);
-  useEffect(() => { if (settings.checkUpdates) checkUpdate(APP_VERSION).then(setUpdate).catch(() => {}); }, [settings.checkUpdates]); // sin red: en silencio
+  useEffect(() => { if (settings.checkUpdates && enTauri()) checkUpdate(APP_VERSION).then(setUpdate).catch(() => {}); }, [settings.checkUpdates]); // sin red: en silencio
   const bar = update && !hidden && (
     <>
       <UpdateBar update={update} onHide={() => setHidden(true)} onNotes={() => setNotes((v) => !v)} />

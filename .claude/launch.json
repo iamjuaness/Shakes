@@ -21,6 +21,18 @@
         "docs"
       ],
       "port": 4321
+    },
+    {
+      "name": "pages",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4400",
+        "-d",
+        "C:/Users/cardo/AppData/Local/Temp/shakes-pages"
+      ],
+      "port": 4400
     }
   ]
 }

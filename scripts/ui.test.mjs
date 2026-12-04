@@ -68,9 +68,11 @@ try {
   await act(async () => root.render(React.createElement(App, { initial: p, handle: null, granted: false, onNew() {}, onClose() {}, update: null, onUpdate() {} })));
 
   // Recorrido de la primera vez
-  await ve("Cuatro modos");
+  await ve("Te damos la bienvenida");
+  await pulsar("Siguiente");
+  await ve("Menú Archivo");
   await pulsar("Saltar");
-  assert.ok(!caja.textContent.includes("Cuatro modos"), "el recorrido se cierra");
+  assert.ok(!caja.textContent.includes("Menú Archivo"), "el recorrido se cierra");
 
   // Editor: texto, nota al pie y tabla
   await hasta(() => document.querySelector(".ProseMirror"), "editor");

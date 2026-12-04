@@ -35,6 +35,6 @@ export async function recentAdd(handle: any): Promise<void> {
   if (!handle?.name) return; // sin handle (descarga) no se puede reabrir
   const keep: Recent[] = [];
   for (const r of await recentList()) if (!(await r.handle.isSameEntry?.(handle).catch(() => false))) keep.push(r);
-  await idbSet("recent", [{ name: handle.name, handle, at: Date.now() }, ...keep].slice(0, 8)).catch(() => {});
+  await idbSet("recent", [{ name: handle.name, handle, at: Date.now() }, ...keep].slice(0, 20)).catch(() => {});
 }
 export const recentRemove = async (r: Recent) => idbSet("recent", (await recentList()).filter((x) => x.name !== r.name || x.at !== r.at)).catch(() => {});

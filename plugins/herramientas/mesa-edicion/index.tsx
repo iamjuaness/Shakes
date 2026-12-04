@@ -4,14 +4,13 @@ import type { Project } from "../../../src/tree";
 import { confirmAsk } from "../../../src/dialog";
 import type { ToolHost, ToolPlugin } from "../types";
 import { L } from "../_comun/idioma";
-import { aplicar, bloques, categorias, corregirSeguras, hallazgo, informe, pasadas, revisarLibro } from "./analisis";
+import { aplicar, bloques, categorias, corregirSeguras, informe, pasadas, revisarLibro } from "./analisis";
 import type { Categoria, Hallazgo } from "./analisis";
 import { voces } from "./narracion";
-import { URL_LOCAL, esLocal, revisarCon } from "./languagetool";
 
-interface Datos { ignorados?: string[]; hechos?: string[]; notas?: Record<string, string>; lt?: string }
+interface Datos { ignorados?: string[]; hechos?: string[]; notas?: Record<string, string> }
 const POR_PAGINA = 30;
-type Vista = "informe" | "correcciones" | "voces" | "gramatica" | "plan";
+type Vista = "informe" | "correcciones" | "voces" | "plan";
 
 function Panel({ host }: { host: ToolHost }) {
   const datos: Datos = host.project.ext?.edicion ?? {};
@@ -20,17 +19,9 @@ function Panel({ host }: { host: ToolHost }) {
   const [cat, setCat] = useState<Categoria | "">("");
   const [cap, setCap] = useState("");
   const [pag, setPag] = useState(0);
-  const [lt, setLt] = useState<Hallazgo[]>([]); // lo que encontró LanguageTool en la última revisión
-  const [ltEstado, setLtEstado] = useState("");
   const obra = useDeferredValue(host.scope);
   const personajes = useMemo(() => host.cards.filter((c) => c.type === "character").map(namesOf).filter((n) => n.length), [host.cards]);
-  const propios = useMemo(() => revisarLibro(obra, host.bookLang, datos.ignorados, personajes), [obra, host.bookLang, datos.ignorados, personajes]);
-  // Las de LanguageTool caducan cuando cambia el texto que señalaban.
-  const vigentes = useMemo(() => {
-    const texto = new Map(scenes(obra).map((s) => [s.scene.id, bloques(s.scene.content)]));
-    return lt.filter((h) => !datos.ignorados?.includes(h.id) && texto.get(h.nodo)?.[h.bloque]?.texto.slice(h.from, h.to) === h.texto);
-  }, [lt, obra, datos.ignorados]);
-  const todos = useMemo(() => [...propios, ...vigentes], [propios, vigentes]);
+  const todos = useMemo(() => revisarLibro(obra, host.bookLang, datos.ignorados, personajes), [obra, host.bookLang, datos.ignorados, personajes]);
   const caps = useMemo(() => informe(obra, todos), [obra, todos]);
   const habla = useMemo(() => (vista === "voces" ? voces(scenes(obra).flatMap((s) => bloques(s.scene.content).map((b) => b.texto)), personajes) : null), [vista, obra, personajes]);
   const lista = todos.filter((h) => (!cat || h.cat === cat) && (!cap || h.nodo === cap));
@@ -49,28 +40,25 @@ function Panel({ host }: { host: ToolHost }) {
   }
   const filtrar = (c: Categoria | "", id = "") => { setCat(c); setCap(id); setPag(0); setVista("correcciones"); };
 
-  async function languageTool() {
-    const url = datos.lt?.trim() || URL_LOCAL;
-    if (!esLocal(url)) return setLtEstado(L("Solo se admiten direcciones de tu equipo (http://localhost…): el texto no sale de él.", "Only addresses on this computer are accepted (http://localhost…): your text never leaves it."));
-    const hallados: Hallazgo[] = [];
-    try {
-      const lista = scenes(host.scope).map((s) => s.scene);
-      for (const [i, s] of lista.entries()) {
-        setLtEstado(L(`Revisando ${i + 1} de ${lista.length}…`, `Checking ${i + 1} of ${lista.length}…`));
-        const textos = bloques(s.content).map((b) => b.texto);
-        if (textos.length) for (const c of await revisarCon(url, textos, host.bookLang)) hallados.push(hallazgo(s.id, textos[c.bloque], c.bloque, { ...c, cat: "gramatica", segura: false }));
-      }
-      setLt(hallados);
-      setLtEstado(L(`${hallados.length} avisos de LanguageTool, en Correcciones › Gramática.`, `${hallados.length} LanguageTool findings, under Corrections › Grammar.`));
-    } catch {
-      setLtEstado(L(`No responde en ${url}. Arráncalo y permite a Shakes consultarlo (ver abajo).`, `No answer at ${url}. Start it and allow Shakes to query it (see below).`));
-    }
-  }
+  // Plan: dónde se hace cada pasada dentro de la Mesa (las demás se hacen leyendo, con otras pestañas).
+  const IR: Record<string, [string, () => void]> = {
+    escenas: [L("Ver el informe", "Open the report"), () => setVista("informe")],
+    personajes: [L("Ver las voces", "Open voices"), () => setVista("voces")],
+    linea: [L("Ver correcciones de estilo", "Open style fixes"), () => filtrar("estilo")],
+    correccion: [L("Ver correcciones ortotipográficas", "Open typography fixes"), () => filtrar("orto")],
+  };
+  const hecho = (nota: string, i: number) => datos.hechos?.includes(`${nota}:${i}`) ?? false;
+  const marcar = (nota: string, i: number, si: boolean) => guardar({ hechos: si ? [...(datos.hechos ?? []), `${nota}:${i}`] : (datos.hechos ?? []).filter((h) => h !== `${nota}:${i}`) });
+  const PASADAS = pasadas();
+  const cuenta = PASADAS.map((x) => x.puntos.filter((_, i) => hecho(`${host.scope.id}:${x.id}`, i)).length);
+  const siguiente = PASADAS.findIndex((x, k) => cuenta[k] < x.puntos.length); // primera pasada sin terminar: la que toca
+  const [abierta, setAbierta] = useState<string | null>(null);
+  const totalPuntos = PASADAS.reduce((n, x) => n + x.puntos.length, 0), totalHechos = cuenta.reduce((a, b) => a + b, 0);
 
   return (
     <div className="panel mesa">
       <div className="chips">
-        {([["informe", L("Informe editorial", "Editorial report")], ["correcciones", `${L("Correcciones", "Corrections")} (${todos.length})`], ["voces", L("Voces", "Voices")], ["gramatica", L("Gramática a fondo", "Deep grammar")], ["plan", L("Plan de edición", "Editing plan")]] as const).map(([v, n]) => (
+        {([["informe", L("Informe editorial", "Editorial report")], ["correcciones", `${L("Correcciones", "Corrections")} (${todos.length})`], ["voces", L("Voces", "Voices")], ["plan", L("Revisión paso a paso", "Step-by-step revision")]] as const).map(([v, n]) => (
           <button key={v} className={vista === v ? "on" : ""} aria-pressed={vista === v} onClick={() => setVista(v)}>{n}</button>
         ))}
       </div>
@@ -139,34 +127,42 @@ function Panel({ host }: { host: ToolHost }) {
         </>
       )}
 
-      {vista === "gramatica" && (
-        <>
-          <p>{L("Las reglas de Shakes buscan errores frecuentes. Para analizar la frase entera, conecta LanguageTool instalado en tu equipo: es gratuito y tu texto no sale de él.", "Shakes' rules catch frequent mistakes. For full sentence analysis, connect a LanguageTool installed on this computer: it is free and your text never leaves it.")}</p>
-          <label className="campo">{L("Dirección", "Address")}<input type="url" value={datos.lt ?? ""} placeholder={URL_LOCAL} onChange={(e) => guardar({ lt: e.target.value })} /></label>
-          <div className="row"><button className="on" onClick={languageTool}>{L("Revisar el libro", "Check the book")}</button>{ltEstado && <span role="status">{ltEstado}</span>}</div>
-          <p className="muted">{L("Cómo arrancarlo: descarga LanguageTool (languagetool.org, necesita Java) y ejecuta en su carpeta:", "How to start it: download LanguageTool (languagetool.org, needs Java) and run in its folder:")}</p>
-          <pre><code>java -cp languagetool-server.jar org.languagetool.server.HTTPServer --port 8081 --allow-origin "*"</code></pre>
-        </>
+      {vista === "plan" && (
+        <div className="plan">
+          <p>{L("Revisar un libro entero de una vez abruma. Hazlo en 6 pasadas, de lo grande (la historia) a lo pequeño (las comas): en cada una lees buscando solo una cosa. Marca cada punto cuando lo hayas comprobado; Shakes recuerda por dónde vas.", "Revising a whole book in one go is overwhelming. Do it in 6 passes, from the big picture (the story) to the small (commas): each time you read looking for one thing only. Tick each point once you've checked it; Shakes remembers where you are.")}</p>
+          <div className="plan-total">
+            <progress value={totalHechos} max={totalPuntos} />
+            <span>{siguiente < 0 ? L("¡Revisión terminada!", "Revision finished!") : L(`${totalHechos} de ${totalPuntos} puntos · ahora toca: ${PASADAS[siguiente].nombre}`, `${totalHechos} of ${totalPuntos} points · up next: ${PASADAS[siguiente].nombre}`)}</span>
+          </div>
+          <ol className="pasos">
+            {PASADAS.map((x, k) => {
+              const nota = `${host.scope.id}:${x.id}`;
+              const lista = cuenta[k] === x.puntos.length, abiertaYa = abierta === null ? k === siguiente : abierta === x.id;
+              return (
+                <li key={x.id} className={`paso ${lista ? "hecho" : k === siguiente ? "ahora" : ""}`}>
+                  <button className="paso-cab" aria-expanded={abiertaYa} onClick={() => setAbierta(abiertaYa ? "" : x.id)}>
+                    <span className="num" aria-hidden="true">{lista ? "✓" : k + 1}</span>
+                    <span className="paso-tit"><b>{x.nombre.replace(/^\d+\.\s*/, "")}</b><small>{x.como}</small></span>
+                    <span className="muted">{cuenta[k]} / {x.puntos.length}</span>
+                  </button>
+                  {abiertaYa && (
+                    <div className="paso-cuerpo">
+                      <p className="muted">{L("Comprueba que…", "Check that…")}</p>
+                      {x.puntos.map((pt, i) => (
+                        <label className="check" key={pt}><input type="checkbox" checked={hecho(nota, i)} onChange={(e) => marcar(nota, i, e.target.checked)} />{pt}</label>
+                      ))}
+                      {IR[x.id] && <button onClick={IR[x.id][1]}>{IR[x.id][0]} →</button>}
+                      <label className="campo">{L("Tus notas de esta pasada", "Your notes for this pass")}
+                        <textarea rows={3} placeholder={L("Lo que quieres cambiar, dudas, ideas…", "What to change, doubts, ideas…")} value={datos.notas?.[nota] ?? ""} onChange={(e) => guardar({ notas: { ...datos.notas, [nota]: e.target.value } })} />
+                      </label>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       )}
-
-      {vista === "plan" && pasadas().map((x) => {
-        const nota = `${host.scope.id}:${x.id}`;
-        const hechos = x.puntos.filter((_, i) => datos.hechos?.includes(`${nota}:${i}`)).length;
-        return (
-          <details key={x.id}>
-            <summary><b>{x.nombre}</b> <span className="muted">{hechos} / {x.puntos.length}</span></summary>
-            <p className="muted">{x.como}</p>
-            {x.puntos.map((t, i) => (
-              <label className="check" key={t}>
-                <input type="checkbox" checked={datos.hechos?.includes(`${nota}:${i}`) ?? false} onChange={(e) => guardar({ hechos: e.target.checked ? [...(datos.hechos ?? []), `${nota}:${i}`] : (datos.hechos ?? []).filter((h) => h !== `${nota}:${i}`) })} />{t}
-              </label>
-            ))}
-            <label className="campo">{L("Notas de esta pasada", "Notes for this pass")}
-              <textarea rows={3} value={datos.notas?.[nota] ?? ""} onChange={(e) => guardar({ notas: { ...datos.notas, [nota]: e.target.value } })} />
-            </label>
-          </details>
-        );
-      })}
     </div>
   );
 }

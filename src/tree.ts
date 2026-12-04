@@ -355,10 +355,36 @@ export function search(book: Node, q: string): Hit[] {
   });
 }
 
+// Búsqueda con opciones (panel Buscar). `palabra`: solo palabras completas; `caso`: distingue mayúsculas.
+export interface BuscarOpc { caso?: boolean; palabra?: boolean }
+export function patron(q: string, o: BuscarOpc = {}): RegExp | null {
+  if (!q) return null;
+  return new RegExp(o.palabra ? `(?<![\\p{L}\\p{N}_])${esc(q)}(?![\\p{L}\\p{N}_])` : esc(q), o.caso ? "gu" : "giu");
+}
+// Texto de cada párrafo (o título, elemento de lista…) de un HTML, como lo ve el editor: así el n-ésimo resultado coincide.
+const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: "\u00a0" };
+export const bloquesTexto = (html: string): string[] =>
+  html.split(/<\/(?:p|h\d|li|pre)>/i).map((b) => b.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, e) => ENT[e])).filter(Boolean);
+export interface Coincidencia { scene: Node; path: string; n: number; antes: string; texto: string; despues: string }
+// Todas las coincidencias del libro, en orden; `n` = número de la coincidencia dentro de su capítulo.
+export function coincidencias(book: Node, q: string, o: BuscarOpc = {}, max = 1000): Coincidencia[] {
+  const re = patron(q, o), out: Coincidencia[] = [];
+  if (!re) return out;
+  for (const { scene, path } of scenes(book)) {
+    let n = 0;
+    for (const b of bloquesTexto(scene.content ?? "")) for (const m of b.matchAll(re)) {
+      if (out.length >= max) return out;
+      const i = m.index!;
+      out.push({ scene, path, n: n++, antes: (i > 40 ? "…" : "") + b.slice(Math.max(0, i - 40), i), texto: m[0], despues: b.slice(i + m[0].length, i + m[0].length + 60) });
+    }
+  }
+  return out;
+}
+
 // Reemplaza solo en el texto, nunca dentro de etiquetas HTML. Devuelve [libro nuevo, nº de reemplazos].
-export function replaceAll(book: Node, q: string, r: string): [Node, number] {
-  if (!q) return [book, 0];
-  const re = new RegExp(esc(q), "giu");
+export function replaceAll(book: Node, q: string, r: string, o: BuscarOpc = {}): [Node, number] {
+  const re = patron(q, o);
+  if (!re) return [book, 0];
   let count = 0;
   const go = (n: Node): Node =>
     conTexto(n.kind)

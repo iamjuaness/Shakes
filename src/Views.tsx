@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CARD_TYPES, CHAR_LONG, CHAR_SHORT, Card, CardType, Node, Project, Style, analyze, chronological, countWords, dialogueShare, diffVersions, esObra, mentions, plainText, scenes, search, today, writtenOn } from "./tree";
+import { CARD_TYPES, CHAR_LONG, CHAR_SHORT, Card, CardType, Node, Project, Style, analyze, chronological, countWords, dialogueShare, diffVersions, esObra, mentions, plainText, scenes, today, writtenOn } from "./tree";
 import { ask, confirmAsk } from "./dialog";
 import { t } from "./i18n";
 import { curve, layout } from "./mapLayout";
@@ -255,32 +255,6 @@ export function Corkboard({ book, onSelect, onSummary }: { book: Node; onSelect:
 }
 
 // ---------- Búsqueda global ----------
-export function SearchPanel({ book, onOpen, onReplace }: { book: Node; onOpen: (id: string) => void; onReplace: (q: string, r: string) => void }) {
-  const [q, setQ] = useState("");
-  const [r, setR] = useState("");
-  const hits = search(book, q);
-  const total = hits.reduce((t, h) => t + h.count, 0);
-  return (
-    <div className="panel">
-      <div className="row">
-        <input type="text" autoFocus placeholder={t("se.find")} value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1 }} />
-        <input type="text" placeholder={t("se.replaceWith")} value={r} onChange={(e) => setR(e.target.value)} style={{ flex: 1 }} />
-        <button disabled={!total} onClick={() => onReplace(q, r)}>{t("se.replaceAll")}</button>
-      </div>
-      {q && <p className="muted">{t("se.hits", { n: total, s: hits.length })}</p>}
-      <ul className="hits">
-        {hits.map((h) => (
-          <li key={h.scene.id} onClick={() => onOpen(h.scene.id)}>
-            <b>{h.scene.title}</b> <span className="chip">{h.count}</span>
-            <div className="muted">{h.path}</div>
-            <div>{h.snippet}</div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 // ---------- Ficha ----------
 export function CardForm({ card, cards, book, onPatch, onDelete, onOpenScene, onBack }: {
   card: Card;

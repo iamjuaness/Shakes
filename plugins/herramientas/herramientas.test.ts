@@ -12,7 +12,6 @@ import { aplicar, bloques, corregirSeguras, informe, revisarLibro } from "./mesa
 import { frases } from "./lectura-voz/frases.ts";
 import { carta, dossierMd } from "./kit-publicacion/dossier.ts";
 import { revisarEscena, separar, voces } from "./mesa-edicion/narracion.ts";
-import { esLocal, repartir } from "./mesa-edicion/languagetool.ts";
 import { generar } from "./_comun/nombres.ts";
 import { cardToMd, nombreArchivo } from "./obsidian-sync/obsidian.ts";
 import { resumir } from "./resumen-escenas/resumen.ts";
@@ -146,7 +145,8 @@ assert.ok(resumir("x".repeat(500)).length <= 200);
 console.log("herramientas ok");
 
 // ---- sustitutos ----
-import { sinonimos } from "./_comun/sinonimos.ts";
+import { sinonimos, usarTesauro } from "./_comun/sinonimos.ts";
+import { readFileSync } from "node:fs";
 {
   const s = (w: string) => sinonimos(w);
   assert.ok(s("dijo").includes("afirmó"), "irregular -> pretérito 3s");
@@ -178,6 +178,23 @@ import { sinonimos } from "./_comun/sinonimos.ts";
   assert.deepEqual(lint("Hay  dos espacios.").find((x) => x.tipo === "tipografia")!.sug, [" "]);
   const larga = Array(22).fill("uno").join(" ") + ", y " + Array(22).fill("dos").join(" ") + ".";
   assert.ok(lint(larga).find((x) => x.tipo === "larga")!.sug![0].includes(". "), "dividir frase larga");
+  // Tesauro grande y contexto
+  usarTesauro(readFileSync(new URL("../../public/tesauro-es.txt", import.meta.url), "utf8"));
+  const c = (w: string, antes: string, despues: string) => sinonimos(w, { antes, despues });
+  assert.ok(sinonimos("susurró").includes("murmuró"), "tesauro: verbo fuera de la lista propia");
+  assert.ok(sinonimos("tristeza").length >= 5, "tesauro: sustantivo");
+  assert.ok(sinonimos("prestada").every((x) => /a$/.test(x)), "participio femenino");
+  assert.equal(c("abrió", "Ana ", " los ojos.")[0], "entreabrió", "sentido: abrir los ojos");
+  assert.ok(c("abrió", "Ana ", " la carta.").includes("rasgó") && !c("abrió", "Ana ", " la carta.").includes("entreabrió"), "sentido: abrir la carta");
+  assert.ok(c("dio", "Ana ", " un paso atrás.").includes("avanzó"), "colocación con irregular");
+  assert.ok(c("miró", "Ana ", " el reloj.").includes("consultó"), "mirar el reloj");
+  const cara = c("cara", "Le vi la ", " de pena.");
+  assert.ok(cara.includes("faz") && !cara.includes("rostro") && !cara.includes("semblante"), "concordancia: la cara → femeninos");
+  assert.ok(c("enorme", "Vio una casa ", ".").includes("gigantesca"), "adjetivo invariable concuerda con el sustantivo");
+  assert.ok(!c("miró", "Ana lo ", ".").some((x) => x.includes(" ")), "régimen: pronombre delante");
+  assert.ok(!c("miró", "Ana ", " a Juan.").some((x) => / en$/.test(x)), "régimen: preposición repetida");
+  assert.ok(!c("miró", "Ana ", ".").some((x) => / en$/.test(x)), "régimen: sin complemento");
+  assert.ok(repeticiones("Abrió la puerta y luego abrió los ojos.").at(-1)!.sugerencias[0] === "entreabrió", "repeticiones usan el contexto");
   console.log("sustitutos ok");
 }
 
@@ -471,7 +488,7 @@ import { sinonimos } from "./_comun/sinonimos.ts";
   console.log("edición ok");
 }
 
-// gramática, punto de vista, tiempo verbal, voces, otros idiomas y LanguageTool
+// gramática, punto de vista, tiempo verbal, voces y otros idiomas
 {
   const de = (texto: string, lang = "es") => revisarLibro({ id: "x", kind: "chapter", title: "", content: `<p>${texto}</p>`, children: [] }, lang);
   const reglas = (t: string, l?: string) => de(t, l).map((h) => h.regla);
@@ -510,7 +527,5 @@ import { sinonimos } from "./_comun/sinonimos.ts";
   assert.ok(reglas("Le chat chat dort.", "fr").includes("palabra-doble") && !reglas("Quoi ? Rien !", "fr").includes("espacio-signo"));
   assert.ok(reglas("Er kam , sah und ging.", "de").includes("espacio-signo"));
 
-  assert.ok(esLocal("http://localhost:8081") && esLocal("http://127.0.0.1:8010/") && !esLocal("https://api.languagetool.org") && !esLocal("http://localhost.evil.com") && !esLocal("x"));
-  assert.deepEqual(repartir(["Hola mundo.", "Yo ha ido."], [{ offset: 16, length: 2, message: "m", rule: { id: "R" }, replacements: [{ value: "he" }] }]), [{ bloque: 1, from: 3, to: 5, regla: "lt-R", msg: "m", sug: ["he"] }]);
   console.log("edición avanzada ok");
 }

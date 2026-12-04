@@ -1,8 +1,11 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { EditorContent, Extension, useEditor } from "@tiptap/react";
+import type { Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { CARD_TYPES, FORMATOS, Card, Formato, Node, Project, templates, addChild, books, conTexto, formatoDe, esContenedor, esObra, applyTemplate, bookOf, countWords, find, firstScene, logWords, mentions, move, remove, replaceAll, restore, scenes, search, shift, snapshot, today, totalWords, update, wrapIn, writtenOn } from "./tree";
-import { Analysis, CardForm, Corkboard, RelationMap, SearchPanel, Timeline, Versions } from "./Views";
+import type { BuscarOpc } from "./tree";
+import { CARD_TYPES, FORMATOS, Card, Formato, Node, Project, templates, addChild, books, conTexto, formatoDe, esContenedor, esObra, applyTemplate, bookOf, countWords, find, firstScene, logWords, mentions, move, remove, replaceAll, restore, scenes, coincidencias, shift, snapshot, today, totalWords, update, wrapIn, writtenOn } from "./tree";
+import { Analysis, CardForm, Corkboard, RelationMap, Timeline, Versions } from "./Views";
+import { PanelBuscar, Resaltar, irA, repintar } from "./Buscar";
 import Tree from "./TreeView";
 import { BookMeta } from "./BookMeta";
 import { DialogHost, ask, choose, confirmAsk } from "./dialog";
@@ -10,7 +13,7 @@ import { idbGet, idbSet, recentAdd } from "./store";
 import { PluginState, activeTheme, allSceneTemplates, allStructures, install, themeCss } from "./plugins";
 import { PluginsPanel } from "./PluginsPanel";
 import { SettingsPanel } from "./SettingsPanel";
-import { getBackupDir, isDark, saveSettings, useSettings } from "./settings";
+import { getBackupDir, saveSettings, useSettings } from "./settings";
 import { Ribbon } from "./Ribbon";
 import type { Vista } from "./Ribbon";
 import { Continua, Partida } from "./VistasEscritura";
@@ -66,18 +69,20 @@ const guion = (f?: Formato) => !!f && FORMATOS[f].base === "script"; // los guio
 // `lang`: idioma de la obra; null = sin corrector. El corrector del navegador se apaga (lo sustituye el nuestro, en el idioma del libro).
 // `formato`: tipo de obra (la poesía cambia el Intro; el resto lo usan los plugins y el CSS).
 // `compacto`: en vista continua o dividida, sin paneles laterales de herramientas ni foco automático.
-function SceneEditor({ html, onChange, tools, host, lang, formato, comentarios, onComentario, compacto }: { html: string; onChange: (html: string) => void; tools: ToolPlugin[]; host: ToolHost; lang: string | null; formato?: Formato; comentarios: Comentario[]; onComentario: (cita: string, texto: string) => void; compacto?: boolean }) {
+// `onEditor`: avisa del editor creado (y de null al destruirse); lo usa el panel Buscar.
+function SceneEditor({ html, onChange, tools, host, lang, formato, comentarios, onComentario, compacto, onEditor }: { html: string; onChange: (html: string) => void; tools: ToolPlugin[]; host: ToolHost; lang: string | null; formato?: Formato; comentarios: Comentario[]; onComentario: (cita: string, texto: string) => void; compacto?: boolean; onEditor?: (e: Editor | null) => void }) {
   const hostRef = useRef(host);
   hostRef.current = host;
   const notasRef = useRef(comentarios);
   notasRef.current = comentarios;
   const editor = useEditor({
-    extensions: [StarterKit, SpAttr, ...(guion(formato) ? [] : EXTRAS), comentariosEnTexto(() => notasRef.current), ...(formato === "poetry" ? [Verso] : []), ...(lang ? [ortografia(lang, () => hostRef.current.cards, (m) => hostRef.current.notify(m))] : []), ...tools.flatMap((t) => t.extensions?.(() => hostRef.current) ?? [])],
+    extensions: [StarterKit, SpAttr, Resaltar, ...(guion(formato) ? [] : EXTRAS), comentariosEnTexto(() => notasRef.current), ...(formato === "poetry" ? [Verso] : []), ...(lang ? [ortografia(lang, () => hostRef.current.cards, (m) => hostRef.current.notify(m))] : []), ...tools.flatMap((t) => t.extensions?.(() => hostRef.current) ?? [])],
     content: html,
     autofocus: compacto ? false : "end",
     editorProps: { attributes: { spellcheck: "false", lang: host.bookLang } },
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
   });
+  useEffect(() => { if (!editor || !onEditor) return; onEditor(editor); return () => onEditor(null); }, [editor]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (editor) tools.forEach((t) => t.refresh?.(editor)); }, [editor, host.cards]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (editor) editor.view.dispatch(editor.state.tr); }, [editor, comentarios.map((c) => c.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const btn = (label: string, title: string, active: boolean, run: () => void) => (
@@ -136,9 +141,18 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const [ambito, setAmbito] = useState<"libro" | "todo">("libro"); // en una saga/universo: vistas y exportación del libro actual o de todo
   const [cardId, setCardId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("book");
+  const [buscar, setBuscar] = useState<{ reemplazo: boolean; k: number } | null>(null); // panel Buscar abierto
+  const editorActivo = useRef<Editor | null>(null);
+  const pendiente = useRef<number | null>(null); // coincidencia que elegir cuando se abra el capítulo
+  const alEditor = (e: Editor | null) => {
+    editorActivo.current = e;
+    if (!e) return;
+    const n = pendiente.current;
+    pendiente.current = null;
+    setTimeout(() => (n === null ? repintar(e) : irA(e, n)), 30); // tras el autofoco del editor recién creado
+  };
   const [rev, setRev] = useState(0); // fuerza recrear el editor cuando el texto cambia desde fuera (reemplazar, restaurar)
   const settings = useSettings();
-  const dark = isDark(settings);
   const [focus, setFocus] = useState(false);
   const [vista, setVista] = useState<Vista>("normal");
   const [fileName, setFileName] = useState("");
@@ -226,10 +240,6 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     } catch {}
   }
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-  }, [dark]);
-
   // Plugins: globales de la app (no van en el .shks). Su tema se inyecta como <style> al final del <head>.
   const [plug, setPlug] = useState<PluginState>({ plugins: [], theme: null });
   const plugLoaded = useRef(false);
@@ -271,6 +281,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     ...tools.filter((x) => x.Panel && modoDe(x.id)).map((x) => ({ id: x.id, label: toolName(x) })), // herramientas que tienen sitio en un modo
   ];
   const ToolPanel = tools.find((x) => x.id === tab)?.Panel;
+  useEffect(() => { if (tab === "search") { setTab("book"); setBuscar((b) => ({ reemplazo: false, k: (b?.k ?? 0) + 1 })); } }, [tab]); // «Buscar» ya no es pestaña: es el panel lateral
 
   function load(p: Project, name: string) {
     setFileName(name);
@@ -325,7 +336,9 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
       idbSet("handle", r.handle).catch(() => {});
       recentAdd(r.handle);
       setConflicto(false);
-      setProject({ ...project }); // dispara el autoguardado
+      // Proyecto recién creado («Sin título»): toma el nombre del archivo, como en Word. Copia nueva = dispara el autoguardado.
+      const nombre = r.handle.name.replace(/\.(shks|shakes)$/i, "");
+      setProject((p) => (p.book.title === t("wl.untitled") && nombre ? { ...p, book: { ...p.book, title: nombre } } : { ...p }));
     } catch { setWarn(t("w.file")); }
   }
 
@@ -336,7 +349,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
 
   // Atajos: Ctrl+S/Shift+S/N/O/F/, y Esc (salir de concentración). `keys` guarda siempre las funciones del último render.
   const keys = useRef<Record<string, () => void>>({});
-  keys.current = { s: saveNow, S: saveAs, n: onNew, o: openFile, f: () => setTab("search"), ",": () => setTab("settings") };
+  keys.current = { s: saveNow, S: saveAs, n: onNew, o: openFile, f: () => setBuscar((b) => ({ reemplazo: false, k: (b?.k ?? 0) + 1 })), h: () => setBuscar((b) => ({ reemplazo: true, k: (b?.k ?? 0) + 1 })), ",": () => setTab("settings") };
   const hiddenRef = useRef(hidden);
   hiddenRef.current = hidden;
   useEffect(() => {
@@ -365,11 +378,11 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const exportar = (k: ExportKind) => exportAs(k, scope, bookLang, project.ext?.maqueta?.[scope.id]).then((n) => { if (n) setStatus(t("st.exported", { n })); }, (e) => { console.error(e); flash(t("w.export")); });
   const host: ToolHost = { project, scope, setProject, openScene, notify: setStatus, t: (k, v) => t(k as Key, v), lang: settings.lang, bookLang, current, cards, addCard: (c) => setCards((cs) => [...cs, c]), patchCard, openCard: (id) => { setCardId(id); setTab("cards"); } };
 
-  async function replaceEverywhere(q: string, r: string) {
-    const hits = search(book, q);
-    const n = hits.reduce((t, h) => t + h.count, 0);
-    if (!n || !(await confirmAsk(t("d.replace", { n, s: hits.length, r })))) return;
-    const [b] = replaceAll(book, q, r);
+  async function replaceEverywhere(q: string, r: string, o: BuscarOpc = {}) {
+    const hits = coincidencias(book, q, o, Infinity);
+    const n = hits.length;
+    if (!n || !(await confirmAsk(t("d.replace", { n, s: new Set(hits.map((h) => h.scene.id)).size, r })))) return;
+    const [b] = replaceAll(book, q, r, o);
     setProject((p) => ({ ...snapshot(p, t("snap.beforeReplace"), true), book: b }));
     setRev((v) => v + 1);
     setStatus(t("st.replaced", { n }));
@@ -399,6 +412,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
 
   const editorDe = (nodo: Node, compacto = vista !== "normal") => (
     <SceneEditor
+      onEditor={nodo.id === current?.id ? alEditor : undefined}
       key={[nodo.id, rev, bookLang, settings.spell, compacto, ...tools.map((x) => x.id)].join()} // las extensiones se fijan al crear el editor: otro idioma o plugin = editor nuevo
       html={nodo.content ?? ""}
       tools={tools}
@@ -419,7 +433,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   return (
     <div className={`app ${focus ? "focus" : ""} ${settings.quiet ? "quiet" : ""}`} style={{ "--editor-size": settings.fontSize + "px", "--editor-width": settings.width + "px" } as React.CSSProperties}>
       <DialogHost />
-      {!settings.tour && !hidden && <Recorrido />}
+      {!settings.tour && !hidden && <Recorrido onTab={(id) => tabs.some((x) => x.id === id) && setTab(id)} />}
       <Paleta acciones={() => [
         ...tabs.map((x) => ({ grupo: t("pal.ir"), nombre: x.label, run: () => setTab(x.id) })),
         { grupo: t("pal.ir"), nombre: t("settings.open"), run: () => setTab("settings") },
@@ -527,8 +541,6 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
             onPdf={() => void exportar("pdf")} onMeta={() => { setSelected(scope.id); setTab("book"); }} /></Suspense>
         ) : tab === "cork" ? (
           <Corkboard book={scope} onSelect={openScene} onSummary={(id, summary) => setBook((b) => update(b, id, (n) => ({ ...n, summary })))} />
-        ) : tab === "search" ? (
-          <SearchPanel book={book} onOpen={openScene} onReplace={replaceEverywhere} />
         ) : tab === "style" ? (
           <Analysis book={scope} current={current} cards={cards} project={project} lang={bookLang}
             onDailyGoal={(n) => setProject((p) => ({ ...p, dailyGoal: n }))} />
@@ -589,7 +601,8 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           </div>
         )}
         <div className="statusbar">
-          {warn ? <span className={warn.startsWith("⚠") ? "warn" : "ok"}>{warn}</span> : <span>{fileName ? `${fileName} · ${status || t("st.open")}` : status || t("st.browserOnly")}</span>}
+          {warn ? <span className={warn.startsWith("⚠") ? "warn" : "ok"}>{warn}</span> : fileName ? <span>{`${fileName} · ${status || t("st.open")}`}</span>
+            : <span className="unsaved">{status || t("st.unsaved")}{!pending && <button onClick={saveAs} title="Ctrl+S">{t("st.saveHere")}</button>}</span>}
           {pending && <button onClick={reconnect}>{t("st.reconnect", { name: pending.name })}</button>}
           <span className="spacer" />
           <select className="langsel" aria-label={t("book.lang")} title={t("book.lang")} value={bookLang} onChange={(e) => setProject((p) => ({ ...p, lang: e.target.value }))}>
@@ -600,6 +613,8 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           <span>{t("st.words", { n: words })}{goal > 0 && t("st.pct", { n: Math.round((words / goal) * 100) })}</span>
         </div>
       </main>
+      {buscar && <PanelBuscar key="buscar" k={buscar.k} reemplazo={buscar.reemplazo} book={book} actual={tab === "book" ? current?.id : undefined} editor={() => editorActivo.current}
+        onOpen={(id, n) => { pendiente.current = n; openScene(id); }} onReplaceAll={replaceEverywhere} onClose={() => setBuscar(null)} />}
       <ToolBar tools={tools} name={toolName} tab={tab} onTab={setTab} host={host} />
       </div>
     </div>

@@ -14,7 +14,7 @@ La clave pública ya está en `src-tauri/tauri.updater.conf.json`. El instalador
 3. En GitHub, en el repositorio: **Settings › Secrets and variables › Actions**, crea dos secretos:
    - `TAURI_SIGNING_PRIVATE_KEY`: el contenido de `shakes.key`.
    - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: la contraseña del paso 1.
-4. Publica una versión con etiqueta `v*`. El flujo `Build` firma el instalador y adjunta `latest.json` al release.
+4. Publica una versión: sube el número en `package.json` (y en `Cargo.toml` y `tauri.conf.json`) y haz push a `master`. El flujo `Build` firma el instalador de Windows y el paquete de Mac (`.app.tar.gz`) y adjunta `latest.json` (con los dos sistemas) al release. La misma clave sirve para ambos.
 
 La clave privada no va nunca al repositorio. Si la pierdes, las instalaciones existentes no podrán actualizarse solas.
 

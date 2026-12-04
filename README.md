@@ -6,10 +6,10 @@
 
 <p align="center">
   <a href="https://github.com/iamjuaness/Shakes/actions/workflows/build.yml"><img alt="Build" src="https://github.com/iamjuaness/Shakes/actions/workflows/build.yml/badge.svg"></a>
-  <a href="https://github.com/iamjuaness/Shakes/releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/iamjuaness/Shakes?display_name=tag&color=9c4f1f"></a>
-  <a href="https://github.com/iamjuaness/Shakes/releases"><img alt="Descargas" src="https://img.shields.io/github/downloads/iamjuaness/Shakes/total?color=9c4f1f"></a>
-  <a href="LICENSE"><img alt="Licencia" src="https://img.shields.io/badge/licencia-GPL--3.0-9c4f1f"></a>
-  <img alt="Plataforma" src="https://img.shields.io/badge/plataforma-Windows-0078D4?logo=windows&logoColor=white">
+  <a href="https://github.com/iamjuaness/Shakes/releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/iamjuaness/Shakes?display_name=tag&color=6240d8"></a>
+  <a href="https://github.com/iamjuaness/Shakes/releases"><img alt="Descargas" src="https://img.shields.io/github/downloads/iamjuaness/Shakes/total?color=6240d8"></a>
+  <a href="LICENSE"><img alt="Licencia" src="https://img.shields.io/badge/licencia-GPL--3.0-6240d8"></a>
+  <img alt="Plataforma" src="https://img.shields.io/badge/plataforma-Windows%20%7C%20macOS-6240d8">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white">
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white">
@@ -27,12 +27,16 @@ Tus datos son tuyos: archivos JSON abiertos, sin cuenta ni nube.</p>
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/corcho.png" alt="Corcho con sinopsis por escena"><br><sub><b>Corcho</b> · sinopsis y metas por escena</sub></td>
-    <td><img src="docs/screenshots/mapa.png" alt="Mapa de conexiones entre personajes"><br><sub><b>Mapa de conexiones</b> · fichas y vínculos</sub></td>
+    <td><img src="docs/screenshots/inicio.png" alt="Pantalla de inicio con tipos de obra y proyectos recientes"><br><sub><b>Inicio</b> · elige qué escribir y empieza al momento</sub></td>
+    <td><img src="docs/screenshots/buscar.png" alt="Panel Buscar con coincidencias resaltadas en el texto"><br><sub><b>Buscar</b> · panel lateral y coincidencias resaltadas</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/estilo.png" alt="Análisis de estilo y progreso diario"><br><sub><b>Estilo</b> · legibilidad, repeticiones y progreso diario</sub></td>
-    <td><img src="docs/screenshots/manuscrito-oscuro.png" alt="Tema oscuro"><br><sub><b>Tema oscuro</b> · y modo concentración</sub></td>
+    <td><img src="docs/screenshots/corcho.png" alt="Corcho con sinopsis por capítulo"><br><sub><b>Corcho</b> · sinopsis y metas por capítulo</sub></td>
+    <td><img src="docs/screenshots/mapa.png" alt="Mapa de conexiones entre personajes"><br><sub><b>Conexiones</b> · fichas y vínculos</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/edicion.png" alt="Mesa de edición: revisión paso a paso"><br><sub><b>Mesa de edición</b> · revisión paso a paso</sub></td>
+    <td><img src="docs/screenshots/manuscrito-oscuro.png" alt="Tema oscuro"><br><sub><b>Tema oscuro</b> · sigue al del sistema</sub></td>
   </tr>
 </table>
 
@@ -53,10 +57,10 @@ Tus datos son tuyos: archivos JSON abiertos, sin cuenta ni nube.</p>
 
 **Planificación y revisión**
 - Corcho, línea de tiempo narrativa y cronológica, estructuras clásicas, fichas del mundo con detección de apariciones y mapa de conexiones entre personajes.
-- Estadísticas, repeticiones y muletillas, búsqueda y reemplazo, versiones con comparación y restauración.
+- Estadísticas, repeticiones y muletillas, búsqueda en panel lateral con resaltado y reemplazo, versiones con comparación y restauración.
 
 **Edición**
-- Mesa de edición (informe, correcciones, gramática, punto de vista, voces, plan de pasadas) y lectura en voz alta.
+- Mesa de edición (informe, correcciones, gramática, punto de vista, voces, revisión paso a paso) y lectura en voz alta. Todo en tu equipo, sin IA ni servicios externos.
 - Control de cambios con lo que devuelven tus lectores y comentarios sobre el texto.
 
 **Salida**
@@ -68,16 +72,25 @@ Tus datos son tuyos: archivos JSON abiertos, sin cuenta ni nube.</p>
 
 ## Web y tutoriales
 
-La web de descarga y los tutoriales están en [`docs/`](docs/) (HTML estático, sin compilar) y se publican con **GitHub Pages**: en *Settings → Pages*, elige *Deploy from a branch*, rama `master`, carpeta `/docs`. Quedará en `https://iamjuaness.github.io/Shakes/`. El botón de descarga lee la última release de GitHub, así que no hay que tocar la web en cada versión.
+La web de descarga y los tutoriales están en [`docs/`](docs/) (HTML estático, sin compilar). El flujo `.github/workflows/pages.yml` los publica en **GitHub Pages** junto con la app del navegador, compilada en `/app/`, en cada push a `master`. Para activarlo una sola vez: en *Settings → Pages*, *Source*: **GitHub Actions**. Quedará en `https://iamjuaness.github.io/Shakes/`. El botón de descarga lee la última release de GitHub, así que no hay que tocar la web en cada versión.
 
 Para verla en local: `python -m http.server 4321 -d docs` y abre <http://localhost:4321>.
 
-## Instalación (Windows)
+## Instalación
 
-1. Ve a la [**web de Shakes**](https://iamjuaness.github.io/Shakes/) o a [**Releases**](https://github.com/iamjuaness/Shakes/releases/latest) y descarga `Shakes_<versión>_x64-setup.exe`.
-2. Ejecútalo y sigue el asistente.
+Descarga desde la [**web de Shakes**](https://iamjuaness.github.io/Shakes/) o desde [**Releases**](https://github.com/iamjuaness/Shakes/releases/latest).
+
+**Sin instalar nada:** [**usa Shakes en el navegador**](https://iamjuaness.github.io/Shakes/app/). Es la misma app. Los textos se guardan en el navegador y se pueden guardar como `.shks`. En Chrome y Edge guarda directamente en una carpeta del equipo.
+
+**Windows 10 y 11:** ejecuta `Shakes_<versión>_x64-setup.exe` y sigue el asistente.
 
 > El instalador aún no está firmado: Windows SmartScreen puede mostrar «editor desconocido». Pulsa *Más información → Ejecutar de todas formas*.
+
+**Mac (macOS 10.15 o posterior, Intel y Apple Silicon):** abre `Shakes_<versión>_universal.dmg` y arrastra Shakes a *Aplicaciones*.
+
+> La app aún no está firmada por Apple. La primera vez ábrela con *clic derecho → Abrir*. Si macOS dice que «está dañada», ejecuta `xattr -cr /Applications/Shakes.app`.
+
+**Sin virus:** antes de publicarse, cada instalador pasa por [VirusTotal](https://www.virustotal.com) (unos 70 antivirus). Los enlaces a los informes están al final de las notas de cada release. Cómo funciona: [`docs/virustotal.md`](docs/virustotal.md).
 
 
 ## Datos y privacidad
@@ -128,7 +141,7 @@ Ejemplo completo: [`plugins/temas/bosque_y_terror.json`](plugins/temas/bosque_y_
 
 **Stack:** Tauri 2 · React 19 · TypeScript · Vite · TipTap · fflate.
 
-**Requisitos:** Node 24 (los tests usan `node archivo.ts`), Rust estable y, en Windows, MSVC (workload «Desarrollo para el escritorio con C++») con Windows SDK.
+**Requisitos:** Node 24 (los tests usan `node archivo.ts`), Rust estable y, en Windows, MSVC (workload «Desarrollo para el escritorio con C++») con Windows SDK; en Mac, Xcode Command Line Tools (`xcode-select --install`). El `.dmg` se compila en una Mac (o en GitHub Actions): `npm run tauri build -- --target universal-apple-darwin --bundles app,dmg`.
 
 ```bash
 npm install
@@ -163,14 +176,16 @@ npx tsc --noEmit
 
 ## Publicar una versión
 
-1. Sube la versión en `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json` (las tres iguales).
-2. `git tag v0.4.0 && git push origin v0.3.0`.
+1. Sube la versión en `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json` (las tres iguales) y escribe su sección en `CHANGELOG.md`.
+2. Haz push a `master`.
 
-El CI compila el instalador y lo adjunta al release.
+No hace falta crear la etiqueta: si la versión de `package.json` aún no tiene etiqueta `v…`, el CI la crea y publica la release. Un push sin cambio de versión solo compila. Subir una etiqueta `v*` a mano sigue funcionando.
+
+El CI compila el instalador de Windows (`.exe`) y el de Mac (`.dmg` universal), genera `latest.json` para el actualizador con ambos y los adjunta al release.
 
 ## Hoja de ruta
 
-- IA con memoria de la historia y detector de inconsistencias.
+- Corrector local pequeño, integrado y sin conexión, solo para ortografía y sinónimos (sin IA generativa).
 - Publicación integrada.
 - Plugins de terceros con código propio, en un entorno aislado.
 
@@ -181,5 +196,7 @@ Shakes es software libre bajo la **GNU General Public License v3.0**. Puedes usa
 Lo que escribes con Shakes sigue siendo tuyo. La licencia cubre el software, no tus textos.
 
 Texto completo en [LICENSE](LICENSE).
+
+El tesauro de sinónimos (`public/tesauro-es.txt`) es OpenThesaurus es, de Marcelo Garrone, en la versión de [LibreOffice](https://github.com/LibreOffice/dictionaries/tree/master/es). Está bajo la [LGPL 2.1](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html). Se regenera con `node scripts/tesauro.mjs th_es_v2.dat`.
 
 © 2026 [iamjuaness](https://github.com/iamjuaness).

@@ -25,7 +25,7 @@ Todo plugin de Shakes vive aquí. Se instalan desde la pestaña **Plugins** (lis
 |---|---|---|
 | `fichas-auto` | Detecta nombres nuevos, sugiere fichas, resalta y abre ficha lateral | Editor |
 | `dialogo-auto` | `"` → « », `--` → — | Editor |
-| `repeticiones` | Subraya repeticiones y muletillas; clic = menú de sustitutos | Editor |
+| `repeticiones` | Subraya repeticiones y muletillas; clic = sinónimos del tesauro (LGPL, ~21.000 palabras) concordados y ordenados según la frase | Editor |
 | `linter-estilo` | Adverbios, pasiva, gramática, frases largas…; clic = alternativas | Editor |
 | ~~`ortografia-es` / `ortografia-en`~~ (ahora en el núcleo, en el idioma de cada libro) | Subraya en rojo palabras mal escritas (diccionario Hunspell); clic = sugerencias o añadir al diccionario; conoce nombres y apodos de fichas. Activa solo el del idioma del texto | Editor |
 | `notas-margen` | Notas sobre texto seleccionado | Editor |
@@ -41,7 +41,7 @@ Todo plugin de Shakes vive aquí. Se instalan desde la pestaña **Plugins** (lis
 | `magia` | Sistemas de magia sencillos y complejos | Barra derecha |
 | `tramas` | Línea de tiempo de tramas y subtramas | Barra derecha |
 | `generador-nombres` | Nombres por cultura → ficha | Barra derecha |
-| `mesa-edicion` | Informe editorial, correcciones (gramática, punto de vista, LanguageTool local), voces de personajes y plan de pasadas | Barra derecha |
+| `mesa-edicion` | Informe editorial, correcciones (gramática, punto de vista), voces de personajes y revisión paso a paso | Barra derecha |
 | `lectura-voz` | Lee en voz alta desde el cursor | Editor |
 | `kit-publicacion` | Sinopsis, contraportada, carta a editoriales y lista de publicación | Barra derecha |
 | `obsidian-sync` | Fichas → notas `.md` | Archivo › Exportar a |

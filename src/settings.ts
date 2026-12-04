@@ -38,5 +38,9 @@ export const setProjectsDir = (d: any) => idbSet("projectsDir", d).catch(() => {
 export const getBackupDir = () => idbGet<any>("backupDir").catch(() => undefined);
 export const setBackupDir = (d: any) => idbSet("backupDir", d).catch(() => {});
 
-export const prefersDark = () => matchMedia("(prefers-color-scheme: dark)").matches;
-export const isDark = (s: Settings) => (s.theme === "auto" ? prefersDark() : s.theme === "dark");
+// Tema: «auto» sigue al sistema y cambia en vivo si el sistema cambia. Lo aplica Root en <html data-theme>.
+const oscuro = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
+export const prefersDark = () => !!oscuro?.matches;
+const alCambiarSistema = (f: () => void) => { oscuro?.addEventListener("change", f); return () => oscuro?.removeEventListener("change", f); };
+export const useSystemDark = (): boolean => useSyncExternalStore(alCambiarSistema, prefersDark);
+export const isDark = (s: Settings, sistema = prefersDark()) => (s.theme === "auto" ? sistema : s.theme === "dark");

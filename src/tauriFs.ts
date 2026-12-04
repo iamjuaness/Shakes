@@ -68,6 +68,12 @@ class CarpetaNativa {
   async isSameEntry(o: { path?: string }) { return o?.path === this.path; }
 }
 
+// Carpeta que contiene un archivo abierto en escritorio (en el navegador un archivo no sabe dónde está: null).
+export const carpetaDe = (h: { path?: string } | null | undefined): CarpetaNativa | null => {
+  const p = h?.path?.replace(/[\\/][^\\/]*$/, "");
+  return p ? new CarpetaNativa(p) : null;
+};
+
 // Handles guardados como datos (IndexedDB no clona métodos) -> objetos vivos. Recorre arrays y objetos hasta 2 niveles.
 export function revivir<T>(v: T, prof = 0): T {
   if (!v || typeof v !== "object" || prof > 2) return v;

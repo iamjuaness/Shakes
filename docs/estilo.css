@@ -1,13 +1,14 @@
 /* Web de Shakes: mismos colores que la app (claro y oscuro según el sistema). */
 :root {
-  --bg: #fbfaf7; --surface: #ffffff; --panel: #f4f1ea; --text: #23201c; --muted: #6b645b;
-  --accent: #9c4f1f; --accent-soft: #f1e1d4; --on-accent: #fff; --line: #e4ded3;
-  --radius: 12px; --shadow: 0 10px 30px rgb(60 40 20 / 10%);
+  --bg: #f7f6fb; --surface: #ffffff; --panel: #efedf7; --text: #1f1b2d; --muted: #6e6984;
+  --accent: #6240d8; --accent-soft: #ebe5ff; --on-accent: #fff; --line: #e1def0; --accent-2: #ef6f5e;
+  --brand: linear-gradient(165deg, #4b2fc4 0%, #7a3fd9 55%, #c2457f 100%);
+  --radius: 12px; --shadow: 0 10px 30px rgb(40 20 90 / 12%);
   --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
   --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #171614; --surface: #1f1e1b; --panel: #24221e; --text: #ece7df; --muted: #a39b8f; --accent: #e0915a; --accent-soft: #3a2b20; --on-accent: #1c1b19; --line: #34312c; --shadow: 0 10px 30px rgb(0 0 0 / 35%); }
+  :root { --bg: #14131b; --surface: #1c1a26; --panel: #191823; --text: #ece9f6; --muted: #9893ad; --accent: #a68bff; --accent-soft: #2c2547; --on-accent: #14131b; --line: #2e2b3e; --accent-2: #ff8a7a; --shadow: 0 10px 30px rgb(0 0 0 / 40%); }
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -29,7 +30,7 @@ kbd { background: var(--panel); border: 1px solid var(--line); border-bottom-wid
 .top nav a:hover, .top nav a[aria-current] { color: var(--accent); }
 
 /* Botones */
-.boton { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 650; text-decoration: none; border: 0; cursor: pointer; }
+.boton { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 999px; background: var(--brand); color: var(--on-accent); font-weight: 650; text-decoration: none; border: 0; cursor: pointer; }
 .boton:hover { filter: brightness(1.07); }
 .boton.sec { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
 .nota { color: var(--muted); font-size: 14px; }

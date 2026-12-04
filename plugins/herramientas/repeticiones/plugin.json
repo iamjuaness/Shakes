@@ -2,8 +2,8 @@
   "shakes": 1,
   "id": "repeticiones",
   "name": "Repeticiones y muletillas",
-  "version": "1.2.0",
-  "description": "Subraya palabras repetidas a menos de 25 palabras; al pasar el ratón sugiere sustitutos.",
+  "version": "1.3.0",
+  "description": "Subraya palabras repetidas cerca y muletillas. Clic en una: sinónimos de un tesauro de unas 21.000 palabras, en la misma forma (tiempo, género y número) y ordenados según la frase.",
   "tool": "repeticiones",
   "main": "main.js"
 }

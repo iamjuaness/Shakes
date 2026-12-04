@@ -52,9 +52,9 @@
       <section id="instalar">
         <h2>1. Instalar Shakes</h2>
         <ol class="pasos">
-          <li>Ve a <a href="./#descargar">Descargar</a> y baja el instalador para Windows (<code>Shakes_…_x64-setup.exe</code>).</li>
-          <li>Ábrelo y sigue el asistente.</li>
-          <li>Si aparece «Windows protegió su PC», pulsa <b>Más información → Ejecutar de todas formas</b>: el instalador todavía no está firmado.</li>
+          <li>Ve a <a href="./#descargar">Descargar</a> y baja el de tu sistema: <code>Shakes_…_x64-setup.exe</code> en Windows o <code>Shakes_…_universal.dmg</code> en Mac.</li>
+          <li><b>Windows</b>: ábrelo y sigue el asistente. Si aparece «Windows protegió su PC», pulsa <b>Más información → Ejecutar de todas formas</b>: el instalador todavía no está firmado.</li>
+          <li><b>Mac</b>: abre el <code>.dmg</code> y arrastra Shakes a <b>Aplicaciones</b>. La primera vez ábrelo con <b>clic derecho → Abrir</b> (aún no está firmado por Apple).</li>
         </ol>
         <p>Cuando haya una versión nueva, Shakes lo avisa con una barra arriba: pulsa <b>Actualizar</b> para bajar el instalador y ejecútalo con la app cerrada. Puedes desactivar el aviso en <b>⚙ Ajustes → Actualizaciones</b>.</p>
       </section>
@@ -63,13 +63,12 @@
         <h2>2. Tu primer proyecto</h2>
         <p>Al abrir Shakes ves la pantalla de inicio. Para empezar:</p>
         <ol class="pasos">
-          <li>En <b>Nuevo</b>, elige qué vas a escribir: <b>Libro</b> (novela), Cuento, Poemario, Ensayo, Artículos, Diario, Novela epistolar, Guion de cine, Teatro, Cómic, Radio, Saga o Universo. También hay estructuras listas (Tres actos, Viaje del héroe…).</li>
-          <li>Escribe el <b>Nombre</b> y elige el <b>Idioma del libro</b>: es el idioma en que vas a escribir, y el corrector lo usará.</li>
-          <li>Pulsa <b>Elegir carpeta…</b> y escoge dónde guardarlo. Shakes crea una carpeta con el nombre del proyecto y dentro el archivo <code>.shks</code>. Marca <b>Usar esta carpeta siempre</b> para no tener que elegirla cada vez.</li>
-          <li>Pulsa <b>Crear proyecto</b>. Se abre listo para escribir en el primer capítulo.</li>
+          <li>En <b>Inicio</b> pulsa qué vas a escribir: <b>Libro</b> (novela), Cuento, Poemario, Ensayo, Artículos o Diario. En <b>Más tipos de obra</b> (o en <b>Nuevo</b>, a la izquierda) están también Novela epistolar, Guion de cine, Teatro, Cómic, Radio, Saga, Universo y estructuras listas (Tres actos, Viaje del héroe…).</li>
+          <li>El proyecto se abre al momento, como «Sin título». Ya puedes escribir.</li>
+          <li>Cuando quieras, pulsa <kbd>Ctrl</kbd>+<kbd>S</kbd> (o <b>Guardar…</b> en la barra de abajo): eliges carpeta y nombre, y el libro toma ese nombre.</li>
         </ol>
-        <div class="truco">Todo se guarda solo mientras escribes. No hay botón que tengas que acordarte de pulsar.</div>
-        <p>Tus proyectos aparecen en <b>Recientes</b> en la pantalla de inicio. También puedes usar <b>📂 Abrir existente…</b> o <b>🗂 Abrir carpeta…</b>.</p>
+        <div class="truco">Una vez guardado, todo se guarda solo mientras escribes. El idioma del libro (el que usa el corrector) se cambia en la barra de abajo; en <b>Nuevo</b> puedes elegirlo antes de empezar.</div>
+        <p>Tus proyectos aparecen en <b>Recientes</b> en la pantalla de inicio. En <b>Abrir</b> tienes los proyectos y las <b>carpetas</b> recientes, y <b>Examinar…</b> para buscar cualquier archivo <code>.shks</code>.</p>
       </section>
 
       <section id="escribir">
@@ -197,7 +196,7 @@
         <ul>
           <li><b>Estadísticas</b>: progreso diario, palabras, frases, legibilidad, porcentaje de diálogo y palabras más repetidas, del libro y del capítulo.</li>
           <li><b>Repeticiones y muletillas</b>: subrayan una palabra repetida cerca. Haz clic para ver sinónimos o quitar la muletilla.</li>
-          <li><b>Buscar</b> (<kbd>Ctrl</kbd>+<kbd>F</kbd>): busca en todo el libro y <b>Reemplazar todo</b>, con copia previa.</li>
+          <li><b>Buscar</b> (<kbd>Ctrl</kbd>+<kbd>F</kbd>): se abre un panel a la derecha con las coincidencias de todo el libro, resaltadas en el texto. <kbd>Intro</kbd> salta a la siguiente. <b>Reemplazar</b> (<kbd>Ctrl</kbd>+<kbd>H</kbd>) cambia una o todas, con copia previa.</li>
           <li>En la pestaña <b>Plugins</b> puedes instalar revisiones extra: linter de estilo, inconsistencias, arcos de personaje, tramas…</li>
         </ul>
       </section>
@@ -219,7 +218,7 @@
           <li>La portada y los datos del libro (autor, año, sinopsis) se ponen haciendo clic en la raíz del árbol.</li>
           <li><b>Archivo ▾ → Exportar a</b>: Word, EPUB, PDF, Markdown, HTML, LaTeX y Fountain. <b>Archivo ▾ → Importar desde</b> (Word o Markdown / texto) reconoce partes, capítulos y cambios de escena.</li>
           <li>Pestaña <b>Maquetar</b>: elige el formato (novela, bolsillo, A5 o <b>manuscrito editorial</b>), ajusta letra, márgenes, capítulos, cabeceras y páginas extra, revisa la vista previa y pulsa <b>Guardar PDF</b>.</li>
-          <li><b>Para editar tú mismo</b>: abre la <b>Mesa de edición</b> en la barra derecha y sigue su plan de pasadas. <b>Escuchar</b>, bajo el editor, lee el texto en voz alta.</li>
+          <li><b>Para editar tú mismo</b>: abre la <b>Mesa de edición</b> en la barra derecha y sigue su <b>Revisión paso a paso</b>: 6 pasadas, de la estructura a las comas, con la que toca abierta. <b>Escuchar</b>, bajo el editor, lee el texto en voz alta.</li>
           <li><b>Notas al pie, imágenes y tablas</b>: botones ¹, 🖼 y ▦ sobre el editor.</li>
           <li><b>Lectores cero</b>: en <b>Editar → Cambios</b>, abre el archivo que te devuelven y acepta o rechaza cada cambio.</li>
           <li><b>Cubierta</b>: en <b>Maquetar → Cubierta</b>, cuando el interior esté cerrado.</li>
@@ -237,12 +236,13 @@
       <section id="atajos">
         <h2>16. Atajos de teclado</h2>
         <table>
+          <caption class="nota">En Mac, usa <kbd>⌘</kbd> en lugar de <kbd>Ctrl</kbd>.</caption>
           <thead><tr><th>Atajo</th><th>Acción</th></tr></thead>
           <tbody>
             <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Nuevo proyecto</td></tr>
             <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Abrir</td></tr>
             <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>S</kbd></td><td>Guardar / Guardar como…</td></tr>
-            <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Buscar en todo el libro</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> / <kbd>Ctrl</kbd>+<kbd>H</kbd></td><td>Buscar / reemplazar en todo el libro</td></tr>
             <tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>Ajustes</td></tr>
             <tr><td><kbd>Esc</kbd></td><td>Salir del modo concentración</td></tr>
             <tr><td><kbd>F2</kbd> / <kbd>Supr</kbd></td><td>Renombrar / eliminar en el árbol</td></tr>
@@ -257,6 +257,8 @@
         <h2>17. Problemas frecuentes</h2>
         <h3>Windows no me deja instalarlo</h3>
         <p>Es el aviso de SmartScreen para instaladores sin firmar: <b>Más información → Ejecutar de todas formas</b>.</p>
+        <h3>El Mac dice que Shakes «está dañada» o que no puede verificar al desarrollador</h3>
+        <p>Pasa con apps que aún no firma Apple. En Aplicaciones, haz <b>clic derecho sobre Shakes → Abrir</b>. Si sigue sin abrir, ejecuta en Terminal <code>xattr -cr /Applications/Shakes.app</code> y vuelve a abrirla.</p>
         <h3>Aparece «Reconectar» en la barra de estado</h3>
         <p>Pasa con proyectos abiertos en versiones anteriores. Pulsa <b>Reconectar</b> o ábrelo una vez con <b>Archivo ▾ → Abrir</b>. Mientras tanto, tu texto está a salvo en la app.</p>
         <h3>El corrector no marca nada en mi idioma</h3>

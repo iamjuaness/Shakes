@@ -31,26 +31,42 @@ export function Guia({ project, obra, onIr }: { project: Project; obra: Node; on
   );
 }
 
-// Cuatro paradas: cada una resalta su zona.
-const PARADAS: [string, "modos" | "arbol" | "herramientas" | "buscar"][] = [[".modos", "modos"], [".sidebar", "arbol"], [".actbar", "herramientas"], [".buscar-accion", "buscar"]];
-export function Recorrido() {
+// Recorrido de la primera vez: cada parada resalta una zona (si hay selector), cambia a la pestaña que la muestra
+// y explica qué se puede hacer ahí y cómo, en pasos.
+const PARADAS = [
+  ["hola", null, "book"], ["archivo", ".filemenu"], ["guia", "[data-tab=guide]"], ["modos", ".modos"],
+  ["arbol", ".sidebar", "book"], ["hoja", ".main", "book"], ["cinta", ".ribbon", "book"],
+  ["planificar", ".subtabs", "cards"], ["escribir", ".subtabs", "book"], ["editar", ".subtabs", "style"], ["publicar", ".subtabs", "layout"],
+  ["buscar", "[data-tab=search]", "book"], ["herramientas", ".actbar"], ["paleta", ".buscar-accion"],
+  ["vista", ".ribbon .rgroup:last-child"], ["estado", ".statusbar"], ["final", "[data-tab=guide]"],
+] as const satisfies readonly (readonly [string, string | null, string?])[];
+
+export function Recorrido({ onTab }: { onTab: (tab: string) => void }) {
   const [i, setI] = useState(0);
-  const [selector, id] = PARADAS[i];
+  const [id, selector, tab] = PARADAS[i] as readonly [(typeof PARADAS)[number][0], string | null, string?];
+  useEffect(() => { if (tab) onTab(tab); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const el = document.querySelector(selector);
-    el?.classList.add("tour-foco");
-    return () => el?.classList.remove("tour-foco");
-  }, [selector]);
+    let el: Element | null = null;
+    const pinta = setTimeout(() => { // tras el cambio de pestaña, cuando la zona ya está en pantalla
+      el = selector ? document.querySelector(selector) : null;
+      el?.classList.add("tour-foco");
+      el?.scrollIntoView({ block: "nearest" });
+    }, 50);
+    return () => { clearTimeout(pinta); el?.classList.remove("tour-foco"); };
+  }, [selector, tab]);
   const fin = () => saveSettings({ tour: true });
+  const ultima = i === PARADAS.length - 1;
   return (
-    <div className="tour" role="dialog" aria-label={t("tour.titulo")} onKeyDown={(e) => e.key === "Escape" && fin()}>
+    <div className={`tour ${selector === ".actbar" ? "izq" : ""}`} role="dialog" aria-label={t("tour.titulo")} onKeyDown={(e) => e.key === "Escape" && fin()}>
       <p><strong>{t(`tour.${id}`)}</strong> <span className="muted">{i + 1} / {PARADAS.length}</span></p>
-      <p>{t(`tour.${id}.d`)}</p>
+      <progress value={i + 1} max={PARADAS.length} aria-hidden />
+      <p>{t(`tour.${id}.d`, { n: PARADAS.length })}</p>
+      <ul className="tour-como">{t(`tour.${id}.c`).split("|").map((x) => <li key={x}>{x}</li>)}</ul>
       <div className="row">
         <button onClick={fin}>{t("tour.saltar")}</button>
         <span className="spacer" />
         {i > 0 && <button onClick={() => setI(i - 1)}>{t("tour.atras")}</button>}
-        <button className="on" autoFocus onClick={() => (i === PARADAS.length - 1 ? fin() : setI(i + 1))}>{t(i === PARADAS.length - 1 ? "tour.fin" : "tour.mas")}</button>
+        <button className="on" autoFocus onClick={() => (ultima ? fin() : setI(i + 1))}>{t(ultima ? "tour.fin" : "tour.mas")}</button>
       </div>
     </div>
   );

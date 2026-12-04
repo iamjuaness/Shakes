@@ -228,10 +228,192 @@ export function aprender(w: string, lista: string[]) {
   try { localStorage.setItem(KEY, JSON.stringify(propios)); } catch {}
 }
 
-// Sinónimos para `w` con su misma forma (primero los del usuario). Vacío si no está en el diccionario.
-export function sinonimos(w: string): string[] {
+// Sinónimos para `w` con su misma forma. Orden: los del usuario, los que pide la frase (colocaciones), la lista
+// propia y, si está cargado, el tesauro grande ordenado por el sentido que encaja con el contexto. Con `ctx` (el texto
+// de antes y de después) además se quitan los que romperían la frase: género y número del artículo, pronombre
+// delante del verbo, preposición repetida. Vacío si la palabra no está en ningún diccionario.
+export interface Contexto { antes?: string; despues?: string }
+export function sinonimos(w: string, ctx: Contexto = {}): string[] {
+  // Participio en femenino o plural (prestada, hallados): los del masculino con la misma terminación.
+  const part = w.match(/^(.{3,}[ai]d)(a|os|as)$/i);
+  if (part && !propiosDe(w).length) {
+    const base = sinonimos(part[1] + "o", ctx);
+    if (base.length) return base.filter((x) => !x.includes(" ") && /[ai]do$/i.test(x)).map((x) => x.slice(0, -1) + part[2]);
+  }
   const mios = propiosDe(w).map((s) => conCaso(w, s));
-  return [...new Set([...mios, ...sinonimosDic(w)])];
+  const verbo = !DATOS_NOMBRE(w) && (analizarVerbo(w) ?? analizarVerboTes(w));
+  const coloc = colocaciones(w, ctx), propios = coloc.length ? coloc : sinonimosDic(w);
+  const ajusta = (l: string[]) => l.map((s) => (verbo ? s : adjetivo(s, ctx, w))).filter((s) => encaja(s, verbo ? "v" : "n", ctx, w));
+  const lista = ajusta(propios);
+  const tes = coloc.length ? [] : ajusta(sinonimosTes(w, ctx, propios, lista.length >= 2)); // con colocación, solo lo que pide la frase
+  return [...new Set([...mios, ...lista, ...tes])].filter((s) => fold(s) !== fold(w)).slice(0, mios.length + 10);
+}
+
+// ---- Tesauro grande (public/tesauro-es.txt: OpenThesaurus es, LGPL 2.1), cargado aparte con usarTesauro ----
+// shortcut: los verbos del tesauro solo se conjugan en tiempos sin cambios de raíz (pretérito/gerundio en -ar/-er,
+// imperfecto, futuro, condicional); en presente salen solo los de la lista propia. Ampliar con una tabla de irregulares.
+let TES = new Map<string, { lema: string; sentidos: string[][] }>();
+let VERBOS_TES = new Map<string, string>();
+let FREQ = new Map<string, number>(); // en cuántas entradas sale cada palabra: aproxima lo común que es
+export const tesauroCargado = () => TES.size > 0;
+export function usarTesauro(txt: string) {
+  TES = new Map(); VERBOS_TES = new Map(); FREQ = new Map();
+  for (const l of txt.split("\n")) {
+    const i = l.indexOf("|");
+    if (i < 1 || l[0] === "#") continue;
+    const lema = l.slice(0, i), sentidos = l.slice(i + 1).split(";").map((x) => x.split(","));
+    TES.set(fold(lema), { lema, sentidos });
+    for (const x of sentidos.flat()) FREQ.set(fold(x), (FREQ.get(fold(x)) ?? 0) + 1);
+    // Verbo: infinitivo y la mayoría de sus sinónimos también (descarta «mar», «lugar»…).
+    const inf = (x: string) => /(?:ar|er|ir|ír)(?:se)?$/.test(x.split(" ")[0]);
+    if (inf(lema) && !lema.includes(" ") && sentidos[0].filter(inf).length * 2 >= sentidos[0].length) VERBOS_TES.set(fold(lema), lema);
+  }
+}
+const exacta = (w: string) => { const e = TES.get(fold(w)); return e && e.lema === w.toLowerCase() && !VERBOS_TES.has(fold(w)) ? e : undefined; };
+const DATOS_NOMBRE = (w: string) => { const f = fold(w); return ["a", "n", "d"].some((c) => DATOS.has(c + ":" + f)) || !!exacta(w); };
+function analizarVerboTes(w: string): [string, T] | null {
+  const lw = w.toLowerCase(), irr = IRR_REG[fold(lw)];
+  if (irr && VERBOS_TES.has(fold(irr[0]))) return [VERBOS_TES.get(fold(irr[0]))!, irr[1]];
+  for (const t of Object.keys(TERM) as Base[]) for (let c = 0; c < 3; c++) {
+    const e = TERM[t][c];
+    if (!lw.endsWith(e) || lw.length <= e.length + 1) continue;
+    const lema = VERBOS_TES.get(fold(lw.slice(0, -e.length)) + CLASES[c]);
+    if (lema) return [lema, t];
+  }
+  return null;
+}
+// ¿Se conjuga bien con terminaciones regulares en este tiempo? (sin saber si cambia de raíz).
+const IRR = /^(?:ir|ver|ser|dar|estar|haber|prever)$|(?:tener|poner|hacer|facer|traer|ducir|andar|caber|saber|querer|poder|decir|venir|salir|valer)$/;
+function segura(frase: string, t: T): boolean {
+  let v = frase.split(" ")[0];
+  if (v.length > 4) v = v.replace(/se$/, "");
+  if (t === "inf") return true;
+  if (!regular(frase) || IRR.test(v)) return false;
+  const clase = v.slice(-2), vocal = /[aeiouáéíóú]$/.test(v.slice(0, -2));
+  if (t === "i3s" || t === "i3p" || t[0] === "f" || t[0] === "c") return true;
+  if (t === "p3s" || t === "p3p" || t === "ger") return (clase === "ar" || clase === "er") && !vocal;
+  if (t === "part") return !vocal && !/(?:abrir|cubrir|scribir|romper|morir|volver|solver|freír|primir)$/.test(v);
+  return false; // presente: piensa, vuelve, pide… no se puede adivinar
+}
+const conjugaTes = (frase: string, t: T) => (segura(frase, t) ? conjugar(frase, t) : null);
+
+const VACIAS = new Set(fold("el la los las un una unos unas lo al del de a en con por para su sus mi mis tu tus este esta estos estas ese esa esos esas aquel aquella y o que se le les me te nos").split(" "));
+const contenido = (s: string) => (s.match(/[\p{L}']+/gu) ?? []).map(fold).filter((x) => !VACIAS.has(x) && x.length > 2);
+const raiz = (x: string) => (x.length > 4 ? x.replace(/e?s$/, "") : x);
+
+// Sentidos del tesauro ordenados por cómo encajan: palabras de alrededor que salen en el sentido (o en las entradas de
+// sus sinónimos) y coincidencias con la lista propia, que recoge el sentido habitual en narrativa.
+function sinonimosTes(w: string, ctx: Contexto, propios: string[], exigente: boolean): string[] {
+  if (!TES.size) return [];
+  let lema = "", forma: ((s: string) => string | null) = (s) => s;
+  const f = fold(w), e = exacta(w);
+  if (e) lema = e.lema;
+  else {
+    const n = !TES.has(f) && [[f.replace(/es$/, ""), true], [f.replace(/s$/, ""), true], [f.replace(/ces$/, "z"), true], [f, false]]
+      .flatMap(([k, pl]) => [[k, pl, false], [(k as string).replace(/a$/, "o"), pl, true]] as [string, boolean, boolean][])
+      .find(([k]) => k !== f && TES.has(k) && !VERBOS_TES.has(k));
+    if (n) { lema = TES.get(n[0])!.lema; forma = (s) => concuerda(s, n[1], n[2]); }
+    else {
+      const v = VERBOS_TES.has(f) ? [VERBOS_TES.get(f)!, "inf" as T] as const : analizarVerboTes(w) ?? analizarVerbo(w);
+      if (!v || !TES.has(fold(v[0]))) return [];
+      lema = v[0]; forma = (s) => conjugaTes(s, v[1]);
+    }
+  }
+  const alrededor = new Set([...contenido(ctx.antes?.slice(-120) ?? ""), ...contenido(ctx.despues?.slice(0, 120) ?? "")].map(raiz));
+  const mias = new Set(propios.map((x) => fold(x.split(" ")[0])));
+  const puntos = (sentido: string[]) => sentido.reduce((n, x) => {
+    const fx = fold(x);
+    const suyos = TES.get(fx)?.sentidos.flat().map((y) => raiz(fold(y))) ?? [];
+    return n + (alrededor.has(raiz(fx)) ? 3 : 0) + suyos.filter((y) => alrededor.has(y)).length + (mias.has(fx) ? 2 : 0);
+  }, 0);
+  const sentidos = TES.get(fold(lema))!.sentidos.map((sen, i) => ({ sen, p: puntos(sen) - i * 0.01 }))
+    .filter((x) => !exigente || x.p >= 2).sort((a, b) => b.p - a.p);
+  // Dentro de cada sentido, primero los recíprocos (su entrada lleva a la palabra) y los más comunes.
+  const reciproco = (x: string) => (TES.get(fold(x))?.sentidos.some((s) => s.some((y) => fold(y) === fold(lema))) ? 1 : 0);
+  const orden = (sen: string[]) => [...sen].sort((a, b) => reciproco(b) - reciproco(a) || (FREQ.get(fold(b)) ?? 0) - (FREQ.get(fold(a)) ?? 0));
+  // Si el sinónimo tiene entrada propia y no lleva de vuelta a la palabra, suele ser de otro campo (puerta → ventana).
+  return sentidos.flatMap((x) => orden(x.sen)).filter((x) => !TES.has(fold(x)) || reciproco(x)).map(forma).filter((x): x is string => !!x).map((x) => conCaso(w, x));
+}
+
+// ---- Sentido según la frase: el complemento que sigue al verbo elige el sinónimo (abrir los ojos ≠ abrir la carta) ----
+const COLOC: Record<string, [RegExp, string][]> = {
+  abrir: [[/^(?:ojos?|parpados?)$/, "entreabrir,despegar"], [/^(?:puertas?|ventanas?|portone?s?|verjas?|portezuelas?|cajone?s?)$/, "entreabrir,empujar,desatrancar,abrir de par en par"],
+    [/^(?:cortinas?|visillos?)$/, "descorrer,apartar"], [/^(?:cartas?|sobres?|paquetes?|regalos?)$/, "rasgar,desplegar,desenvolver"],
+    [/^(?:cajas?|botellas?|frascos?|latas?|tarros?)$/, "destapar,descorchar"], [/^(?:libros?|cuadernos?|periodicos?)$/, "hojear,desplegar"], [/^(?:boca|labios)$/, "separar,entreabrir"]],
+  cerrar: [[/^(?:ojos?|parpados?)$/, "entornar,apretar"], [/^(?:puertas?|ventanas?|portone?s?|verjas?)$/, "entornar,atrancar,trancar,empujar"],
+    [/^(?:boca|labios)$/, "apretar,sellar"], [/^(?:punos?|manos?|dedos)$/, "apretar,crispar"], [/^(?:libros?|cuadernos?)$/, "plegar"]],
+  mirar: [[/^(?:reloj|hora|telefono|movil)$/, "consultar,revisar"], [/^(?:cielo|horizonte|mar|paisaje|estrellas|luna|ciudad|calle|valle|rio)$/, "contemplar,otear,escrutar"],
+    [/^(?:papel|papeles|mapas?|cartas?|documentos?|pantalla|fotos?|fotografias?|notas?)$/, "examinar,estudiar,revisar,escrutar"]],
+  tomar: [[/^(?:cafe|te|agua|vino|cerveza|sopa|tragos?|copas?|sorbos?|leche|zumo)$/, "beber,sorber,apurar"], [/^(?:manos?|brazos?|dedos)$/, "agarrar,sujetar,estrechar"],
+    [/^(?:decision|decisiones|medidas)$/, "adoptar"], [/^(?:aire|aliento)$/, "aspirar"], [/^(?:asiento)$/, "ocupar"], [/^(?:taxi|autobus|tren|metro)$/, "coger"]],
+  coger: [[/^(?:manos?|brazos?|dedos)$/, "agarrar,sujetar,estrechar"], [/^(?:taxi|autobus|tren|metro)$/, "tomar"], [/^(?:aire|aliento)$/, "aspirar"]],
+  dar: [[/^(?:pasos?|zancadas?)$/, "avanzar"], [/^(?:golpes?|punetazos?|patadas?|bofetadas?|bofetones?|tortazos?)$/, "asestar,propinar,descargar"],
+    [/^(?:gritos?|alaridos?|chillidos?)$/, "soltar,lanzar,proferir"], [/^(?:ordene?s?)$/, "impartir"], [/^(?:noticias?)$/, "comunicar"]],
+  hacer: [[/^(?:ruido|ruidos)$/, "armar,producir"], [/^(?:preguntas?)$/, "formular,plantear"], [/^(?:dano|danos)$/, "causar,provocar"], [/^(?:gestos?|senas?|senal)$/, "esbozar"], [/^(?:fuego)$/, "encender"]],
+  echar: [[/^(?:mirada|vistazo|ojeada)$/, "lanzar,dirigir"], [/^(?:culpa)$/, "cargar,atribuir"], [/^(?:agua|sal|lena|azucar)$/, "verter,añadir"]],
+  llevar: [[/^(?:abrigos?|vestidos?|camisas?|sombreros?|trajes?|faldas?|pantalone?s?|zapatos|gafas|chaquetas?|uniformes?|botas|guantes|collar|pendientes)$/, "vestir,lucir,portar"]],
+  sacar: [[/^(?:armas?|pistolas?|revolver|cuchillos?|navajas?|espadas?|punal)$/, "desenfundar,desenvainar,empuñar"], [/^(?:dinero|billetes?|cartera|llaves?|monedas?)$/, "extraer"]],
+  pasar: [[/^(?:manos?|dedos|palmas?)$/, "deslizar"], [/^(?:tiempo|dias|horas|anos|meses|semanas|minutos|segundos)$/, "transcurrir"]],
+  tocar: [[/^(?:piano|guitarra|violin|instrumentos?|cancion|canciones|musica|melodia)$/, "interpretar,tañer"], [/^(?:hombros?|brazos?|manos?|mejillas?|cara|pelo|cabello|frente|rostro)$/, "rozar,acariciar"]],
+  romper: [[/^(?:silencio)$/, "quebrar,interrumpir"], [/^(?:promesas?|pactos?|acuerdos?|palabra)$/, "incumplir,quebrantar,violar"], [/^(?:vasos?|cristale?s?|platos?|tazas?|jarrone?s?|espejos?)$/, "quebrar,destrozar"]],
+  levantar: [[/^(?:vista|mirada|ojos|cabeza)$/, "alzar,elevar"], [/^(?:voz)$/, "alzar,elevar"], [/^(?:manos?|brazos?)$/, "alzar"]],
+  bajar: [[/^(?:vista|mirada|ojos|cabeza)$/, "agachar,inclinar"], [/^(?:voz)$/, "atenuar,moderar"], [/^(?:escaleras?|cuesta)$/, "descender"]],
+  subir: [[/^(?:escaleras?|cuesta|colina|montana|ladera)$/, "ascender,trepar,escalar"], [/^(?:voz|volumen)$/, "elevar,alzar"]],
+  sentir: [[/^(?:frio|calor|dolor|miedo|hambre|sed|nauseas|escalofrios?)$/, "notar,padecer,experimentar"]],
+  perder: [[/^(?:tiempo)$/, "desperdiciar,malgastar"], [/^(?:llaves?|cartera|anillo|papeles)$/, "extraviar"]],
+};
+// Cambian de raíz o de grafía (aprieta, vistió, atenúa): solo en los tiempos que `segura` admite.
+const COLOC_IRR = /^(?:apretar|desplegar|plegar|proferir|atribuir|verter|vestir|tañer|quebrar|atenuar)$/;
+function colocaciones(w: string, ctx: Contexto): string[] {
+  const v = analizarVerbo(w) ?? analizarVerboTes(w);
+  const reglas = v && COLOC[fold(v[0])];
+  if (!reglas || !ctx.despues || /^\s*[^\s\p{L}]/u.test(ctx.despues)) return [];
+  const sigue = contenido(ctx.despues.slice(0, 60)).slice(0, 2);
+  return reglas.filter(([re]) => sigue.some((x) => re.test(x))).flatMap(([, l]) => l.split(","))
+    .map((s) => (v[1] === "inf" ? s : conjugaTes(s, v[1]) ?? (regular(s) && v[1] !== "part" && !COLOC_IRR.test(s.split(" ")[0]) ? conjugar(s, v[1]) : null)))
+    .filter((x): x is string => !!x).map((x) => conCaso(w, x));
+}
+
+// ---- Concordancia y régimen ----
+const DET: Record<string, [g: "m" | "f", pl: boolean]> = Object.fromEntries([
+  ...("el un este ese aquel algun ningun otro nuestro vuestro dicho cierto".split(" ").map((x) => [x, ["m", false]])),
+  ...("la una esta esa aquella alguna ninguna otra nuestra vuestra dicha cierta".split(" ").map((x) => [x, ["f", false]])),
+  ...("los unos estos esos aquellos algunos otros nuestros vuestros ciertos".split(" ").map((x) => [x, ["m", true]])),
+  ...("las unas estas esas aquellas algunas otras nuestras vuestras ciertas".split(" ").map((x) => [x, ["f", true]])),
+]);
+const CLITICOS = new Set("me te se lo la le los las les nos os".split(" "));
+const PREP = new Set("a al de del en con por para hacia hasta sobre desde entre".split(" "));
+// Género de un sustantivo por su terminación (con las excepciones más comunes); "" si no se puede saber.
+const MASC_A = new Set(fold("día mapa problema tema sistema drama clima idioma planeta programa poema esquema dilema enigma fantasma síntoma panorama cometa sofá").split(" "));
+const FEM = new Set(fold("faz tez mente fuente gente serpiente corriente simiente señal catedral sal mano foto moto radio flor labor imagen sangre carne noche tarde calle muerte gente mente fuente nube llave piel sal miel red pared voz luz cruz paz nariz vez cárcel ley sed fe").split(" "));
+function genero(s: string): "m" | "f" | "" {
+  const f = fold(s.split(" ")[0]).replace(/(?<=[^aeiou]e)s$|(?<=[aeiou])s$/, "");
+  if (FEM.has(f)) return "f";
+  if (MASC_A.has(f)) return "m";
+  if (/(?:a|cion|sion|dad|tad|tud|umbre|ez|eza|sis|itis)$/.test(f)) return "f";
+  if (/(?:o|or|aje|an|on|ambre|ma|nte|al|ire)$/.test(f)) return "m";
+  return "";
+}
+function adjetivo(s: string, ctx: Contexto, w: string): string {
+  if (s.includes(" ") || /[oa]s?$/i.test(w)) return s; // las formas en -o/-a ya concuerdan por sí mismas
+  const m = (ctx.antes ?? "").match(/([\p{L}]+)\s+([\p{L}]+)\s*$/u);
+  const d = m && DET[fold(m[1])];
+  return d && d[0] === "f" && genero(m[2]) !== "m" ? s.replace(/o(s?)$/i, "a$1") : s;
+}
+function encaja(s: string, cat: "v" | "n", ctx: Contexto, w: string): boolean {
+  const antes = (ctx.antes ?? "").match(/([\p{L}']+)\s*$/u)?.[1]?.toLowerCase(); // pegado a la palabra, sin puntuación entre medias
+  const despues = (ctx.despues ?? "").match(/^\s*([\p{L}']+)/u)?.[1]?.toLowerCase();
+  if (cat === "v") {
+    if (antes && CLITICOS.has(antes) && s.includes(" ")) return false; // «lo miró» → no «lo fijó la vista en»
+    const prep = s.match(/ (a|de|en|con|por|para|hacia)$/)?.[1];
+    if (prep && (!despues || PREP.has(despues) || ((prep === "a" || prep === "de") && despues === "el"))) return false; // «fijó la vista en a», «a el»
+    return true;
+  }
+  const d = antes && DET[fold(antes)];
+  if (!d || s.includes(" ")) return true;
+  const g = genero(s);
+  if (g && g !== d[0] && !(d[0] === "m" && !d[1] && /^h?[aá]/i.test(w) && genero(w) === "f")) return false; // «el agua»
+  return d[1] ? /s$/i.test(s) : !/s$/i.test(s) || /(?:is|us)$/i.test(s);
 }
 function sinonimosDic(w: string): string[] {
   const v = analizarVerbo(w);

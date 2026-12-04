@@ -47,7 +47,7 @@ export function Ribbon(p: RibbonProps) {
   if (modo) recuerdo.current[modo] = p.tab;
   const activo = modo ?? ultimo;
   const tabsDe = (m: Modo) => MODOS.find((x) => x.id === m)!.tabs.flatMap((id) => p.tabs.find((x) => x.id === id) ?? []);
-  const pestana = (id: string) => <button key={id} role="tab" aria-selected={p.tab === id} className={p.tab === id ? "on" : ""} onClick={() => p.onTab(id)}>{p.tabs.find((x) => x.id === id)?.label}</button>;
+  const pestana = (id: string) => <button key={id} data-tab={id} role="tab" aria-selected={p.tab === id} className={p.tab === id ? "on" : ""} onClick={() => p.onTab(id)}>{p.tabs.find((x) => x.id === id)?.label}</button>;
   return (
     <nav className="topbar">
       <div className="tabs" role="tablist">
