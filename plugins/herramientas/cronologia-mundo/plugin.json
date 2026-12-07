@@ -1,0 +1,9 @@
+{
+  "shakes": 1,
+  "id": "cronologia-mundo",
+  "name": "Cronología del mundo",
+  "version": "1.0.0",
+  "description": "La historia de tu mundo por años y eras (también antes de la novela): fundaciones, guerras, nacimientos. Vincula fichas, usa tu propio calendario y guárdala como Markdown.",
+  "tool": "cronologia-mundo",
+  "main": "main.js"
+}

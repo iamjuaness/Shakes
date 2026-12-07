@@ -101,7 +101,7 @@ export function totalWords(n: Node): number {
 
 // Libro nuevo: un capítulo (o poema, entrada…) listo para escribir; las partes se añaden si se quieren.
 export function sampleBook(formato?: Formato): Node {
-  const book: Node = { ...newNode("book", 1), title: "Mi historia", ...(formato && formato !== "novel" ? { meta: { formato } } : {}) };
+  const book: Node = { ...newNode("book", 1), title: t("new.story"), ...(formato && formato !== "novel" ? { meta: { formato } } : {}) };
   return addChild(book, book.id)[0];
 }
 
@@ -153,7 +153,7 @@ export function htmlToMd(html = ""): string {
 export const level: Record<Kind, number> = { blank: 0, universe: 1, saga: 2, book: 3, script: 3, part: 4, act: 4, chapter: 5, scene: 5 };
 
 // «de Autor · 2024» y la sinopsis de un nodo con metadatos.
-export const lineaMeta = (m?: Meta) => [m?.author && `de ${m.author}`, m?.year].filter(Boolean).join(" · ");
+export const lineaMeta = (m?: Meta) => [m?.author && `${getLang() === "en" ? "by" : "de"} ${m.author}`, m?.year].filter(Boolean).join(" · ");
 
 // El encabezado de la raíz es # y los demás bajan según su nivel; un libro suelto sigue empezando en #.
 export function toMarkdown(n: Node, base = level[n.kind] - 1): string {
@@ -187,13 +187,13 @@ export type Tipo = "blank" | "book" | "script" | "saga" | "universe";
 export function newProject(tipo: Tipo = "book", title = "", tpl?: Template, lang: string = getLang(), formato?: Formato): Project {
   let root: Node;
   if (formato && FORMATOS[formato].base === "script") tipo = "script";
-  if (tipo === "blank") root = { id: crypto.randomUUID(), kind: "blank", title: title || "Proyecto", children: [] };
+  if (tipo === "blank") root = { id: crypto.randomUUID(), kind: "blank", title: title || t("kindT.blank"), children: [] };
   else if (tipo === "script") root = { ...sampleScript(formato), ...(title ? { title } : {}) };
-  else if (tpl) root = applyTemplate({ ...newNode("book", 1), title: title || "Mi historia" }, tpl);
+  else if (tpl) root = applyTemplate({ ...newNode("book", 1), title: title || t("new.story") }, tpl);
   else root = sampleBook(formato);
   if (tipo === "blank" || tipo === "script" || tpl) { /* ya está */ }
   else if (tipo === "book") { if (title) root.title = title; }
-  else { root.title = "Libro 1"; root = wrapIn(root, tipo as "saga" | "universe", title || (tipo === "saga" ? "Mi saga" : "Mi universo")); }
+  else { root.title = t("new.book1"); root = wrapIn(root, tipo as "saga" | "universe", title || (tipo === "saga" ? t("new.saga") : t("new.universe"))); }
   return { book: root, cards: [], goal: 0, versions: [], log: {}, dailyGoal: 0, lang };
 }
 
@@ -245,7 +245,7 @@ export function snapshot(p: Project, label: string, auto = false): Project {
 export function restore(p: Project, id: string): Project {
   const v = p.versions.find((x) => x.id === id);
   if (!v) return p;
-  return { ...snapshot(p, "Antes de restaurar", true), book: aCapitulos(v.book), cards: v.cards };
+  return { ...snapshot(p, t("snap.beforeRestore"), true), book: aCapitulos(v.book), cards: v.cards };
 }
 
 export interface Scene { scene: Node; path: string }
@@ -382,13 +382,22 @@ export function coincidencias(book: Node, q: string, o: BuscarOpc = {}, max = 10
 }
 
 // Reemplaza solo en el texto, nunca dentro de etiquetas HTML. Devuelve [libro nuevo, nº de reemplazos].
+// El texto se compara ya decodificado (como lo ve el panel Buscar) y el reemplazo se escapa: «<» o «&» no rompen el HTML.
+const aHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/ /g, "&nbsp;");
 export function replaceAll(book: Node, q: string, r: string, o: BuscarOpc = {}): [Node, number] {
   const re = patron(q, o);
   if (!re) return [book, 0];
   let count = 0;
+  const enTexto = (text: string) => {
+    const plano = text.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, e) => ENT[e]);
+    let n = 0;
+    const nuevo = plano.replace(re, () => (n++, r));
+    count += n;
+    return n ? aHtml(nuevo) : text; // sin coincidencias, el tramo queda tal cual
+  };
   const go = (n: Node): Node =>
     conTexto(n.kind)
-      ? { ...n, content: (n.content ?? "").replace(/(<[^>]*>)|([^<]+)/g, (_, tag, text) => (tag ? tag : text.replace(re, () => (count++, r)))) }
+      ? { ...n, content: (n.content ?? "").replace(/(<[^>]*>)|([^<]+)/g, (_, tag, text) => (tag ? tag : enTexto(text))) }
       : { ...n, children: n.children.map(go) };
   return [go(book), count];
 }

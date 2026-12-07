@@ -53,6 +53,7 @@ const es = {
   // árbol
   "tree.label": "Manuscrito", "tree.fold": "Plegar", "tree.unfold": "Desplegar", "tree.add": "Añadir {k}", "tree.delete": "Eliminar",
   "kind.blank": "proyecto", "kind.universe": "universo", "kind.saga": "saga", "kind.book": "libro", "kind.part": "parte", "kind.chapter": "capítulo", "kind.scene": "escena", "kind.script": "guion", "kind.act": "acto",
+  "new.story": "Mi historia", "new.book1": "Libro 1", "new.saga": "Mi saga", "new.universe": "Mi universo", "snap.beforeRestore": "Antes de restaurar",
   "kindT.blank": "Proyecto", "kindT.universe": "Universo", "kindT.saga": "Saga", "kindT.book": "Libro", "kindT.part": "Parte", "kindT.chapter": "Capítulo", "kindT.scene": "Escena", "kindT.script": "Guion", "kindT.act": "Acto",
   // fichas
   "card.new": "Nueva ficha", "card.empty": "Crea o selecciona una ficha.", "card.name": "Nombre", "card.type": "Tipo", "card.alias": "Apodos o nombres cortos", "card.alias.ph": "Separados por comas (Vero, Véronique)", "card.age": "Edad", "card.job": "Ocupación", "card.origin": "Origen (de dónde viene)", "card.virtues": "Virtudes", "card.flaw": "Defecto central", "card.backstory": "Trasfondo", "card.lie": "Mentira que se cree", "card.arc": "Arco de cambio", "card.trait": "Rasgo inspirador", "card.notes.extra": "Notas",
@@ -159,6 +160,7 @@ const en: Record<Key, string> = {
   "d.newTitle": "New title", "d.emptyProject": "Empty the project? \"{t}\" and all its content are deleted; a blank root remains. A copy is saved first.", "d.deleteNode": "Delete \"{t}\" and all its content? A copy is saved first.",
   "tree.label": "Manuscript", "tree.fold": "Collapse", "tree.unfold": "Expand", "tree.add": "Add {k}", "tree.delete": "Delete",
   "kind.blank": "project", "kind.universe": "universe", "kind.saga": "saga", "kind.book": "book", "kind.part": "part", "kind.chapter": "chapter", "kind.scene": "scene", "kind.script": "script", "kind.act": "act",
+  "new.story": "My story", "new.book1": "Book 1", "new.saga": "My saga", "new.universe": "My universe", "snap.beforeRestore": "Before restoring",
   "kindT.blank": "Project", "kindT.universe": "Universe", "kindT.saga": "Saga", "kindT.book": "Book", "kindT.part": "Part", "kindT.chapter": "Chapter", "kindT.scene": "Scene", "kindT.script": "Script", "kindT.act": "Act",
   "card.new": "New card", "card.empty": "Create or select a card.", "card.name": "Name", "card.type": "Type", "card.alias": "Nicknames or short names", "card.alias.ph": "Comma-separated (Vero, Véronique)", "card.age": "Age", "card.job": "Occupation", "card.origin": "Origin (where they come from)", "card.virtues": "Virtues", "card.flaw": "Central flaw", "card.backstory": "Backstory", "card.lie": "The lie they believe", "card.arc": "Arc of change", "card.trait": "Inspiring trait", "card.notes.extra": "Notes",
   "card.notes": "Notes…", "card.links": "Relationships", "card.deleted": "(deleted)", "card.unlink": "Remove relationship", "card.relateWith": "Relate to", "card.relate": "+ Relate to…",
@@ -217,7 +219,7 @@ const toolEn: Record<string, string> = {
   "tool.fichas-auto": "Automatic cards", "tool.idiomas": "Language creator", "tool.magia": "Magic systems", "tool.generador-nombres": "Name generator", 
   "tool.inconsistencias": "Inconsistencies", "tool.linter-estilo": "Style linter", "tool.mesa-edicion": "Editing desk", "tool.kit-publicacion": "Publishing kit", "tool.mapa-lugares": "Places map",
   "tool.maquina-escribir": "Typewriter", "tool.notas-laterales": "Side notes", "tool.notas-margen": "Margin notes", "tool.obsidian-sync": "Sync with Obsidian",
-  "tool.borrador": "Story draft", "tool.repeticiones": "Repetitions and crutch words", "tool.resumen-escenas": "Scene summaries", "tool.sesion-pomodoro": "Session and pomodoro", "tool.tramas": "Plots", "tool.guion": "Script", "tool.taller-creativo": "Creative workshop",
+  "tool.borrador": "Story draft", "tool.repeticiones": "Repetitions and crutch words", "tool.resumen-escenas": "Scene summaries", "tool.sesion-pomodoro": "Session and pomodoro", "tool.tramas": "Plots", "tool.guion": "Script", "tool.taller-creativo": "Creative workshop", "tool.biblia-mundo": "World bible", "tool.cronologia-mundo": "World timeline", "tool.entrevista-personaje": "Character interview", "tool.emociones": "Emotions and senses",
   "a.Personaje para esta historia": "Character for this story", "a.Estoy atascado…": "I'm stuck…",
   "a.Guion (Fountain)…": "Script (Fountain)…", "a.Guion (PDF)…": "Script (PDF)…",
   "a.Generar nombres…": "Generate names…",

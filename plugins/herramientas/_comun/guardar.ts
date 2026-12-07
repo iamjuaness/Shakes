@@ -15,7 +15,7 @@ export async function guardar(name: string, data: BlobPart, type: string): Promi
   a.href = URL.createObjectURL(new Blob([data], { type }));
   a.download = name;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000); // revocar al momento cancela la descarga en Firefox y Safari
   return name;
 }
 

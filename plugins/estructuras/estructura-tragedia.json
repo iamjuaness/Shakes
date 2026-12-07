@@ -1,0 +1,36 @@
+{
+  "shakes": 1,
+  "id": "estructura-tragedia",
+  "name": "Tragedia (ascenso y caída)",
+  "version": "1.0.0",
+  "description": "El héroe con un defecto que lo lleva a la perdición: grandeza inicial, error, ceguera, reconocimiento demasiado tarde y caída.",
+  "structures": [
+    {
+      "name": "Tragedia (ascenso y caída)",
+      "parts": [
+        {
+          "title": "Grandeza",
+          "chapters": [
+            "El héroe en lo alto",
+            "Su defecto (hamartía)"
+          ]
+        },
+        {
+          "title": "Error",
+          "chapters": [
+            "La decisión equivocada",
+            "Señales que ignora"
+          ]
+        },
+        {
+          "title": "Caída",
+          "chapters": [
+            "Todo se derrumba",
+            "Reconocimiento (anagnórisis)",
+            "Catástrofe y lección"
+          ]
+        }
+      ]
+    }
+  ]
+}

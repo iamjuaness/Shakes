@@ -28,6 +28,10 @@ export const TOOL_ICONS: Record<string, string> = {
   "resumen-escenas": "M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM14 15h6M14 18h4",
   "sesion-pomodoro": "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M9 2h6",
   "taller-creativo": "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 11c.5.5.5 1 .5 2h6c0-1 0-1.500.5-2A6 6 0 0 0 12 3z",
+  "biblia-mundo": "M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM5 19a2 2 0 0 1 2-2h12M12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM9 10h6",
+  "cronologia-mundo": "M12 3v18M12 6h6M12 11H6M12 16h7M18 4v4M6 9v4M19 14v4",
+  "entrevista-personaje": "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-4 3-6 6-6s6 2 6 6M15 4h6v5h-3l-2 2V9h-1z",
+  emociones: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 14c1 1.500 2.500 2 4 2s3-.5 4-2M9 9.500h.01M15 9.500h.01",
   tramas: "M3 6c6 0 6 12 12 12h6M3 18c6 0 6-12 12-12h6M3 12h18",
 };
 

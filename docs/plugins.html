@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plugins de Shakes · guía de cada uno</title>
+  <meta name="description" content="Qué hace cada plugin de Shakes, dónde aparece y cómo usarlo: herramientas de escritura, personajes y mundo, planificación, revisión, publicación, estructuras, plantillas y temas.">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="marca" href="./"><img src="icon.png" alt="">Shakes</a>
+      <nav aria-label="Principal">
+        <a href="./#funciones" class="op">Funciones</a>
+        <a href="tutoriales.html">Tutoriales</a>
+        <a href="plugins.html" aria-current="page">Plugins</a>
+        <a href="./#descargar">Descargar</a>
+        <a href="https://github.com/iamjuaness/Shakes">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap doc">
+    <nav class="indice" aria-label="Plugins">
+      <b>Plugins</b>
+      <ol>
+        <li><a href="#como">Cómo se instalan</a></li>
+        <li><a href="#escribir">Al escribir</a></li>
+        <li><a href="#mundo">Personajes y mundo</a></li>
+        <li><a href="#planificar">Planificar la historia</a></li>
+        <li><a href="#revisar">Revisar</a></li>
+        <li><a href="#publicar">Publicar</a></li>
+        <li><a href="#estructuras">Estructuras</a></li>
+        <li><a href="#plantillas">Plantillas de escena</a></li>
+        <li><a href="#temas">Temas</a></li>
+      </ol>
+    </nav>
+
+    <article>
+      <h1>Guía de plugins</h1>
+      <p class="nota">Shakes trae lo esencial para escribir; los plugins añaden herramientas, estructuras y temas. Aquí está qué hace cada uno, dónde aparece y cómo se usa. Todos funcionan sin conexión, sin cuenta y sin IA: nada sale de tu equipo.</p>
+
+      <section id="como">
+        <h2>1. Cómo se instalan</h2>
+        <ol class="pasos">
+          <li>Abre la pestaña <b>Plugins</b> (arriba a la derecha).</li>
+          <li>Elige la categoría: <b>Herramientas</b>, <b>Estructuras</b> o <b>Temas</b>. Puedes buscar por nombre.</li>
+          <li>Pulsa <b>Instalar</b>. Las herramientas con código piden confirmación: los de esta página son de Shakes y vienen revisados.</li>
+          <li>Para quitar uno, pulsa <b>Quitar</b> en la misma lista. Tus datos se quedan en el proyecto por si lo vuelves a instalar.</li>
+        </ol>
+        <p>Dónde aparece cada herramienta:</p>
+        <ul>
+          <li><span class="donde">Editor</span> actúa mientras escribes (subrayados, avisos, botones junto al texto).</li>
+          <li><span class="donde">Barra derecha</span> tiene un icono en la barra vertical de la derecha que abre su panel o su menú. En el <b>modo sencillo</b> la barra está oculta: pulsa <b>Todas las herramientas</b>.</li>
+          <li><span class="donde">Archivo</span> añade opciones en <b>Archivo ▾ → Exportar a</b>.</li>
+          <li><span class="donde">Publicar</span> tiene pestaña propia en el modo <b>Publicar</b>.</li>
+        </ul>
+        <div class="truco">Se instalan solos al empezar: Fichas automáticas, Diálogo y comillas, Repeticiones, Notas al margen, Taller creativo, Mesa de edición y la estructura del Viaje del héroe. Guion se instala solo si creas un guion.</div>
+      </section>
+
+      <section id="escribir">
+        <h2>2. Al escribir</h2>
+
+        <div class="plug" id="fichas-auto">
+          <h3>Fichas automáticas <span class="donde">Editor</span></h3>
+          <p>Te ahorra apuntar personajes y lugares a mano. Detecta nombres propios nuevos mientras escribes y te ofrece crear su ficha (personaje, lugar, objeto o facción).</p>
+          <ul>
+            <li>Al escribir un nombre nuevo aparece un aviso: elige el tipo y la ficha queda creada.</li>
+            <li>Si empiezas a escribir un nombre que ya existe, sale la sugerencia al lado: pulsa <kbd>Tab</kbd> para completarlo.</li>
+            <li>Los nombres con ficha se resaltan en el texto. Clic en uno para ver su ficha en un panel lateral sin salir del capítulo.</li>
+            <li>Tiene en cuenta los <b>apodos</b> que pongas en la ficha (separados por comas).</li>
+          </ul>
+        </div>
+
+        <div class="plug" id="dialogo-auto">
+          <h3>Diálogo y comillas <span class="donde">Editor</span></h3>
+          <p>Tipografía correcta sin pensar: al escribir <code>"</code> pone comillas latinas « » y al escribir <code>--</code> pone la raya de diálogo (—). Útil para novela en español, donde el diálogo va con raya.</p>
+        </div>
+
+        <div class="plug" id="repeticiones">
+          <h3>Repeticiones y muletillas <span class="donde">Editor</span></h3>
+          <p>Subraya palabras que se repiten demasiado cerca y muletillas («entonces», «de repente», «realmente»…). Plural y singular cuentan como la misma palabra; los nombres propios se ignoran.</p>
+          <ul>
+            <li>Pasa el ratón para ver a cuántas palabras está la repetición anterior.</li>
+            <li>Clic en la palabra: sinónimos de un tesauro de unas 21.000 palabras, ya en la misma forma (tiempo, género y número) y ordenados según encajen en la frase. Elige uno para sustituirla.</li>
+            <li>Activa <b>Sin subrayados</b> en la cinta para escribir sin distracciones y revisar después.</li>
+          </ul>
+        </div>
+
+        <div class="plug" id="linter-estilo">
+          <h3>Linter de estilo <span class="donde">Editor</span></h3>
+          <p>Un corrector de estilo en vivo: adverbios en -mente, voz pasiva (también con participios irregulares), frases de más de 40 palabras, dequeísmo y queísmo, pleonasmos («subir arriba»), palabras vagas y errores tipográficos. Clic en un subrayado para ver el motivo y alternativas.</p>
+        </div>
+
+        <div class="plug" id="notas-margen">
+          <h3>Notas al margen <span class="donde">Editor</span></h3>
+          <p>Notas para ti sobre un tramo del texto («revisar fecha», «¿demasiado largo?»). Selecciona el texto, añade la nota y queda marcada; todas se listan a la derecha. <b>Nunca salen en las exportaciones.</b></p>
+        </div>
+
+        <div class="plug" id="notas-laterales">
+          <h3>Notas laterales <span class="donde">Barra derecha</span></h3>
+          <p>Abre un archivo <code>.md</code> o <code>.txt</code> de tu equipo (tu esquema, tu investigación) en un panel junto al texto. El Markdown se ve con formato. Recuerda el último archivo y tiene botón para recargarlo si lo cambias fuera.</p>
+        </div>
+
+        <div class="plug" id="sesion-pomodoro">
+          <h3>Sesión y pomodoro <span class="donde">Editor</span></h3>
+          <p>Temporizador de 25 minutos de trabajo y 5 de descanso, con las palabras escritas en la sesión y una meta opcional. Sigue contando aunque cambies de pestaña.</p>
+        </div>
+
+        <div class="plug" id="maquina-escribir">
+          <h3>Máquina de escribir <span class="donde">Editor</span></h3>
+          <p>Mantiene la línea en la que escribes en el centro de la pantalla, como una máquina de escribir: los ojos no bajan al final de la página.</p>
+        </div>
+
+        <div class="plug" id="solo-avanzar">
+          <h3>Solo avanzar <span class="donde">Editor</span></h3>
+          <p>Para callar al crítico interno. Añade un botón junto al texto: mientras está activo no se puede borrar, solo escribir hacia delante. El primer borrador sale entero; lo corriges después.</p>
+        </div>
+
+        <div class="plug" id="emociones">
+          <h3>Emociones y sentidos <span class="nuevo">Nuevo</span> <span class="donde">Barra derecha</span></h3>
+          <p>«Mostrar, no contar». En lugar de «estaba nerviosa», escribe lo que se ve. Elige entre 16 emociones (alegría, miedo, culpa, celos, alivio…) y verás:</p>
+          <ul>
+            <li><b>En el cuerpo</b>: señales físicas (boca seca, mandíbula apretada…).</li>
+            <li><b>Lo que hace</b>: gestos y acciones.</li>
+            <li><b>Por dentro</b>: sensaciones del personaje de punto de vista.</li>
+            <li><b>Cuando crece</b>: cómo se ve esa emoción llevada al extremo.</li>
+            <li><b>Los cinco sentidos</b>: palabras para vista, oído, olfato, tacto y gusto.</li>
+          </ul>
+          <p>Clic en cualquier señal para copiarla y pegarla en el texto. Consejo: una sola señal fuerte por momento.</p>
+        </div>
+      </section>
+
+      <section id="mundo">
+        <h2>3. Personajes y mundo</h2>
+
+        <div class="plug" id="taller-creativo">
+          <h3>Taller creativo <span class="donde">Barra derecha</span></h3>
+          <p>Ideas cuando no salen. Le dices el género y el tono de tu historia y crea:</p>
+          <ul>
+            <li><b>Personajes completos</b> pensados para tu historia: nombre (60 culturas, 8 épocas), edad, oficio, virtudes, defecto, herida, la mentira que se cree, arco, deseo, miedo, secreto y relación con tu protagonista. Un clic y es una ficha.</li>
+            <li>Lugares, objetos, conflictos, giros, preguntas «¿y si…?», títulos y ejercicios.</li>
+            <li><b>Estoy atascado…</b>: tres propuestas para seguir escribiendo ya, usando tus propios personajes.</li>
+            <li><b>Sprints</b> cronometrados para escribir sin parar.</li>
+          </ul>
+        </div>
+
+        <div class="plug" id="generador-nombres">
+          <h3>Generador de nombres <span class="donde">Barra derecha</span></h3>
+          <p>Nombres por cultura (de Egipto antiguo a la Colombia actual, de los vikingos a colonias del futuro) y por época. Pulsa <b>Generar nombres…</b>, elige época y cultura y, al elegir un nombre, se crea su ficha.</p>
+        </div>
+
+        <div class="plug" id="entrevista-personaje">
+          <h3>Entrevista de personaje <span class="nuevo">Nuevo</span> <span class="donde">Barra derecha</span></h3>
+          <p>Conoce a tus personajes antes de que te sorprendan. 27 preguntas a fondo en seis bloques: <b>pasado</b>, <b>deseos y miedos</b> (lo que quiere frente a lo que necesita), <b>día a día</b>, <b>voz</b>, <b>relaciones</b> y <b>secretos y contradicciones</b>.</p>
+          <ol class="pasos">
+            <li>Elige un personaje en la lista (salen tus fichas de tipo Personaje).</li>
+            <li>Abre un bloque y responde como si fueras él, en primera persona. Nada es obligatorio; la barra muestra el avance.</li>
+            <li>Pulsa <b>Pasar a las notas</b> y las respuestas se copian al final de las notas de su ficha. Si repites, la entrevista anterior se sustituye.</li>
+          </ol>
+        </div>
+
+        <div class="plug" id="biblia-mundo">
+          <h3>Biblia del mundo <span class="nuevo">Nuevo</span> <span class="donde">Barra derecha</span></h3>
+          <p>El wiki de tu mundo, en once áreas con 62 preguntas guía: geografía y clima, historia, religión y mitos, gobierno y poder, economía, sociedad y costumbres, lengua y arte, tecnología, especies, magia y conflictos.</p>
+          <ul>
+            <li>Cada área se despliega con sus preguntas («¿Quién manda de verdad por debajo del rey?», «¿Cuánto cuesta una noche de posada?»).</li>
+            <li><b>+ Entrada propia</b> dentro de cada área para lo concreto: una ciudad, un dios, una ley, una moneda.</li>
+            <li><b>Guardar como Markdown</b> crea un documento con todo lo respondido, listo para Obsidian o para imprimir.</li>
+            <li>Es común a toda la saga o universo: los libros comparten el mismo mundo.</li>
+          </ul>
+        </div>
+
+        <div class="plug" id="cronologia-mundo">
+          <h3>Cronología del mundo <span class="nuevo">Nuevo</span> <span class="donde">Barra derecha</span></h3>
+          <p>La historia de fondo, con años: lo que pasó siglos antes de la novela y lo que pasa durante. La pestaña Línea ordena capítulos; esta ordena el mundo.</p>
+          <ol class="pasos">
+            <li>Escribe un año (puede ser negativo) y qué pasó, y pulsa <kbd>Intro</kbd>.</li>
+            <li>Crea <b>eras</b> con nombre y años («Edad de Hierro», de −500 a −1). Los hechos se agrupan solos en su era.</li>
+            <li>Pon tu calendario: la etiqueta de los años negativos y positivos («a. F.» y «d. F.»).</li>
+            <li>Vincula fichas a cada hecho (quién nació, quién luchó) y añade detalles.</li>
+            <li><b>Guardar como Markdown</b> exporta la cronología completa.</li>
+          </ol>
+        </div>
+
+        <div class="plug" id="idiomas">
+          <h3>Creador de idiomas <span class="donde">Barra derecha</span></h3>
+          <p>Idiomas inventados completos, creados a partir del idioma de tu libro: sonidos y sílabas, un diccionario entero, gramática, letras propias, dialectos y cultura. El <b>traductor</b> pasa frases de tu idioma al inventado conjugando y reordenando las palabras. Fija las palabras que te gusten y vuelve a generar el resto.</p>
+        </div>
+
+        <div class="plug" id="magia">
+          <h3>Sistemas de magia <span class="donde">Barra derecha</span></h3>
+          <p>Diseña magia sencilla (lo esencial) o compleja: fuente, cómo se activa, coste, límites, quién puede usarla, debilidades, consecuencias, reglas que nunca se rompen, escuelas, hechizos, rangos y usuarios. Te avisa de problemas de coherencia: magia sin coste, sin límites o «dura» sin reglas escritas.</p>
+        </div>
+
+        <div class="plug" id="mapa-lugares">
+          <h3>Mapa de lugares <span class="donde">Barra derecha</span></h3>
+          <p>Sube la imagen de tu mapa (dibujada a mano, de un generador…; hasta 4 MB) y coloca tus fichas de tipo Lugar con un clic. Clic en otra posición para moverlas.</p>
+        </div>
+
+        <div class="plug" id="arbol-genealogico">
+          <h3>Árbol genealógico <span class="donde">Barra derecha</span></h3>
+          <p>Dibuja las generaciones a partir de las relaciones de tus fichas: en cada ficha, en <b>Relaciones</b>, pon «padre de», «hija de», «esposa de»… El árbol separa familias, marca parejas y admite bucles imposibles (viajes en el tiempo), que señala en rojo. Rueda para acercar y arrastrar para moverte.</p>
+        </div>
+      </section>
+
+      <section id="planificar">
+        <h2>4. Planificar la historia</h2>
+
+        <div class="plug" id="borrador">
+          <h3>Borrador de historia <span class="donde">Barra derecha</span></h3>
+          <p>De la idea suelta al índice, en cuatro pasos:</p>
+          <ol class="pasos">
+            <li><b>Núcleo</b>: premisa en una frase, tema y final soñado.</li>
+            <li><b>Lluvia de ideas</b> con preguntas que te empujan («¿qué pierde antes de ganar?»).</li>
+            <li><b>Beats</b> a partir de una plantilla (tres actos, Save the Cat, viaje del héroe).</li>
+            <li><b>Tablero de escenas</b>: objetivo, conflicto y desenlace. <b>Al manuscrito</b> crea el capítulo con esa sinopsis.</li>
+          </ol>
+        </div>
+
+        <div class="plug" id="tramas">
+          <h3>Tramas <span class="donde">Barra derecha</span></h3>
+          <p>Línea de tiempo de la trama principal y las subtramas. Clic en un círculo para marcar que la trama avanza en ese capítulo y anota qué pasa; marca fases (planteamiento, nudo, resolución). Avisa de tramas sin resolver o que siguen tras su final.</p>
+        </div>
+
+        <div class="plug" id="arcos-personaje">
+          <h3>Arcos de personaje <span class="donde">Barra derecha</span></h3>
+          <p>El cambio de cada personaje: tipo de arco (positivo, negativo, plano), momentos clave en el capítulo en que ocurren, curva de cambio y presencia por capítulo (según aparece su nombre). Avisa si un personaje desaparece mucho tiempo o nunca aparece.</p>
+        </div>
+
+        <div class="plug" id="calendario">
+          <h3>Calendario <span class="donde">Barra derecha</span></h3>
+          <p>Vista mensual con los capítulos según su fecha interna. La fecha se pone en la cinta, grupo <b>Escena → Fecha</b>. Útil para ver huecos o días imposibles.</p>
+        </div>
+
+        <div class="plug" id="resumen-escenas">
+          <h3>Resumen de escenas <span class="donde">Barra derecha</span></h3>
+          <p><b>Rellenar sinopsis vacías del corcho</b> pone las primeras frases de cada capítulo como sinopsis en las tarjetas que no tienen. Un punto de partida para el corcho; no toca las que ya escribiste.</p>
+        </div>
+
+        <div class="plug" id="guion">
+          <h3>Guion <span class="donde">Editor</span> <span class="donde">Archivo</span></h3>
+          <p>Guion de cine o serie en formato de industria (Courier 12, márgenes y sangrías estándar, Carta o A4).</p>
+          <ul>
+            <li><kbd>Tab</kbd> e <kbd>Intro</kbd> cambian entre encabezado, acción, personaje, acotación, diálogo y transición.</li>
+            <li>Autocompleta los nombres de personaje y avisa de encabezados mal formados.</li>
+            <li>Desglose de escenas y reparto con minutos aproximados.</li>
+            <li><b>Archivo ▾ → Exportar a → Guion (PDF)…</b> o <b>Guion (Fountain)…</b>.</li>
+          </ul>
+          <p>Se instala solo al crear un guion, teatro, cómic o radio.</p>
+        </div>
+      </section>
+
+      <section id="revisar">
+        <h2>5. Revisar</h2>
+
+        <div class="plug" id="mesa-edicion">
+          <h3>Mesa de edición <span class="donde">Barra derecha</span></h3>
+          <p>Edita como un editor profesional, sin enviar el texto a ningún sitio:</p>
+          <ul>
+            <li><b>Informe editorial</b> por capítulo: longitud y variación de frases, ritmo, hallazgos de estilo y de narrativa por cada mil palabras.</li>
+            <li><b>Correcciones</b> de todo el libro (ortotipografía, gramática, estilo, punto de vista): revisa la lista y aplica las que quieras. Antes guarda una copia en Versiones.</li>
+            <li><b>Voces</b>: los diálogos reunidos por personaje, para comprobar que cada uno habla distinto.</li>
+            <li><b>Revisión paso a paso</b>: seis pasadas, de la estructura a las comas, y te dice cuál toca.</li>
+          </ul>
+          <p>Las reglas completas son para español e inglés; en otros idiomas revisa puntuación y repeticiones.</p>
+        </div>
+
+        <div class="plug" id="inconsistencias">
+          <h3>Inconsistencias <span class="donde">Barra derecha</span></h3>
+          <p>Compara lo que dice la ficha de cada personaje (ojos, pelo, edad: «ojos azules», «30 años») con lo que dicen los capítulos y te muestra las contradicciones con su cita.</p>
+        </div>
+      </section>
+
+      <section id="publicar">
+        <h2>6. Publicar</h2>
+
+        <div class="plug" id="kit-publicacion">
+          <h3>Kit de publicación <span class="donde">Publicar</span></h3>
+          <p>Todo lo que te pedirán además del manuscrito: logline (con contador de palabras), sinopsis, texto de contraportada, género y público, palabras clave, un borrador de carta a editoriales y una lista de tareas antes de publicar.</p>
+        </div>
+
+        <div class="plug" id="envios">
+          <h3>Registro de envíos <span class="donde">Publicar</span></h3>
+          <p>A quién mandaste la obra (agente, editorial, revista, concurso), cuándo, en qué estado está y cuántas semanas tardan en responder. Te avisa de los que pasaron el plazo, calcula tu tasa de interés y lo guarda como hoja de cálculo (<code>.csv</code>).</p>
+        </div>
+
+        <div class="plug" id="serial">
+          <h3>Publicar por entregas <span class="donde">Publicar</span></h3>
+          <p>Para Wattpad, AO3, Royal Road, foros o blog. Copia cada capítulo listo para pegar en la plataforma (con cursivas, sin imágenes), marca lo publicado, planifica el ritmo (cada cuántos días) y calcula cuántas semanas de capítulos te quedan en reserva.</p>
+        </div>
+
+        <div class="plug" id="proceso">
+          <h3>Registro del proceso <span class="donde">Publicar</span></h3>
+          <p>Mientras está instalado anota, por día, cuánto tecleas, pegas y borras y los minutos con actividad (no guarda lo que escribes). Genera un informe con la <b>huella</b> (SHA-256) del texto para enseñar tu proceso a una editorial, un concurso o un docente. No prueba autoría ni detecta IA.</p>
+        </div>
+
+        <div class="plug" id="obsidian-sync">
+          <h3>Sincronizar con Obsidian <span class="donde">Archivo</span></h3>
+          <p><b>Archivo ▾ → Exportar a → Fichas a Obsidian (carpeta)…</b> vuelca cada ficha como una nota <code>.md</code> con enlaces <code>[[…]]</code> a sus relaciones, en la carpeta (bóveda) que elijas.</p>
+        </div>
+      </section>
+
+      <section id="estructuras">
+        <h2>7. Estructuras</h2>
+        <p>Una estructura crea las partes y los capítulos vacíos de un modelo narrativo. Instálala y úsala en <b>Insertar → Estructura…</b>; se añade al final del libro y luego cambias lo que quieras. Shakes ya trae Tres actos, Viaje del héroe, Save the Cat, Siete puntos, Fábula y Cuento.</p>
+        <table>
+          <thead><tr><th>Estructura</th><th>Para qué sirve</th></tr></thead>
+          <tbody>
+            <tr><td><b>Viaje del héroe (Vogler)</b></td><td>12 etapas en tres actos: mundo ordinario, llamada, mentor, umbral, pruebas, calvario, recompensa y regreso. Aventura y fantasía.</td></tr>
+            <tr><td><b>Save the Cat (15 beats)</b></td><td>Los beats de Blake Snyder con su momento aproximado. Muy usado en cine y novela comercial.</td></tr>
+            <tr><td><b>Siete puntos (Dan Wells)</b></td><td>Gancho, giros, pinzamientos y resolución; se piensa del final al principio.</td></tr>
+            <tr><td><b>Snowflake</b></td><td>Método del copo de nieve de Randy Ingermanson, versión corta: de una frase a un esquema completo.</td></tr>
+            <tr><td><b>Misterio / novela negra</b></td><td>El caso, la investigación con pistas y giros, y la verdad.</td></tr>
+            <tr><td><b>Guion corto / cuento</b></td><td>Cinco momentos en una sola parte.</td></tr>
+            <tr><td><b>Círculo de la historia (Dan Harmon)</b> <span class="nuevo">Nuevo</span></td><td>Ocho pasos en círculo: salir de la zona cómoda, conseguir lo que quería, pagar el precio y volver cambiado. Ideal para episodios y relatos.</td></tr>
+            <tr><td><b>Pirámide de Freytag</b> <span class="nuevo">Nuevo</span></td><td>Exposición, acción ascendente, clímax central, acción descendente y desenlace.</td></tr>
+            <tr><td><b>Cinco actos (teatro isabelino)</b> <span class="nuevo">Nuevo</span></td><td>La estructura de Shakespeare, acto por acto. También sirve para novela larga.</td></tr>
+            <tr><td><b>Kishōtenketsu</b> <span class="nuevo">Nuevo</span></td><td>Cuatro tiempos de tradición china y japonesa: introducción, desarrollo, giro inesperado y conclusión, sin conflicto obligatorio.</td></tr>
+            <tr><td><b>Curva de Fichte</b> <span class="nuevo">Nuevo</span></td><td>Empieza en plena crisis y encadena crisis mayores; el pasado se cuenta por el camino. Thriller y relato breve.</td></tr>
+            <tr><td><b>Viaje de la heroína (Murdock)</b> <span class="nuevo">Nuevo</span></td><td>Diez etapas de un viaje interior: separación, éxito aparente, vacío, descenso y reconciliación.</td></tr>
+            <tr><td><b>Romance (cuatro fases)</b> <span class="nuevo">Nuevo</span></td><td>Encuentro, acercamiento, crisis que los separa y reencuentro con el gran gesto.</td></tr>
+            <tr><td><b>Misterio acogedor (cozy)</b> <span class="nuevo">Nuevo</span></td><td>Detective aficionada en una comunidad pequeña: crimen, sospechosos con secretos, pista falsa y reunión final.</td></tr>
+            <tr><td><b>Tragedia (ascenso y caída)</b> <span class="nuevo">Nuevo</span></td><td>Grandeza, defecto, error, reconocimiento demasiado tarde y caída.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="plantillas">
+        <h2>8. Plantillas de escena</h2>
+        <p>Esquemas que se insertan dentro del capítulo para planificarlo o revisarlo: <b>Insertar → Plantilla de escena</b> (aparece al instalar alguna).</p>
+        <ul>
+          <li><b>Plantillas de escena</b> <span class="nuevo">Nuevo</span>: Escena (objetivo, conflicto, desastre), Secuela (reacción, dilema, decisión), Diálogo con subtexto, Escena de acción, Revelación, Primer capítulo y Escena de romance.</li>
+          <li><b>Bosque y Terror</b>: Escena de tensión y Diálogo con subtexto, más el tema Bosque.</li>
+        </ul>
+      </section>
+
+      <section id="temas">
+        <h2>9. Temas</h2>
+        <p>Cambian los colores de toda la app, cada uno en versión clara y oscura (sigue al tema que elijas en Ajustes). Se activan en la pestaña Plugins, categoría Temas.</p>
+        <ul>
+          <li><b>Sepia</b>: papel antiguo, cálido.</li>
+          <li><b>Alto contraste</b>: máximo contraste para leer mejor.</li>
+          <li><b>Máquina de escribir</b>: papel claro y letra monoespaciada.</li>
+          <li><b>Noche azul</b> y <b>Solarized</b>: tonos fríos.</li>
+          <li><b>Temas por género</b>: Terror, Fantasía, Ciencia ficción y Romance.</li>
+          <li><b>Bosque</b> (con Bosque y Terror).</li>
+          <li><b>Naturaleza</b> <span class="nuevo">Nuevo</span>: Océano, Musgo, Lavanda y Sakura.</li>
+          <li><b>Atmósferas</b> <span class="nuevo">Nuevo</span>: Pergamino, Grafito, Neón y Café.</li>
+        </ul>
+        <p class="nota">¿Quieres crear tu propio plugin? La guía técnica está en <a href="https://github.com/iamjuaness/Shakes/tree/master/plugins">la carpeta plugins del repositorio</a>.</p>
+      </section>
+    </article>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      <span>Shakes · hecho para escritores · <a href="https://github.com/iamjuaness/Shakes/blob/master/LICENSE">Licencia GPL-3.0</a></span>
+      <span><a href="tutoriales.html">Tutoriales</a> · <a href="plugins.html">Plugins</a> · <a href="https://github.com/iamjuaness/Shakes/blob/master/CHANGELOG.md">Novedades</a> · <a href="https://github.com/iamjuaness/Shakes/issues">Sugerencias y errores</a></span>
+    </div>
+  </footer>
+  <script src="web.js"></script>
+</body>
+</html>

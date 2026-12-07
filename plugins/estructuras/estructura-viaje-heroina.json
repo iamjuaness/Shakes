@@ -1,0 +1,44 @@
+{
+  "shakes": 1,
+  "id": "estructura-viaje-heroina",
+  "name": "Viaje de la heroína (Murdock)",
+  "version": "1.0.0",
+  "description": "Diez etapas de un viaje interior: separarse de lo heredado, buscar el éxito fuera, sentir el vacío, descender y reconciliar las dos mitades de uno mismo.",
+  "structures": [
+    {
+      "name": "Viaje de la heroína (Murdock)",
+      "parts": [
+        {
+          "title": "Separación",
+          "chapters": [
+            "Se aparta de lo femenino heredado",
+            "Se identifica con lo masculino y sus aliados"
+          ]
+        },
+        {
+          "title": "Camino de pruebas",
+          "chapters": [
+            "Pruebas y conquistas",
+            "Ilusión del éxito",
+            "Sequedad espiritual: el vacío"
+          ]
+        },
+        {
+          "title": "Descenso",
+          "chapters": [
+            "Iniciación y descenso a la diosa",
+            "Anhelo de reconectar"
+          ]
+        },
+        {
+          "title": "Reconciliación",
+          "chapters": [
+            "Sanar la herida",
+            "Integrar lo masculino",
+            "Unión de ambas mitades"
+          ]
+        }
+      ]
+    }
+  ]
+}

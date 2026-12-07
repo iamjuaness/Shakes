@@ -2,6 +2,7 @@
 // Un solo sitio para abrir, leer y escribir: lo usan App y Welcome.
 import { Project, normalize } from "./tree";
 import { getProjectsDir } from "./settings";
+import { safeName } from "./newProject";
 
 const w = window as any;
 export const OPEN_TYPES = [{ description: "Proyecto Shakes", accept: { "application/json": [".shks", ".shakes"] } }]; // .shakes: extensión antigua, aún se abre
@@ -26,7 +27,7 @@ export async function saveBlob(name: string, blob: Blob): Promise<string | null>
   a.href = URL.createObjectURL(blob);
   a.download = name;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000); // revocar al momento cancela la descarga en Firefox y Safari
   return name;
 }
 
@@ -41,7 +42,8 @@ export async function writeProject(handle: any, project: Project): Promise<void>
 }
 
 // Guardar como… con selector; sin File System Access API descarga el .shks y devuelve handle null.
-export async function saveProjectAs(project: Project, suggested: string): Promise<{ handle: any | null } | null> {
+export async function saveProjectAs(project: Project, titulo: string): Promise<{ handle: any | null } | null> {
+  const suggested = safeName(titulo) || "Shakes"; // un título con «:» o «?» no es un nombre de archivo válido
   if (!canSavePick()) { await saveBlob(`${suggested}.shks`, new Blob([JSON.stringify(project)], { type: "application/json" })); return { handle: null }; }
   const startIn = (await getProjectsDir()) ?? "documents"; // la carpeta de proyectos de Ajustes, si hay
   try { return { handle: await w.showSaveFilePicker({ types: SAVE_TYPES, suggestedName: `${suggested}.shks`, startIn }) }; }

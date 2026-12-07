@@ -1,0 +1,39 @@
+{
+  "shakes": 1,
+  "id": "estructura-misterio-acogedor",
+  "name": "Misterio acogedor (cozy)",
+  "version": "1.0.0",
+  "description": "Detective aficionado en una comunidad pequeña: el crimen fuera de cámara, sospechosos con secretos, una pista falsa y la reunión final.",
+  "structures": [
+    {
+      "name": "Misterio acogedor (cozy)",
+      "parts": [
+        {
+          "title": "Planteamiento",
+          "chapters": [
+            "La comunidad y la protagonista",
+            "El crimen se descubre",
+            "Por qué se implica"
+          ]
+        },
+        {
+          "title": "Investigación",
+          "chapters": [
+            "Sospechosos y secretos",
+            "Pista falsa",
+            "Segundo incidente",
+            "La protagonista en peligro"
+          ]
+        },
+        {
+          "title": "Resolución",
+          "chapters": [
+            "La pieza que encaja",
+            "Reunión y revelación",
+            "La comunidad recupera la calma"
+          ]
+        }
+      ]
+    }
+  ]
+}

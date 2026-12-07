@@ -1,0 +1,38 @@
+{
+  "shakes": 1,
+  "id": "estructura-kishotenketsu",
+  "name": "Kishōtenketsu",
+  "version": "1.0.0",
+  "description": "Estructura clásica china y japonesa en cuatro tiempos, sin conflicto obligatorio: el giro está en un elemento inesperado que da sentido al conjunto.",
+  "structures": [
+    {
+      "name": "Kishōtenketsu",
+      "parts": [
+        {
+          "title": "Ki: introducción",
+          "chapters": [
+            "Presentación"
+          ]
+        },
+        {
+          "title": "Shō: desarrollo",
+          "chapters": [
+            "Profundizar sin cambiar la dirección"
+          ]
+        },
+        {
+          "title": "Ten: giro",
+          "chapters": [
+            "Elemento inesperado"
+          ]
+        },
+        {
+          "title": "Ketsu: conclusión",
+          "chapters": [
+            "Reconciliar las partes"
+          ]
+        }
+      ]
+    }
+  ]
+}

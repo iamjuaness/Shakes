@@ -1,0 +1,35 @@
+{
+  "shakes": 1,
+  "id": "estructura-fichte",
+  "name": "Curva de Fichte",
+  "version": "1.0.0",
+  "description": "Empieza en plena crisis y encadena crisis cada vez mayores; el pasado se cuenta por el camino. Ideal para thriller, suspense y relato breve.",
+  "structures": [
+    {
+      "name": "Curva de Fichte",
+      "parts": [
+        {
+          "title": "Acción ascendente",
+          "chapters": [
+            "Primera crisis (in medias res)",
+            "Segunda crisis",
+            "Tercera crisis",
+            "Crisis mayor"
+          ]
+        },
+        {
+          "title": "Clímax",
+          "chapters": [
+            "Clímax"
+          ]
+        },
+        {
+          "title": "Caída",
+          "chapters": [
+            "Acción descendente breve"
+          ]
+        }
+      ]
+    }
+  ]
+}

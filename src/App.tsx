@@ -295,7 +295,8 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     try {
       const r = await pickProject();
       if (!r) return;
-      if (handle.current && !(await aDisco(project).catch(() => true))) return; // lo último escrito (<600 ms) no se pierde al cambiar de archivo
+      // lo último escrito (<600 ms) no se pierde al cambiar de archivo; si no se pudo guardar (cambio externo, error), se pregunta
+      if (handle.current && !(await aDisco(project).catch(() => false)) && !(await confirmAsk(t("d.closeFail")))) return;
       handle.current = r.handle;
       setPending(null);
       idbSet("handle", r.handle).catch(() => {});

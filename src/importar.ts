@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 // Puro: Markdown / texto de DOCX -> escenas. Un título (#, o estilo Título/Heading) abre una escena nueva.
 export interface Bloque { h: boolean; t: string; n?: number; html?: string } // n = nivel del título (1 = el más alto); html: texto ya con formato
 export type Tipo = "part" | "chapter" | "scene";
@@ -11,8 +12,8 @@ export function mdBloques(md: string): Bloque[] {
   let par: string[] = [];
   const flush = () => { if (par.length) out.push({ h: false, t: par.join(" ") }); par = []; };
   for (const line of md.replace(/\r/g, "").split("\n")) {
-    const h = line.match(/^#{1,6}\s+(.*)$/);
-    if (h) { flush(); out.push({ h: true, t: h[1].trim(), n: line.indexOf(" ") }); }
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) { flush(); out.push({ h: true, t: h[2].trim(), n: h[1].length }); }
     else if (!line.trim()) flush();
     else par.push(line.trim());
   }
@@ -106,7 +107,7 @@ export function estructura(bloques: Bloque[], titulo: string): Est[] {
   const nuevo = (tipo: Tipo, t: string): Est => ({ tipo, titulo: t, html: "", hijos: [] });
   const capitulo = () => {
     if (cap) return cap;
-    cap = nuevo("chapter", pila.length ? "Capítulo 1" : titulo);
+    cap = nuevo("chapter", pila.length ? `${t("kindT.chapter")} 1` : titulo);
     (pila.length ? pila[pila.length - 1].hijos : raiz).push(cap);
     return cap;
   };

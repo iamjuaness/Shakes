@@ -1,0 +1,49 @@
+{
+  "shakes": 1,
+  "id": "estructura-cinco-actos",
+  "name": "Cinco actos (teatro isabelino)",
+  "version": "1.0.0",
+  "description": "La estructura de Shakespeare: cada acto con su función, del planteamiento a la catástrofe. Útil también para novela y guion largo.",
+  "structures": [
+    {
+      "name": "Cinco actos (teatro isabelino)",
+      "parts": [
+        {
+          "title": "Acto I: Exposición",
+          "chapters": [
+            "Mundo y conflicto latente",
+            "El deseo del protagonista"
+          ]
+        },
+        {
+          "title": "Acto II: Complicación",
+          "chapters": [
+            "Primeros obstáculos",
+            "Alianzas y enemigos"
+          ]
+        },
+        {
+          "title": "Acto III: Clímax",
+          "chapters": [
+            "Giro central",
+            "Decisión irreversible"
+          ]
+        },
+        {
+          "title": "Acto IV: Caída",
+          "chapters": [
+            "Las consecuencias se cierran",
+            "Última oportunidad"
+          ]
+        },
+        {
+          "title": "Acto V: Desenlace",
+          "chapters": [
+            "Catástrofe o reconciliación",
+            "Nuevo orden"
+          ]
+        }
+      ]
+    }
+  ]
+}

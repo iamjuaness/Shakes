@@ -1,0 +1,109 @@
+{
+  "shakes": 1,
+  "id": "tema-naturaleza",
+  "name": "Naturaleza",
+  "version": "1.0.0",
+  "description": "Océano, Musgo, Lavanda y Sakura: colores tranquilos para escribir muchas horas.",
+  "themes": [
+    {
+      "name": "Océano",
+      "light": {
+        "--bg": "#eef4f7",
+        "--surface": "#f8fbfc",
+        "--panel": "#e0ebf0",
+        "--text": "#13293a",
+        "--muted": "#587184",
+        "--accent": "#0f6b8f",
+        "--accent-soft": "#d3e8f1",
+        "--on-accent": "#fff",
+        "--line": "#cfdfe7"
+      },
+      "dark": {
+        "--bg": "#0d1820",
+        "--surface": "#132230",
+        "--panel": "#0a141b",
+        "--text": "#d6e6ef",
+        "--muted": "#7f99aa",
+        "--accent": "#4fb3d9",
+        "--accent-soft": "#173445",
+        "--on-accent": "#07141b",
+        "--line": "#1f3443"
+      }
+    },
+    {
+      "name": "Musgo",
+      "light": {
+        "--bg": "#f0f3ec",
+        "--surface": "#f9fbf6",
+        "--panel": "#e3e9dc",
+        "--text": "#1d2a1a",
+        "--muted": "#5f6f58",
+        "--accent": "#2f6b3a",
+        "--accent-soft": "#d6e8d4",
+        "--on-accent": "#fff",
+        "--line": "#d3dccb"
+      },
+      "dark": {
+        "--bg": "#101610",
+        "--surface": "#161f16",
+        "--panel": "#0c110c",
+        "--text": "#dbe6d6",
+        "--muted": "#869680",
+        "--accent": "#6fbf73",
+        "--accent-soft": "#1f3420",
+        "--on-accent": "#0b130b",
+        "--line": "#243224"
+      }
+    },
+    {
+      "name": "Lavanda",
+      "light": {
+        "--bg": "#f5f2fa",
+        "--surface": "#fcfbfe",
+        "--panel": "#ebe5f4",
+        "--text": "#2a2238",
+        "--muted": "#6f6584",
+        "--accent": "#6b4fa8",
+        "--accent-soft": "#e6dcf5",
+        "--on-accent": "#fff",
+        "--line": "#ddd5ea"
+      },
+      "dark": {
+        "--bg": "#16131d",
+        "--surface": "#1d1927",
+        "--panel": "#121018",
+        "--text": "#e6e0f2",
+        "--muted": "#958ba8",
+        "--accent": "#b39ae6",
+        "--accent-soft": "#2e2642",
+        "--on-accent": "#16121f",
+        "--line": "#2c2739"
+      }
+    },
+    {
+      "name": "Sakura",
+      "light": {
+        "--bg": "#fbf3f4",
+        "--surface": "#fffafa",
+        "--panel": "#f4e4e7",
+        "--text": "#3a2227",
+        "--muted": "#86646b",
+        "--accent": "#b03a5b",
+        "--accent-soft": "#f6d9e1",
+        "--on-accent": "#fff",
+        "--line": "#ecd6db"
+      },
+      "dark": {
+        "--bg": "#1c1214",
+        "--surface": "#25181b",
+        "--panel": "#170f11",
+        "--text": "#f1dde1",
+        "--muted": "#a8878e",
+        "--accent": "#f08aa6",
+        "--accent-soft": "#43222c",
+        "--on-accent": "#1f0e13",
+        "--line": "#3a2529"
+      }
+    }
+  ]
+}

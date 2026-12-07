@@ -70,6 +70,12 @@ assert.equal(coincidencias(sb, "elena", { palabra: true }).length, 2);
 assert.equal(coincidencias(sb, "elena", { caso: true }).length, 1);
 assert.equal(coincidencias(update(b, scene.id, (n) => ({ ...n, content: "<p>Tom &amp; Jerry</p>" })), "Tom & J").length, 1);
 assert.equal(replaceAll(sb, "elena", "Ana", { palabra: true, caso: true })[1], 1);
+{ // entidades: «&» se encuentra y un reemplazo con «<» no rompe el HTML
+  const tj = update(b, scene.id, (n) => ({ ...n, content: "<p>Tom &amp; Jerry</p>" }));
+  const [r1, k1] = replaceAll(tj, "Tom & J", "<b>&");
+  assert.equal(k1, 1);
+  assert.equal(find(r1, scene.id)!.content, "<p>&lt;b&gt;&amp;erry</p>");
+}
 assert.equal(mentions(sb, "Ele").length, 0);
 
 // plantillas

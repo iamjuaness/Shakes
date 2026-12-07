@@ -1,0 +1,47 @@
+{
+  "shakes": 1,
+  "id": "estructura-freytag",
+  "name": "Pirámide de Freytag",
+  "version": "1.0.0",
+  "description": "Cinco momentos de la tragedia clásica: exposición, acción ascendente, clímax en el centro, acción descendente y desenlace.",
+  "structures": [
+    {
+      "name": "Pirámide de Freytag",
+      "parts": [
+        {
+          "title": "Exposición",
+          "chapters": [
+            "Presentación del mundo y los personajes",
+            "Momento detonante"
+          ]
+        },
+        {
+          "title": "Acción ascendente",
+          "chapters": [
+            "Complicación",
+            "Tensión creciente"
+          ]
+        },
+        {
+          "title": "Clímax",
+          "chapters": [
+            "Punto de no retorno"
+          ]
+        },
+        {
+          "title": "Acción descendente",
+          "chapters": [
+            "Consecuencias",
+            "Último suspense"
+          ]
+        },
+        {
+          "title": "Desenlace",
+          "chapters": [
+            "Catástrofe o resolución"
+          ]
+        }
+      ]
+    }
+  ]
+}

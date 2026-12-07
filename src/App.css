@@ -778,3 +778,19 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); cur
 .solo-avanzar { position: fixed; right: 62px; bottom: 92px; z-index: 20; display: flex; align-items: center; gap: 8px; }
 .solo-avanzar button { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 6px 10px; }
 .solo-avanzar button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+/* Cuestionarios (Biblia del mundo, Entrevista de personaje) y Cronología del mundo */
+.panel details.preg { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 10px; }
+.panel details.preg summary { cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
+.panel details.preg[open] summary { margin-bottom: 8px; }
+.preg-q { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.preg-q textarea, .panel .entrada textarea, .panel.crono textarea { width: 100%; resize: vertical; }
+.panel .entrada { border-top: 1px dashed var(--line); padding-top: 8px; margin-bottom: 8px; }
+.panel .entrada .row { margin-bottom: 6px; }
+.panel progress { width: 140px; }
+.panel.crono .crono-era h3 { border-left: 4px solid var(--accent); padding-left: 8px; }
+.panel.crono ol { list-style: none; padding: 0; margin: 0; }
+.panel.crono li { border-left: 2px solid var(--line); padding: 4px 0 10px 14px; margin-left: 4px; }
+.panel.crono li .row { margin-bottom: 4px; }
+.panel.emociones h2 { margin: 18px 0 6px; }
+.panel.emociones section h3 { margin: 10px 0 4px; font-size: 14px; color: var(--muted); }
+.panel .row.chips { flex-wrap: wrap; }

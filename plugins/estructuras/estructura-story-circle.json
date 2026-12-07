@@ -1,0 +1,42 @@
+{
+  "shakes": 1,
+  "id": "estructura-story-circle",
+  "name": "Círculo de la historia (Dan Harmon)",
+  "version": "1.0.0",
+  "description": "Ocho pasos en círculo: el personaje sale de su zona cómoda, consigue lo que quería, paga un precio y vuelve cambiado. Versión ligera del viaje del héroe.",
+  "structures": [
+    {
+      "name": "Círculo de la historia (Dan Harmon)",
+      "parts": [
+        {
+          "title": "Orden",
+          "chapters": [
+            "1. Zona cómoda",
+            "2. Necesita algo"
+          ]
+        },
+        {
+          "title": "Búsqueda",
+          "chapters": [
+            "3. Entra en lo desconocido",
+            "4. Se adapta"
+          ]
+        },
+        {
+          "title": "Precio",
+          "chapters": [
+            "5. Consigue lo que quería",
+            "6. Paga un precio alto"
+          ]
+        },
+        {
+          "title": "Regreso",
+          "chapters": [
+            "7. Vuelve a lo conocido",
+            "8. Ha cambiado"
+          ]
+        }
+      ]
+    }
+  ]
+}

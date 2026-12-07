@@ -1,0 +1,45 @@
+{
+  "shakes": 1,
+  "id": "estructura-romance",
+  "name": "Romance (cuatro fases)",
+  "version": "1.0.0",
+  "description": "Los momentos que espera el lector de romance: el encuentro, el acercamiento, la crisis que los separa y el gesto que los vuelve a unir.",
+  "structures": [
+    {
+      "name": "Romance (cuatro fases)",
+      "parts": [
+        {
+          "title": "Encuentro",
+          "chapters": [
+            "Vidas separadas: qué les falta",
+            "El encuentro",
+            "Atracción y rechazo"
+          ]
+        },
+        {
+          "title": "Acercamiento",
+          "chapters": [
+            "Excusa para estar juntos",
+            "Primeras confidencias",
+            "Primer beso o casi"
+          ]
+        },
+        {
+          "title": "Crisis",
+          "chapters": [
+            "Lo que les impide estar juntos",
+            "La ruptura",
+            "Cada uno a solas"
+          ]
+        },
+        {
+          "title": "Reencuentro",
+          "chapters": [
+            "El gran gesto",
+            "Final feliz o feliz por ahora"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "shakes": 1,
+  "id": "emociones",
+  "name": "Emociones y sentidos",
+  "version": "1.0.0",
+  "description": "Mostrar, no contar: señales del cuerpo, gestos y sensaciones de 16 emociones, cómo se ven cuando crecen y palabras para los cinco sentidos. Clic para copiar.",
+  "tool": "emociones",
+  "main": "main.js"
+}
