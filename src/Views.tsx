@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { CARD_TYPES, CHAR_LONG, CHAR_SHORT, Card, CardType, Node, Project, Style, analyze, chronological, countWords, dialogueShare, diffVersions, esObra, mentions, plainText, scenes, today, totalWords, writtenOn } from "./tree";
-import { ask, confirmAsk } from "./dialog";
+import { ask, choose, confirmAsk } from "./dialog";
+import { opciones } from "./relations";
 import { getLang, t } from "./i18n";
 import { cuota, mejorRacha, racha, sumarDias } from "./progreso";
 import type { Metas } from "./progreso";
@@ -305,11 +306,13 @@ export function Corkboard({ book, onSelect, onSummary }: { book: Node; onSelect:
 
 // ---------- Búsqueda global ----------
 // ---------- Ficha ----------
-export function CardForm({ card, cards, book, onPatch, onDelete, onOpenScene, onBack }: {
+export function CardForm({ card, cards, book, onPatch, onLink, onUnlink, onDelete, onOpenScene, onBack }: {
   card: Card;
   cards: Card[];
   book: Node;
   onPatch: (p: Partial<Card>) => void;
+  onLink: (to: string, label: string) => void; // la relación se guarda en las dos fichas
+  onUnlink: (i: number) => void;
   onDelete: () => void;
   onOpenScene: (id: string) => void;
   onBack?: () => void;
@@ -323,6 +326,11 @@ export function CardForm({ card, cards, book, onPatch, onDelete, onOpenScene, on
       </select>
       {card.type === "character" ? (
         <>
+          <label className="cf">{t("card.sex")}
+            <select value={card.sex ?? ""} onChange={(e) => onPatch({ sex: (e.target.value || undefined) as Card["sex"] })}>
+              <option value="">{t("card.sex.none")}</option><option value="f">{t("card.sex.f")}</option><option value="m">{t("card.sex.m")}</option>
+            </select>
+          </label>
           <label className="cf">{t("card.alias")}<input placeholder={t("card.alias.ph")} value={card.alias ?? ""} onChange={(e) => onPatch({ alias: e.target.value })} /></label>
           {CHAR_SHORT.map((f) => <label className="cf" key={f}>{t(`card.${f}`)}<input value={card[f] ?? ""} onChange={(e) => onPatch({ [f]: e.target.value })} /></label>)}
           {CHAR_LONG.map((f) => <label className="cf" key={f}><h4>{t(`card.${f}`)}</h4><textarea rows={3} value={card[f] ?? ""} onChange={(e) => onPatch({ [f]: e.target.value })} /></label>)}
@@ -334,13 +342,16 @@ export function CardForm({ card, cards, book, onPatch, onDelete, onOpenScene, on
         {(card.links ?? []).map((l, i) => (
           <div key={i} className="row">
             {cards.find((c) => c.id === l.to)?.name ?? t("card.deleted")} — {l.label}
-            <button aria-label={t("card.unlink")} onClick={() => onPatch({ links: (card.links ?? []).filter((_, j) => j !== i) })}>×</button>
+            <button aria-label={t("card.unlink")} onClick={() => onUnlink(i)}>×</button>
           </div>
         ))}
         <select value="" aria-label={t("card.relateWith")} onChange={async (e) => {
           const to = e.target.value;
-          const label = to ? await ask(t("card.relType")) : null;
-          if (to && label) onPatch({ links: [...(card.links ?? []), { to, label }] });
+          if (!to) return;
+          const ops = opciones(getLang() === "en", card.sex), otra = t("card.relOther");
+          const i = await choose(t("card.relType"), [...ops, otra]);
+          const label = i === null ? null : i < ops.length ? ops[i] : await ask(t("card.relFree"));
+          if (label) onLink(to, label);
         }}>
           <option value="">{t("card.relate")}</option>
           {cards.filter((c) => c.id !== card.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

@@ -34,7 +34,7 @@ export function familia(rels: Rel[]): Familia {
   const nuevo = (l: [string, string][], a: string, b: string) => { if (!l.some(([x, y]) => x === a && y === b)) l.push([a, b]); };
   const lazo = (l: Lazo[], a: string, b: string, label: string) => { if (!l.some((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a))) l.push({ a, b, label }); };
   for (const r of rels) {
-    const s = r.label.trim();
+    const s = r.label.trim().replace(/^(\p{L}+)\/\p{L}+/u, "$1"); // «hijo/a de» -> «hijo de»
     if (r.from === r.to) continue;
     if (PADRE.test(s)) nuevo(padres, r.from, r.to);
     else if (HIJO.test(s)) nuevo(padres, r.to, r.from);
