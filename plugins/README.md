@@ -16,9 +16,11 @@ Todo plugin de Shakes vive aquí. Se instalan desde la pestaña **Plugins** (lis
 | `tema-noche-azul.json` | Noche azul y Solarized |
 | `tema-generos.json` | Terror, Fantasía, Ciencia ficción, Romance |
 | `bosque_y_terror.json` | Tema + estructura + plantillas de ejemplo |
+| `tema-naturaleza.json` | Océano, Musgo, Lavanda, Sakura |
+| `tema-atmosferas.json` | Pergamino, Grafito, Neón, Café |
 
 ## Estructuras
-`estructura-vogler` (12 etapas) · `estructura-save-the-cat` (15 beats) · `estructura-siete-puntos-wells` · `estructura-snowflake` · `estructura-novela-negra` · `estructura-guion-corto`
+`estructura-vogler` (12 etapas) · `estructura-save-the-cat` (15 beats) · `estructura-siete-puntos-wells` · `estructura-snowflake` · `estructura-novela-negra` · `estructura-guion-corto` · `estructura-story-circle` · `estructura-freytag` · `estructura-cinco-actos` · `estructura-kishotenketsu` · `estructura-fichte` · `estructura-viaje-heroina` · `estructura-romance` · `estructura-misterio-acogedor` · `estructura-tragedia` · `plantillas-escena` (7 plantillas de escena)
 
 ## Herramientas
 | Id | Qué hace | Dónde sale |
@@ -49,6 +51,10 @@ Todo plugin de Shakes vive aquí. Se instalan desde la pestaña **Plugins** (lis
 | `serial` | Capítulos listos para Wattpad, AO3, Royal Road, foros o Markdown; calendario de entregas y reserva | Publicar |
 | `proceso` | Registro de lo tecleado, pegado y borrado por día; informe con huella SHA-256 | Publicar |
 | `solo-avanzar` | Botón que impide borrar mientras se escribe | Editor |
+| `biblia-mundo` | Wiki del mundo: 11 áreas, 62 preguntas guía y entradas propias; Markdown | Barra derecha |
+| `cronologia-mundo` | Hechos por año y eras, calendario propio, fichas vinculadas | Barra derecha |
+| `entrevista-personaje` | 27 preguntas por personaje; pasan a las notas de su ficha | Barra derecha |
+| `emociones` | Señales del cuerpo, gestos y sentidos para mostrar en vez de contar | Barra derecha |
 
 Tests: `node plugins/herramientas/herramientas.test.ts` y `node plugins/herramientas/fichas-auto/detect.test.ts`.
 

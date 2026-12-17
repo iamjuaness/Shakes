@@ -46,3 +46,18 @@ Ya en la lista de [MEJORAS.md](MEJORAS.md) y coherente con esto: sugerencias en 
 - Reddit directo (r/writing, r/Scrivener) y foros en español.
 - Poesía, cómic y teatro: no salió nada específico.
 - Lectores de ARC y regalías en autopublicación: sin resultados.
+
+## Segunda búsqueda: mundo, personajes y oficio (16 de diciembre de 2026)
+
+Misma advertencia: fuentes de blogs y comparativas de pago ([World Anvil frente a Campfire](https://kindlepreneur.com/campfire-vs-world-anvil/), [preguntas de worldbuilding](https://kindlepreneur.com/worldbuilding-template/), [lista de Reedsy](https://reedsy.com/studio/templates/category/worldbuilding), [estructuras narrativas](https://reedsy.com/blog/story-structure/)). Sirven para ideas, no para medir demanda.
+
+**Lo que se repite:** los escritores quieren un wiki del mundo ligado al manuscrito (World Anvil, Campfire), pero sin la curva de aprendizaje; plantillas de preguntas por área (geografía, historia, religión, poder, economía, costumbres); y estructuras más allá de los tres actos.
+
+**Hecho en 1.3.0** (todo con contenido propio, sin copiar listas ajenas): Biblia del mundo, Cronología del mundo, Entrevista de personaje, Emociones y sentidos, 9 estructuras (Círculo de Harmon, Freytag, cinco actos, Kishōtenketsu, Fichte, viaje de la heroína, romance, misterio acogedor, tragedia), 7 plantillas de escena y 8 temas.
+
+**Propuestas que quedan** (sin hacer):
+- Hoja de estilo de la obra (grafías de nombres, mayúsculas, tratamientos) con aviso de incoherencias.
+- Seguimiento de objetos y pistas (qué sabe cada personaje y cuándo), útil en misterio y fantasía.
+- Fichas de personaje personalizables por tipo de obra.
+- Línea de tiempo con puntos de vista múltiples.
+- Generador de ciudades, taberneros y mercados para fantasía y rol.

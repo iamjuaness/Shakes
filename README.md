@@ -57,6 +57,12 @@ Tus datos son tuyos: archivos JSON abiertos, sin cuenta ni nube.</p>
 - Taller creativo: personajes completos de acuerdo a la historia (nombre, edad, oficio, virtudes, defecto, herida, mentira, arco, deseo, miedo, secreto y relación con el protagonista), lugares, objetos, conflictos, giros, «¿y si…?», títulos, «Estoy atascado» y sprints.
 - Nombres de 62 culturas y 8 épocas, con las costumbres de cada una, e inventados para fantasía y ciencia ficción.
 
+**Mundo y personajes**
+- Biblia del mundo: 62 preguntas guía en 11 áreas (geografía, historia, religión, poder, economía, costumbres, tecnología, especies, magia, conflictos) y entradas propias; se guarda como Markdown.
+- Cronología del mundo con años, eras y calendario propio, vinculada a las fichas.
+- Entrevista de personaje (27 preguntas) que pasa a las notas de la ficha, y Emociones y sentidos para mostrar en vez de contar.
+- Creador de idiomas, sistemas de magia, mapa de lugares y árbol genealógico.
+
 **Planificación y revisión**
 - Corcho, línea de tiempo narrativa y cronológica, estructuras clásicas, fichas del mundo con detección de apariciones y mapa de conexiones entre personajes.
 - Estadísticas, repeticiones y muletillas, búsqueda en panel lateral con resaltado y reemplazo, versiones con comparación y restauración.
@@ -71,7 +77,7 @@ Tus datos son tuyos: archivos JSON abiertos, sin cuenta ni nube.</p>
 - Word (`.docx`), EPUB, PDF, Markdown, LaTeX, HTML y Fountain; importación desde Word y Markdown.
 
 **Extensible**
-- [Plugins](#plugins) de temas, estructuras y herramientas, instalables sin actualizar la app.
+- [Plugins](#plugins) de temas, estructuras y herramientas, instalables sin actualizar la app: 15 estructuras narrativas, 18 temas y 32 herramientas. La web explica [cada uno](https://iamjuaness.github.io/Shakes/plugins.html) (`docs/plugins.html`).
 
 ## Web y tutoriales
 

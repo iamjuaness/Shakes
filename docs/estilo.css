@@ -97,3 +97,12 @@ th { color: var(--muted); font-weight: 600; }
   .top nav { gap: 12px; }
   .top nav a.op { display: none; }
 }
+
+/* Guía de plugins */
+.plug { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 20px 12px; margin: 14px 0; scroll-margin-top: 76px; }
+.plug h3 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 6px; font-size: 20px; }
+.plug p, .plug ul, .plug ol { margin: 6px 0; }
+.donde, .nuevo { font: 600 12px var(--sans); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.donde { background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
+.nuevo { background: var(--accent-2); color: #fff; }
+article table td:first-child { white-space: nowrap; }

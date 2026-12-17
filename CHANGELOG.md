@@ -12,6 +12,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## [Sin publicar]
 
+## [1.3.0] - 2026-12-16
+### Añadido
+- Plugin **Biblia del mundo**: el wiki de tu mundo en 11 áreas (geografía, historia, religión, gobierno, economía, sociedad, lengua y arte, tecnología, especies, magia y conflictos) con 62 preguntas guía y entradas propias; se guarda como Markdown. Común a toda la saga.
+- Plugin **Cronología del mundo**: hechos con año (también negativo) agrupados en eras, calendario propio («a. F.», «d. F.»), fichas vinculadas y exportación a Markdown.
+- Plugin **Entrevista de personaje**: 27 preguntas en seis bloques (pasado, deseos y miedos, día a día, voz, relaciones, secretos); las respuestas pasan a las notas de la ficha.
+- Plugin **Emociones y sentidos**: señales del cuerpo, gestos y sensaciones de 16 emociones, cómo se ven al crecer y palabras para los cinco sentidos; clic para copiar.
+- **9 estructuras nuevas**: Círculo de la historia (Dan Harmon), Pirámide de Freytag, Cinco actos, Kishōtenketsu, Curva de Fichte, Viaje de la heroína, Romance, Misterio acogedor y Tragedia.
+- **7 plantillas de escena** nuevas: escena (objetivo, conflicto, desastre), secuela, diálogo con subtexto, acción, revelación, primer capítulo y romance.
+- **8 temas nuevos**: Océano, Musgo, Lavanda, Sakura (Naturaleza) y Pergamino, Grafito, Neón, Café (Atmósferas).
+- Web: página **Plugins** que explica cada plugin, estructura, plantilla y tema (dónde aparece y cómo se usa).
+### Corregido
+- **Reemplazar** en todo el libro: ahora encuentra texto con `&`, `<` o `>` (el panel Buscar sí lo encontraba) y un reemplazo con esos caracteres ya no rompe el HTML del capítulo.
+- **Abrir otro archivo** cuando el actual no se pudo guardar (error de escritura): antes se abría el otro sin avisar y lo último escrito se perdía; ahora pregunta si abrirlo de todos modos.
+- **Guardar como…** y la descarga del `.shks`: el título con `:` o `?` ya no da un nombre de archivo inválido, y la descarga ya no se cancela en Firefox y Safari (se revocaba el enlace antes de empezar).
+- Importar Markdown: el nivel del título se calcula por el número de `#` (con un tabulador tras el `#` salía mal).
+- Textos fijos en español que no se traducían en inglés: «Mi historia», «Libro 1», «Mi saga», «Antes de restaurar», «de Autor» en la portada y «Capítulo 1» al importar.
+
+
 ## [1.2.0] - 2026-12-04
 ### Añadido
 - **Interfaz sencilla**, la de quien empieza: Manuscrito, Fichas, Corcho y Estadísticas, sin cinta ni barra de herramientas. «Todas las herramientas» muestra el resto y Ajustes › General › Interfaz sencilla lo vuelve a esconder. Quien ya usaba Shakes sigue con la interfaz completa. Recorrido corto de 9 paradas para este modo.
