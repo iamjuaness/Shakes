@@ -61,3 +61,20 @@ const limpio = (s: string) => assert.ok(!/[{}|]/.test(s), "sin marcas sin resolv
   assert.ok(hijo.links!.some((l) => l.to === papa.id && /^hij[oa] de$/.test(l.label)), "el hijo es hijo de");
   console.log("personajes ok");
 }
+{
+  const C = await import("./chat-stories/chat.ts");
+  const g = "# borrador\nAna: ¿Dónde estás?\nLuis: En camino\nya casi llego\n[2 horas después]\nAna: [foto] la puerta cerrada\nLuis: mira http://x.y: es un enlace";
+  const c = C.leer(g);
+  assert.deepEqual(c.personas, ["Ana", "Luis"]);
+  assert.equal(c.yo, "Ana");
+  assert.equal(c.mensajes.length, 5);
+  assert.deepEqual(c.mensajes[1], { tipo: "msg", de: "Luis", texto: "En camino\nya casi llego" }, "la línea sin nombre continúa el mensaje");
+  assert.equal(c.mensajes[2].tipo, "nota");
+  assert.equal(c.mensajes[3].tipo, "img");
+  assert.equal(C.leer(g, "Luis").yo, "Luis");
+  assert.equal(C.leer("hola sin nombre").avisos.length, 1);
+  const html = C.paginaHtml({ id: "1", titulo: "<Título>", guion: g, tema: "oscuro" }, c, true);
+  assert.ok(html.includes("&lt;Título&gt;") && !html.includes("<Título>"), "escapa el título");
+  assert.ok(C.burbujas(c).includes('class="b yo"'));
+  console.log("chat ok");
+}

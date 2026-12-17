@@ -1,0 +1,9 @@
+{
+  "shakes": 1,
+  "id": "chat-stories",
+  "name": "Chat Stories",
+  "version": "1.0.0",
+  "description": "Escribe historias en formato chat: tecleas «Ana: hola» y ves al instante un teléfono con las burbujas. Tres estilos, notas de tiempo, fotos y varios chats por libro. Exporta una página HTML que reproduce la conversación con «escribiendo…», o copia el texto.",
+  "tool": "chat-stories",
+  "main": "main.js"
+}
