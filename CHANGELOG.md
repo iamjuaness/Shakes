@@ -12,6 +12,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## [Sin publicar]
 
+## [1.4.0] - 2026-12-17
+### Añadido
+- Plugin **Generador de lugares infinitos**: crea lugares sin fin. Cada lugar contiene otros lugares y cada uno se explora de nuevo. Opciones: época, cultura, tipo, tono y clima. Cada lugar trae gente, gancho, rumor y secreto. Guarda las fichas enlazadas.
+- Plugin **Generador de personajes infinitos**: crea personajes al azar o con los datos que fije el autor (papel, género, edad, oficio, nombre). Bloquea un campo para conservarlo. Crea familias, parejas y bandas con relaciones en los dos sentidos.
+- Plugin **Chat Stories**: escribe un chat como un guion («Ana: hola») y ve las burbujas en un teléfono. Tres estilos, notas de tiempo, fotos y varios chats por libro. Exporta una página HTML con «escribiendo…».
+- **Creador de idiomas 2.1.0**: nueva pestaña «Paso a paso» con seis pasos (sonido, largo de las palabras, orden, letras, palabras esenciales y prueba). Los pasos de gramática y letras se completan solos.
+- **Relaciones recíprocas**: una relación se guarda en las dos fichas. Si A es amiga de B, B es amiga de A. Si A es padre de B, B es hijo o hija de A. El selector ofrece relaciones listas (amistad, pareja, familia, mentor…) y «Otra…».
+- Campo **Género** en la ficha de personaje, para escribir «hijo» o «hija», «novio» o «novia».
+- Documentación: flujo de trabajo con GitHub en `docs/flujo-github.md` y plantilla de pull request.
+### Cambiado
+- La app de escritorio abre con la ventana maximizada.
+- Los proyectos antiguos completan solos las relaciones que estaban en un solo lado.
+- El CI también compila las ramas `develop`.
+- README con una demo de dos minutos.
+
 ## [1.3.0] - 2026-12-16
 ### Añadido
 - Plugin **Biblia del mundo**: el wiki de tu mundo en 11 áreas (geografía, historia, religión, gobierno, economía, sociedad, lengua y arte, tecnología, especies, magia y conflictos) con 62 preguntas guía y entradas propias; se guarda como Markdown. Común a toda la saga.

@@ -94,7 +94,7 @@ export function personaje(c: Ctx, rol: D.Rol, genero: Genero = "x"): Personaje {
     ...(c.premisa ? [L(`¿Cómo complica ${n.nombre} esta premisa: «${c.premisa}»?`, `How does ${n.nombre} complicate this premise: “${c.premisa}”?`)] : []),
   ];
   const card: Card = {
-    id: crypto.randomUUID(), type: "character", name: n.completo, ...(n.completo !== n.nombre ? { alias: n.nombre } : {}),
+    id: crypto.randomUUID(), type: "character", sex: g, name: n.completo, ...(n.completo !== n.nombre ? { alias: n.nombre } : {}),
     age: String(edad), job: c.en ? oficio : oficioEs(oficio, g), origin: `${cu.region} · ${c.en ? epoca[2] : epoca[1]}`,
     virtues: [T(v1), T(v2)].join(", "), flaw: T(pick(D.DEFECTOS, r)), backstory: may(T(D.HERIDAS[h])) + ".", lie: may(mentira) + ".",
     arc: L(`De creer que ${mentira} a aceptar que ${verdad}.`, `From believing ${mentira} to accepting ${verdad}.`), trait: may(T(pick(D.MANIAS, r))) + ".",

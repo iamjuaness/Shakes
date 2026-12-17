@@ -13,6 +13,7 @@ export interface Idioma {
   prohibidas: string; minimo: number; maximo: number; pronunciacion?: string; escritura?: string;
   orden: string; adjetivo: "antes" | "después"; gramatica?: string; articulos?: boolean; negacion?: "antes" | "después";
   afijos: Afijo[]; lexico: Palabra[]; // lexico: palabras fijadas por el autor; mandan sobre las generadas
+  paso?: number; // paso del asistente en que se quedó
   dialectos?: Dialecto[]; glifos?: Record<string, string>; direccion?: "ltr" | "rtl"; // glifos: sonido -> trazo SVG en 100×100
 }
 

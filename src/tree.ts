@@ -3,6 +3,7 @@
 // La raíz del proyecto es una obra, o una saga/universo que agrupa obras (las fichas son compartidas por todas).
 // "blank": raíz sin tipo (proyecto en blanco o raíz borrada): admite cualquier nivel como hijo directo.
 import { getLang, t } from "./i18n.ts";
+import { reciprocar } from "./relations.ts";
 export type Kind = "blank" | "universe" | "saga" | "book" | "script" | "part" | "act" | "chapter" | "scene";
 
 // Tipo de obra: decide cómo se llaman sus piezas (capítulo, poema, entrada, página…) y cómo se edita.
@@ -174,7 +175,7 @@ export interface Link { to: string; label: string }
 export const CHAR_SHORT = ["age", "job", "origin"] as const; // una línea
 export const CHAR_LONG = ["virtues", "flaw", "backstory", "lie", "arc", "trait"] as const; // varias líneas
 export type CharField = (typeof CHAR_SHORT)[number] | (typeof CHAR_LONG)[number];
-export interface Card extends Partial<Record<CharField, string>> { id: string; type: CardType; name: string; alias?: string; notes: string; links?: Link[]; x?: number; y?: number } // alias: apodos o nombres cortos separados por comas
+export interface Card extends Partial<Record<CharField, string>> { id: string; type: CardType; name: string; alias?: string; sex?: "f" | "m"; notes: string; links?: Link[]; x?: number; y?: number } // alias: apodos o nombres cortos separados por comas
 export interface Version { id: string; at: string; label: string; auto?: boolean; book: Node; cards: Card[] }
 export interface DayLog { start: number; end: number }
 // ext: datos de plugins, por id de herramienta. lang: idioma en que está escrita la obra (corrector); last: lo último que se abrió.
@@ -225,7 +226,7 @@ export function aCapitulos(n: Node, guion = false): Node {
 export function normalize(raw: any): Project {
   if (raw?.kind === "book") return normalize({ book: raw });
   if (!["blank", "book", "script", "saga", "universe"].includes(raw?.book?.kind)) return newProject();
-  const p: Project = { book: raw.book, cards: fixCards(raw.cards), goal: raw.goal ?? 0, versions: (raw.versions ?? []).map((v: any) => ({ ...v, cards: fixCards(v.cards) })), log: raw.log ?? {}, dailyGoal: raw.dailyGoal ?? 0, ext: raw.ext ?? {}, lang: typeof raw.lang === "string" ? raw.lang : undefined, last: typeof raw.last === "string" ? raw.last : undefined };
+  const p: Project = { book: raw.book, cards: reciprocar(fixCards(raw.cards)), goal: raw.goal ?? 0, versions: (raw.versions ?? []).map((v: any) => ({ ...v, cards: fixCards(v.cards) })), log: raw.log ?? {}, dailyGoal: raw.dailyGoal ?? 0, ext: raw.ext ?? {}, lang: typeof raw.lang === "string" ? raw.lang : undefined, last: typeof raw.last === "string" ? raw.last : undefined };
   const b = aCapitulos(p.book);
   return b === p.book ? p : { ...snapshot(p, t("snap.beforeChapters"), true), book: b };
 }

@@ -5,6 +5,7 @@ import { Cabecera, Campo, Lista } from "../_comun/formulario";
 import { guardar as guardarArchivo } from "../_comun/guardar";
 import type { ToolHost, ToolPlugin } from "../types";
 import { type Base, leerBase } from "./base";
+import { Asistente, PASOS } from "./asistente";
 import { Escrito, Escritura } from "./escritura";
 import { CLASES, type Clase, type Idioma, PRESETS, type Palabra, RASGOS, type Rasgo, cambiar, completarGramatica, dialectoAlAzar, flexiones, generar, glifo, lexicoCompleto, nuevoIdioma, palabraDe, sentidos, sonidos } from "./logica";
 import { GRAMATICALES, claseDe, conGramatica, traducir } from "./traductor";
@@ -14,7 +15,7 @@ const NOMBRE_RASGO: Record<Rasgo, [string, string]> = {
   plural: ["plural", "plural"], pasado: ["pasado", "past"], imperfecto: ["imperfecto", "imperfect"], futuro: ["futuro", "future"], condicional: ["condicional", "conditional"], subjuntivo: ["subjuntivo", "subjunctive"], gerundio: ["gerundio", "gerund"], participio: ["participio", "participle"],
   "1s": ["yo", "I"], "2s": ["tú", "you"], "3s": ["él/ella", "he/she"], "1p": ["nosotros", "we"], "2p": ["vosotros", "you all"], "3p": ["ellos", "they"],
 };
-const SECCIONES = ["sonidos", "diccionario", "gramatica", "traductor", "escritura", "dialectos", "cultura"] as const;
+const SECCIONES = ["asistente", "sonidos", "diccionario", "gramatica", "traductor", "escritura", "dialectos", "cultura"] as const;
 type Seccion = (typeof SECCIONES)[number];
 const VISIBLES = 100;
 
@@ -37,7 +38,7 @@ function Panel({ host }: { host: ToolHost }) {
   const es = host.lang === "es";
   const L = (a: string, b: string) => (es ? a : b);
   const [sel, setSel] = useState("");
-  const [seccion, setSeccion] = useState<Seccion>("sonidos");
+  const [seccion, setSeccion] = useState<Seccion>("asistente");
   const [muestra, setMuestra] = useState<string[]>([]);
   const [filtro, setFiltro] = useState("");
   const [todo, setTodo] = useState(true);
@@ -60,7 +61,7 @@ function Panel({ host }: { host: ToolHost }) {
   const lexico = useMemo(() => (i && base && usaLexico ? lexicoCompleto(i, base.lemas, GRAMATICALES) : new Map<string, string>()), [firma, base, usaLexico]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clases = CLASES.map((c): [string, string] => [c, es ? c : EN_CLASE[c]]);
-  const titulos: Record<Seccion, string> = { sonidos: L("Sonidos", "Sounds"), diccionario: L("Diccionario", "Dictionary"), gramatica: L("Gramática", "Grammar"), traductor: L("Traductor", "Translator"), escritura: L("Letras", "Letters"), dialectos: L("Dialectos", "Dialects"), cultura: L("Cultura", "Culture") };
+  const titulos: Record<Seccion, string> = { asistente: L("Paso a paso", "Step by step"), sonidos: L("Sonidos", "Sounds"), diccionario: L("Diccionario", "Dictionary"), gramatica: L("Gramática", "Grammar"), traductor: L("Traductor", "Translator"), escritura: L("Letras", "Letters"), dialectos: L("Dialectos", "Dialects"), cultura: L("Cultura", "Culture") };
 
   const cabecera = (
     <Cabecera items={idiomas} actual={i} onSelect={(id) => { setSel(id); setMuestra([]); setVer(""); setDialecto(""); }} onChange={guardar} crear={(id, n) => completar(nuevoIdioma(id, n))}
@@ -104,6 +105,8 @@ function Panel({ host }: { host: ToolHost }) {
       <div className="row seg" role="tablist">
         {SECCIONES.map((s) => <button key={s} role="tab" aria-selected={s === seccion} className={s === seccion ? "on" : ""} onClick={() => { setSeccion(s); setFiltro(""); }}>{titulos[s]}</button>)}
       </div>
+
+      {seccion === "asistente" && <Asistente i={i} poner={poner} es={es} nombres={nombres} paso={Math.min(PASOS - 1, i.paso ?? 0)} setPaso={(n) => poner({ paso: n })} ir={(s) => { setSeccion(s); setFiltro(""); }} />}
 
       {seccion === "sonidos" && (
         <>

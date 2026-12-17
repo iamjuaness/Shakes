@@ -7,6 +7,7 @@ import { CARD_TYPES, FORMATOS, Card, Formato, Node, Project, templates, addChild
 import { Analysis, CardForm, Corkboard, RelationMap, Timeline, Versions } from "./Views";
 import { PanelBuscar, Resaltar, irA, repintar } from "./Buscar";
 import Tree from "./TreeView";
+import { desenlazar, enlazar } from "./relations";
 import { BookMeta } from "./BookMeta";
 import { DialogHost, ask, choose, confirmAsk } from "./dialog";
 import { idbGet, idbSet, recentAdd } from "./store";
@@ -570,6 +571,8 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
               cards={cards}
               book={book}
               onPatch={(p) => patchCard(card.id, p)}
+              onLink={(to, label) => setCards((cs) => enlazar(cs, card.id, to, label))}
+              onUnlink={(i) => setCards((cs) => desenlazar(cs, card.id, i))}
               onOpenScene={openScene}
               onBack={tab === "map" ? () => setCardId(null) : undefined}
               onDelete={async () => {
