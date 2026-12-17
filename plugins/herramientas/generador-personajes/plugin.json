@@ -1,0 +1,9 @@
+{
+  "shakes": 1,
+  "id": "generador-personajes",
+  "name": "Generador de personajes infinitos",
+  "version": "1.0.0",
+  "description": "Crea personajes sin fin, totalmente al azar o fijando lo que necesites: papel, género, edad, oficio, época y cultura. Bloquea lo que te gusta y vuelve a sortear el resto. También crea familias, parejas y bandas con relaciones en los dos sentidos.",
+  "tool": "generador-personajes",
+  "main": "main.js"
+}
