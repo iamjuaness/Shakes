@@ -25,6 +25,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 - La app de escritorio abre con la ventana maximizada.
 - Los proyectos antiguos completan solos las relaciones que estaban en un solo lado.
 - El CI también compila las ramas `develop`.
+- La release y la web se publican desde `develop`: no hace falta pasar por `master`.
+- `develop` es la rama por defecto y tiene reglas: pull request y checks `windows` y `macos` obligatorios.
 - README con una demo de dos minutos.
 
 ## [1.3.0] - 2026-12-16

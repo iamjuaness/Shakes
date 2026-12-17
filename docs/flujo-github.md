@@ -6,8 +6,8 @@ Este documento explica cómo se cambia el código de Shakes. Sigue estos pasos e
 
 | Rama | Uso |
 |---|---|
-| `master` | Código estable y publicado. Solo recibe pull requests desde `develop` (o `hotfix/*`). |
-| `develop` | Rama por defecto. Integra todo el trabajo. |
+| `develop` | Rama por defecto. Integra todo el trabajo y publica las versiones. |
+| `master` | Rama antigua. Está protegida y el CI no la usa. No la uses. |
 | `feat/<tema>`, `fix/<tema>`, `docs/<tema>`, `chore/<tema>` | Ramas de trabajo. Salen de `develop`. |
 
 **Advertencia:** No hagas commit directo ni force push a `master` ni a `develop`.
@@ -36,17 +36,17 @@ Escribe el mensaje con frases cortas. Una frase explica una sola cosa. Usa voz a
 1. Sube la versión en `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` y `src-tauri/tauri.conf.json`. Las cinco deben coincidir.
 2. Escribe la sección de la versión en `CHANGELOG.md`.
 3. Incluye ese cambio en el último pull request de la etapa.
-4. Cuando `develop` esté listo, abre un pull request de `develop` hacia `master`.
-5. Al llegar a `master`, el CI crea la etiqueta `vX.Y.Z` y publica la release.
+4. Fusiona ese pull request en `develop`.
+5. Al llegar a `develop` una versión sin etiqueta, el CI crea la etiqueta `vX.Y.Z` y publica la release.
 
-**Precaución:** No crees la etiqueta antes de fusionar. La etiqueta debe apuntar al commit de `master`.
+**Precaución:** No crees la etiqueta a mano antes de fusionar. El CI la crea sobre el commit de `develop`.
 
 ## Reglas del repositorio
 
-Configura estas reglas una sola vez en *Settings → Rules → Rulesets*, para `master` y `develop`:
+Estas reglas ya existen (*Settings → Rules → Rulesets*, `protect-develop` y `protect-master`):
 
 - Exigir pull request (0 aprobaciones si trabaja una sola persona).
-- Exigir los checks del CI.
+- Exigir los checks del CI: `windows` y `macos`.
 - Bloquear force push y borrado de la rama.
 
-En *Settings → General*, pon `develop` como rama por defecto.
+`develop` es la rama por defecto.
