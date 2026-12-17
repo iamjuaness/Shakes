@@ -40,6 +40,30 @@ Tus datos son tuyos: archivos JSON abiertos, sin cuenta ni nube.</p>
   </tr>
 </table>
 
+## Demo: pruébalo en dos minutos
+
+Abre la [versión web](https://iamjuaness.github.io/Shakes/app/). No necesitas instalar nada ni crear una cuenta.
+
+1. Pulsa **Libro** en el inicio. Shakes crea un libro con un capítulo.
+2. Escribe unas líneas en el capítulo. Shakes guarda solo.
+3. Abre **Plugins**. Instala **Generador de personajes infinitos**.
+4. Pulsa **Familia**, luego **Guardar todos**. Cada persona tiene su ficha y sus relaciones.
+5. Abre la pestaña **Fichas**. Una relación aparece en las dos fichas: «padre de» en una, «hijo de» o «hija de» en la otra.
+6. Instala **Generador de lugares infinitos**. Pulsa **Crear lugar**, luego **Explorar dentro**. Repite sin fin.
+7. Instala **Chat Stories**. Escribe `Ana: hola` y mira el teléfono.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/lugares.jpg" alt="Generador de lugares infinitos: una isla con un bosque dentro"><br><sub><b>Lugares infinitos</b> · cada lugar contiene otros</sub></td>
+    <td><img src="docs/screenshots/personajes.jpg" alt="Generador de personajes: una familia con relaciones en los dos sentidos"><br><sub><b>Personajes infinitos</b> · familias con relaciones recíprocas</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/chat-stories.jpg" alt="Chat Stories: guion a la izquierda, teléfono con burbujas a la derecha" width="560"><br><sub><b>Chat Stories</b> · escribe «Ana: hola» y mira el chat al instante</sub></td>
+  </tr>
+</table>
+
+Hay un proyecto de ejemplo listo para abrir: [`ejemplos/La_ultima_farola.shks`](ejemplos/La_ultima_farola.shks). Usa **Abrir** en el inicio.
+
 ## Características
 
 **Para cualquier tipo de escrito**
@@ -55,13 +79,17 @@ Tus datos son tuyos: archivos JSON abiertos, sin cuenta ni nube.</p>
 
 **Creatividad**
 - Taller creativo: personajes completos de acuerdo a la historia (nombre, edad, oficio, virtudes, defecto, herida, mentira, arco, deseo, miedo, secreto y relación con el protagonista), lugares, objetos, conflictos, giros, «¿y si…?», títulos, «Estoy atascado» y sprints.
+- **Lugares infinitos**: cada lugar contiene otros (reino, ciudad, barrio, taberna, sótano…) y cada uno se explora de nuevo, con gente, ganchos, rumores y secretos.
+- **Personajes infinitos**: al azar o con lo que tú fijes (papel, edad, oficio…), campos bloqueables y grupos (familia, pareja, banda) con relaciones en los dos sentidos.
+- **Chat Stories**: escribe «Ana: hola» y ve un teléfono con las burbujas; exporta una página que reproduce el chat.
 - Nombres de 62 culturas y 8 épocas, con las costumbres de cada una, e inventados para fantasía y ciencia ficción.
 
 **Mundo y personajes**
 - Biblia del mundo: 62 preguntas guía en 11 áreas (geografía, historia, religión, poder, economía, costumbres, tecnología, especies, magia, conflictos) y entradas propias; se guarda como Markdown.
 - Cronología del mundo con años, eras y calendario propio, vinculada a las fichas.
 - Entrevista de personaje (27 preguntas) que pasa a las notas de la ficha, y Emociones y sentidos para mostrar en vez de contar.
-- Creador de idiomas, sistemas de magia, mapa de lugares y árbol genealógico.
+- Relaciones recíprocas: si A es amiga de B, B es amiga de A; si A es padre de B, B es hijo o hija de A.
+- Creador de idiomas paso a paso (sonido, orden, letras, palabras esenciales), sistemas de magia, mapa de lugares y árbol genealógico.
 
 **Planificación y revisión**
 - Corcho, línea de tiempo narrativa y cronológica, estructuras clásicas, fichas del mundo con detección de apariciones y mapa de conexiones entre personajes.
@@ -77,7 +105,7 @@ Tus datos son tuyos: archivos JSON abiertos, sin cuenta ni nube.</p>
 - Word (`.docx`), EPUB, PDF, Markdown, LaTeX, HTML y Fountain; importación desde Word y Markdown.
 
 **Extensible**
-- [Plugins](#plugins) de temas, estructuras y herramientas, instalables sin actualizar la app: 15 estructuras narrativas, 18 temas y 32 herramientas. La web explica [cada uno](https://iamjuaness.github.io/Shakes/plugins.html) (`docs/plugins.html`).
+- [Plugins](#plugins) de temas, estructuras y herramientas, instalables sin actualizar la app: 15 estructuras narrativas, 18 temas y 35 herramientas. La web explica [cada uno](https://iamjuaness.github.io/Shakes/plugins.html) (`docs/plugins.html`).
 
 ## Web y tutoriales
 
@@ -197,10 +225,14 @@ npx tsc --noEmit
 | `src/store.ts` | IndexedDB |
 | `src-tauri/` | Shell nativo (Rust) |
 
+## Flujo de trabajo
+
+El trabajo sale de `develop` en ramas `feat/*` o `fix/*` y vuelve a `develop` con un pull request. `master` solo guarda lo publicado. Los pasos están en [`docs/flujo-github.md`](docs/flujo-github.md).
+
 ## Publicar una versión
 
 1. Sube la versión en `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json` (las tres iguales) y escribe su sección en `CHANGELOG.md`.
-2. Haz push a `master`.
+2. Fusiona el cambio en `develop`. Abre un pull request de `develop` hacia `master`.
 
 No hace falta crear la etiqueta: si la versión de `package.json` aún no tiene etiqueta `v…`, el CI la crea y publica la release. Un push sin cambio de versión solo compila. Subir una etiqueta `v*` a mano sigue funcionando.
 
