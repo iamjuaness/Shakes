@@ -4,7 +4,7 @@ name: Web
 # Requisito (una vez): Settings → Pages → Source: «GitHub Actions».
 on:
   push:
-    branches: [master]
+    branches: [develop]
   workflow_dispatch:
 
 permissions:

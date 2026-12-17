@@ -109,7 +109,7 @@ Hay un proyecto de ejemplo listo para abrir: [`ejemplos/La_ultima_farola.shks`](
 
 ## Web y tutoriales
 
-La web de descarga y los tutoriales están en [`docs/`](docs/) (HTML estático, sin compilar). El flujo `.github/workflows/pages.yml` los publica en **GitHub Pages** junto con la app del navegador, compilada en `/app/`, en cada push a `master`. Para activarlo una sola vez: en *Settings → Pages*, *Source*: **GitHub Actions**. Quedará en `https://iamjuaness.github.io/Shakes/`. El botón de descarga lee la última release de GitHub, así que no hay que tocar la web en cada versión.
+La web de descarga y los tutoriales están en [`docs/`](docs/) (HTML estático, sin compilar). El flujo `.github/workflows/pages.yml` los publica en **GitHub Pages** junto con la app del navegador, compilada en `/app/`, en cada push a `develop`. Para activarlo una sola vez: en *Settings → Pages*, *Source*: **GitHub Actions**. Quedará en `https://iamjuaness.github.io/Shakes/`. El botón de descarga lee la última release de GitHub, así que no hay que tocar la web en cada versión.
 
 Para verla en local: `python -m http.server 4321 -d docs` y abre <http://localhost:4321>.
 
@@ -227,12 +227,12 @@ npx tsc --noEmit
 
 ## Flujo de trabajo
 
-El trabajo sale de `develop` en ramas `feat/*` o `fix/*` y vuelve a `develop` con un pull request. `master` solo guarda lo publicado. Los pasos están en [`docs/flujo-github.md`](docs/flujo-github.md).
+El trabajo sale de `develop` en ramas `feat/*` o `fix/*` y vuelve a `develop` con un pull request. Cada versión nueva en `develop` se publica sola. Los pasos están en [`docs/flujo-github.md`](docs/flujo-github.md).
 
 ## Publicar una versión
 
 1. Sube la versión en `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json` (las tres iguales) y escribe su sección en `CHANGELOG.md`.
-2. Fusiona el cambio en `develop`. Abre un pull request de `develop` hacia `master`.
+2. Fusiona el cambio en `develop` con un pull request.
 
 No hace falta crear la etiqueta: si la versión de `package.json` aún no tiene etiqueta `v…`, el CI la crea y publica la release. Un push sin cambio de versión solo compila. Subir una etiqueta `v*` a mano sigue funcionando.
 
