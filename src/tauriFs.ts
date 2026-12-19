@@ -3,6 +3,7 @@
 // Imita lo justo de la API (showOpenFilePicker, showSaveFilePicker, showDirectoryPicker y los handles), así App,
 // Welcome y los plugins funcionan igual en el navegador y en escritorio. Los handles se guardan en IndexedDB como
 // datos ({__tauri, path}) y `revivir` los reconstruye al leerlos.
+import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { exists, mkdir, readDir, readFile, readTextFile, stat, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 
@@ -30,7 +31,8 @@ class ArchivoNativo {
     return {
       write: async (d: unknown) => { partes.push(d); },
       close: async () => {
-        if (partes.every((x) => typeof x === "string")) return writeTextFile(p, partes.join(""));
+        // Texto: comando propio que escribe un temporal y lo renombra, para no dejar el archivo a medias.
+        if (partes.every((x) => typeof x === "string")) return invoke("escribir_atomico", { path: p, texto: partes.join("") });
         const bufs = await Promise.all(partes.map((x) => new Blob([x as BlobPart]).arrayBuffer()));
         const out = new Uint8Array(bufs.reduce((n, b) => n + b.byteLength, 0));
         let i = 0;
