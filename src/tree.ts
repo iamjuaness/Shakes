@@ -239,15 +239,27 @@ export function normalize(raw: any): Project {
 }
 
 // Versiones: snapshots del libro y fichas (inmutables, así que se comparte estructura en memoria).
-// shortcut: sin límite ni diff; al crecer el archivo, podar versiones antiguas o guardar diffs.
-const MAX_AUTO = 20;
+// Retención (spec 11.5): las manuales nunca se podan. De las automáticas se guardan las 20 últimas, luego una por día
+// (14 días), una por semana (8 semanas) y una por mes (6 meses). El resto se descarta.
+const DIA = 86_400_000;
+export function podar(versions: Version[], ahora = Date.now()): Version[] {
+  const dias = new Set<number>(), semanas = new Set<number>(), meses = new Set<string>();
+  let n = 0;
+  return versions.filter((v) => {
+    if (!v.auto) return true;
+    const t = Date.parse(v.at), edad = (ahora - t) / DIA, d = Math.floor(t / DIA), s = Math.floor(d / 7), m = v.at.slice(0, 7);
+    if (Number.isNaN(t)) return ++n <= 20;
+    if (++n <= 20) { dias.add(d); semanas.add(s); meses.add(m); return true; }
+    if (edad <= 14 && !dias.has(d)) { dias.add(d); semanas.add(s); meses.add(m); return true; }
+    if (edad <= 56 && !semanas.has(s)) { semanas.add(s); meses.add(m); return true; }
+    if (edad <= 186 && !meses.has(m)) { meses.add(m); return true; }
+    return false;
+  });
+}
 
 export function snapshot(p: Project, label: string, auto = false): Project {
   const v: Version = { id: crypto.randomUUID(), at: new Date().toISOString(), label, auto, book: p.book, cards: p.cards };
-  // Las copias automáticas se podan (las manuales nunca) para que el archivo no crezca sin límite.
-  let n = 0;
-  const versions = [v, ...p.versions].filter((x) => !x.auto || ++n <= MAX_AUTO);
-  return { ...p, versions };
+  return { ...p, versions: podar([v, ...p.versions]) };
 }
 
 export function restore(p: Project, id: string): Project {

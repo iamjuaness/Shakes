@@ -1,6 +1,6 @@
 // Ejecutar: node src/tree.test.ts
 import assert from "node:assert/strict";
-import { coincidencias, TEMPLATES, applyTemplate, dialogueShare, diffVersions, logWords, mentions, replaceAll, search, shift, writtenOn, analyze, chronological, plainText, restore, scenes, snapshot, addChild, countWords, find, move, newProject, normalize, esProyecto, remove, sampleBook, toMarkdown, totalWords, update } from "./tree.ts";
+import { coincidencias, TEMPLATES, applyTemplate, dialogueShare, diffVersions, logWords, mentions, replaceAll, search, shift, writtenOn, analyze, chronological, plainText, restore, scenes, snapshot, addChild, countWords, find, move, newProject, normalize, esProyecto, podar, remove, sampleBook, toMarkdown, totalWords, update } from "./tree.ts";
 
 const b = sampleBook();
 const scene = b.children[0]; // libro nuevo: un capítulo con el texto
@@ -218,3 +218,17 @@ assert.equal(esProyecto(null), false);
 assert.equal(esProyecto({ book: { kind: "otro" } }), false);
 assert.equal(esProyecto(newProject()), true);
 assert.equal(esProyecto(newProject().book), true);
+
+// podar: 20 recientes, luego 1 por día (14 d), por semana (8 s) y por mes (6 m); las manuales y la ajena a la regla se conservan.
+{
+  const ahora = Date.parse("2026-06-30T12:00:00Z");
+  const v = (dias: number, auto = true, hora = 0) => ({ id: `${dias}-${hora}-${auto}`, at: new Date(ahora - dias * 86_400_000 - hora * 3_600_000).toISOString(), label: "x", auto, book: b, cards: [] as any[] });
+  const muchas = [...Array(30)].map((_, i) => v(0, true, i * 0.1)); // 30 copias de hoy
+  assert.equal(podar(muchas, ahora).length, 20, "20 recientes; el resto del mismo día sobra");
+  const hoy = [...Array(20)].map((_, i) => v(0, true, i * 0.1));
+  const viejas = [...hoy, v(1), v(1, true, 2), v(20), v(21), v(100), v(101), v(400), v(5, false), v(500, false)]; // de nuevas a viejas
+  const out = podar(viejas, ahora).map((x) => x.id);
+  for (const id of ["1-0-true", "20-0-true", "100-0-true"]) assert.equal(out.includes(id), true, id);
+  for (const id of ["1-2-true", "21-0-true", "101-0-true", "400-0-true"]) assert.equal(out.includes(id), false, id + " sobra");
+  assert.equal(out.includes("5-0-false") && out.includes("500-0-false"), true, "las manuales nunca se podan");
+}
