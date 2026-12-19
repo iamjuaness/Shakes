@@ -23,6 +23,8 @@ import { ESPACIOS, espacioDe, preset, type Espacio } from "./espacios";
 import { anadirIdea, cambiarEstado, leerIdeas, marcarConvertida, quitarIdea, tituloDe, vincular } from "./bandeja";
 import { ejercicio } from "./ejercicios";
 import { comoFichas, leerTerminos } from "./estilo";
+import { ajustesDe, preajuste } from "./maqueta/ajustes";
+import { PERFILES_BASE, controlPrevio, guardarPerfil, leerPerfiles, quitarPerfil, type Salida } from "./publicacion";
 import { almacenIdb, idbGet, idbSet, recentAdd } from "./store";
 import { PluginState, activeTheme, allSceneTemplates, allStructures, install, themeCss } from "./plugins";
 import { PluginsPanel } from "./PluginsPanel";
@@ -482,7 +484,15 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const bookLang = project.lang || settings.lang; // proyectos antiguos sin idioma: el de la interfaz
   const spellLang = settings.spell && SPELL_LANGS.includes(bookLang) ? bookLang : null;
   const langs = [...new Set([...SPELL_LANGS, bookLang])].map((c) => [c, langName(c)]).sort((a, b) => a[1].localeCompare(b[1]));
-  const exportar = (k: ExportKind) => exportAs(k, scope, bookLang, project.ext?.maqueta?.[scope.id]).then((n) => { if (n) setStatus(t("st.exported", { n })); }, (e) => { console.error(e); flash(t("w.export")); });
+  const preajusteDe = (guardado: Record<string, unknown> | undefined, id: string) => preajuste(ajustesDe(guardado), id);
+  // Antes de exportar se muestran los problemas del control previo; un error de exportación no toca el proyecto.
+  const exportar = async (k: ExportKind, maqueta: Record<string, unknown> | undefined = project.ext?.maqueta?.[scope.id]) => {
+    if (k === "pdf" || k === "docx" || k === "epub" || k === "md" || k === "html") {
+      const ps = controlPrevio(scope, k as Salida, settings.lang === "en");
+      if (ps.length && !(await confirmAsk(t("pub.previo", { n: ps.length, l: ps.map((x) => "• " + x.mensaje).join("\n") })))) return;
+    }
+    return exportAs(k, scope, bookLang, maqueta).then((n) => { if (n) setStatus(t("st.exported", { n })); }, (e) => { console.error(e); flash(t("w.export") + ": " + String(e?.message ?? e)); });
+  };
   const host: ToolHost = { project, scope, setProject, openScene, notify: setStatus, t: (k, v) => t(k as Key, v), lang: settings.lang, bookLang, current, cards, addCard: (c) => setCards((cs) => [...cs, c]), patchCard, openCard: (id) => { setCardId(id); setTab("cards"); } };
 
   async function replaceEverywhere(q: string, r: string, o: BuscarOpc = {}) {
@@ -555,6 +565,18 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
         onConvertir={convertirIdea} />}
       {!settings.tour && !hidden && <Recorrido sencillo={settings.sencillo} onTab={(id) => tabs.some((x) => x.id === id) && setTab(id)} />}
       <Paleta acciones={() => [
+        ...[...PERFILES_BASE.map((p) => ({ id: p.id, nombre: settings.lang === "en" ? p.en : p.es, salida: p.salida, preajuste: p.preajuste })), ...leerPerfiles(project.ext).map((p) => ({ id: p.id, nombre: p.nombre, salida: p.salida, preajuste: p.preajuste }))]
+          .map((p) => ({ grupo: t("pub.perfil"), nombre: p.nombre, run: () => void exportar(p.salida, p.preajuste ? preajusteDe(project.ext?.maqueta?.[scope.id], p.preajuste) : project.ext?.maqueta?.[scope.id]) })),
+        { grupo: t("pub.perfil"), nombre: t("pub.guardar"), run: async () => {
+          const nombre = await ask(t("pub.nombre"));
+          if (!nombre) return;
+          const i = await choose(t("pub.salida"), ["PDF", "Word", "EPUB"]);
+          if (i === null) return;
+          const actual = project.ext?.maqueta?.[scope.id]?.preajuste as string | undefined;
+          setProject((p) => ({ ...p, ext: { ...p.ext, perfiles: guardarPerfil(leerPerfiles(p.ext), nombre, (["pdf", "docx", "epub"] as const)[i], actual) } }));
+          flash(t("pub.guardado", { n: nombre }));
+        } },
+        ...leerPerfiles(project.ext).map((p) => ({ grupo: t("pub.perfil"), nombre: t("pub.quitar", { n: p.nombre }), run: () => setProject((q) => ({ ...q, ext: { ...q.ext, perfiles: quitarPerfil(leerPerfiles(q.ext), p.id) } })) })),
         ...tabs.map((x) => ({ grupo: t("pal.ir"), nombre: x.label, run: () => setTab(x.id) })),
         { grupo: t("pal.ir"), nombre: t("settings.open"), run: () => setTab("settings") },
         { grupo: t("g.file"), nombre: t("file.new"), run: onNew }, { grupo: t("g.file"), nombre: t("file.open"), run: openFile },
