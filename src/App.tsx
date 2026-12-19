@@ -11,6 +11,7 @@ import { desenlazar, enlazar } from "./relations";
 import { BookMeta } from "./BookMeta";
 import { DialogHost, ask, choose, confirmAsk } from "./dialog";
 import { Ideas } from "./Ideas";
+import { ajustar, claveDePosicion, posicionValida, type Posicion } from "./posicion";
 import { leerSesiones, minutosDe, palabrasDe, terminar, type Sesion } from "./sesion";
 import { ESPACIOS, espacioDe, preset, type Espacio } from "./espacios";
 import { anadirIdea, leerIdeas, quitarIdea } from "./bandeja";
@@ -137,6 +138,8 @@ function SceneEditor({ html, onChange, tools, host, lang, formato, comentarios, 
 // `hidden`: la pantalla de inicio está encima (Nuevo…); App sigue montada para no perder el estado ni el autoguardado.
 export default function App({ initial, handle: savedHandle, granted, onNew, onClose, update: info, onUpdate, hidden = false }: { initial: Project; handle: any; granted: boolean; onNew: () => void; onClose: () => void; update: Update | null; onUpdate: (u: Update | null) => void; hidden?: boolean }) {
   const [project, setProject] = useState<Project>(initial);
+  const proyRef = useRef(project);
+  proyRef.current = project;
   const { book, cards, goal } = project;
   const setBook = (f: (b: Node) => Node) => setProject((p) => ({ ...p, book: f(p.book) }));
   const setCards = (f: (c: Card[]) => Card[]) => setProject((p) => ({ ...p, cards: f(p.cards) }));
@@ -149,12 +152,32 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const [buscar, setBuscar] = useState<{ reemplazo: boolean; k: number } | null>(null); // panel Buscar abierto
   const editorActivo = useRef<Editor | null>(null);
   const pendiente = useRef<number | null>(null); // coincidencia que elegir cuando se abra el capítulo
+  // Posición de trabajo (cursor por capítulo y espacio): vive en IndexedDB, fuera del proyecto, para no escribir el archivo al mover el cursor.
+  const posicion = useRef<Posicion>({ cursor: {} });
+  const posCargada = useRef(false);
+  const selRef = useRef(selected);
+  selRef.current = selected;
+  const posTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const claveActual = () => { const id = proyRef.current.file?.projectId; return id ? claveDePosicion(id) : null; };
+  const guardarPosicion = () => {
+    clearTimeout(posTimer.current);
+    posTimer.current = setTimeout(() => { const k = claveActual(); if (k && posCargada.current) idbSet(k, posicion.current).catch(() => {}); }, 500);
+  };
+  const restaurarCursor = (e: Editor) => {
+    const c = ajustar(posicion.current.cursor[selRef.current], e.state.doc.content.size);
+    if (c) e.chain().setTextSelection(c).scrollIntoView().run();
+  };
   const alEditor = (e: Editor | null) => {
     editorActivo.current = e;
     if (!e) return;
     const n = pendiente.current;
     pendiente.current = null;
-    setTimeout(() => (n === null ? repintar(e) : irA(e, n)), 30); // tras el autofoco del editor recién creado
+    e.on("selectionUpdate", ({ editor }) => {
+      const { from, to } = editor.state.selection;
+      posicion.current.cursor[selRef.current] = { from, to };
+      guardarPosicion();
+    });
+    setTimeout(() => { if (n === null) { restaurarCursor(e); repintar(e); } else irA(e, n); }, 30); // tras el autofoco del editor recién creado
   };
   const [rev, setRev] = useState(0); // fuerza recrear el editor cuando el texto cambia desde fuera (reemplazar, restaurar)
   const settings = useSettings();
@@ -309,6 +332,22 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     if (!tabs.some((x) => x.id === p.tab)) return;
     setTab(p.tab); setFocus(p.focus); setVista(p.vista);
   };
+  useEffect(() => {
+    const k = claveActual();
+    if (!k) return;
+    idbGet<unknown>(k).then((x) => {
+      posicion.current = posicionValida(x);
+      posCargada.current = true;
+      if (editorActivo.current) restaurarCursor(editorActivo.current);
+      const e = posicion.current.espacio as Espacio | undefined;
+      if (e && e !== "review" && ESPACIOS.includes(e)) irAEspacio(e);
+    }).catch(() => { posCargada.current = true; });
+  }, [project.file?.projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!posCargada.current || !espacio || posicion.current.espacio === espacio) return;
+    posicion.current.espacio = espacio;
+    guardarPosicion();
+  }, [espacio]); // eslint-disable-line react-hooks/exhaustive-deps
   const tabs = [
     ...[...TABS, "plugins" as const].map((k) => ({ id: k as string, label: t(`tab.${k}`) })),
     ...tools.filter((x) => x.Panel && modoDe(x.id)).map((x) => ({ id: x.id, label: toolName(x) })), // herramientas que tienen sitio en un modo
