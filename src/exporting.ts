@@ -3,6 +3,10 @@
 import { Node, toMarkdown } from "./tree";
 import { saveBlob } from "./fileio";
 import type { Ajustes } from "./maqueta/ajustes";
+import { validarDocx, validarEpub, validarPdf } from "./validar";
+
+// Si el archivo generado no pasa la validación, no se guarda nada: el proyecto no se toca.
+const exigir = (errores: string[], que: string) => { if (errores.length) throw new Error(`${que}: ${errores.slice(0, 3).join("; ")}`); };
 
 export type ExportKind = "md" | "docx" | "epub" | "pdf" | "html" | "tex" | "fountain";
 
@@ -23,12 +27,18 @@ export async function exportAs(kind: ExportKind, scope: Node, lang = "", maqueta
     const f = await import("./formatos");
     return saveBlob(`${scope.title}.${kind}`, new Blob([kind === "tex" ? f.toLatex(scope) : f.toFountain(scope)], { type: kind === "tex" ? "application/x-tex" : "text/plain" }));
   }
-  if (kind === "pdf") return saveBlob(`${scope.title}.pdf`, new Blob([(await pdfDe(scope, lang, maqueta)) as BlobPart], { type: "application/pdf" }));
+  if (kind === "pdf") {
+    const pdf = await pdfDe(scope, lang, maqueta);
+    exigir(validarPdf(pdf), "PDF");
+    return saveBlob(`${scope.title}.pdf`, new Blob([pdf as BlobPart], { type: "application/pdf" }));
+  }
   const x = await import("./export");
   if (kind === "html") return saveBlob(`${scope.title}.html`, new Blob([x.printHtml(scope)], { type: "text/html" }));
   const docx = kind === "docx";
   const papel = /^en(-US|-CA)?$|^es-US$/i.test(lang) ? "letter" : "A4";
   const a = (await import("./maqueta/ajustes")).ajustesDe(maqueta); // Word y EPUB llevan los mismos preliminares que el PDF
-  const data = await x.zip(docx ? x.toDocxFiles(scope, papel, a, lang || "es") : x.toEpubFiles(scope, lang || "es", a));
+  const files = docx ? x.toDocxFiles(scope, papel, a, lang || "es") : x.toEpubFiles(scope, lang || "es", a);
+  exigir(docx ? validarDocx(files) : validarEpub(files), docx ? "DOCX" : "EPUB");
+  const data = await x.zip(files);
   return saveBlob(`${scope.title}.${kind}`, new Blob([data as BlobPart], { type: docx ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/epub+zip" }));
 }
