@@ -12,6 +12,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## [Sin publicar]
 
+## [1.7.0] - 2026-12-20
+### Añadido
+- **Datos de la escena**: punto de vista, lugar, personajes presentes, objetivo, conflicto, resultado y notas privadas. Todo es opcional y va plegado.
+- **Menciones con confirmación**: si dos fichas comparten un nombre o apodo, Shakes pide confirmar la mención en el panel de contexto. No asigna nada por su cuenta.
+- Todas las fichas admiten apodos. Las fichas de lugar, objeto y facción tienen una plantilla de notas.
+- **Pestaña Historia**: tramas con beats ligados a escenas, acontecimientos con fichas y fecha, y la matriz «quién sabe qué».
+- **Continuidad**: reglas que avisan de posibles inconsistencias (ficha borrada, personaje en dos lugares el mismo día, personaje que sabe algo antes de que ocurra, trama abierta sin actividad). Cada aviso enlaza a su evidencia y se puede resolver, posponer o ignorar. El análisis no frena la escritura.
+
 ## [1.6.0] - 2026-12-19
 ### Añadido
 - **Espacios de trabajo**: Concentración, Borrador, Consulta y Revisión. Se cambian desde la barra de estado o con Ctrl+K.

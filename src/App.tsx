@@ -3,7 +3,7 @@ import { EditorContent, Extension, useEditor } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import type { BuscarOpc } from "./tree";
-import { CARD_TYPES, FORMATOS, Card, Formato, Node, Project, templates, addChild, books, conTexto, formatoDe, esContenedor, esObra, applyTemplate, bookOf, countWords, find, firstScene, logWords, mentions, move, remove, replaceAll, restore, scenes, coincidencias, shift, snapshot, today, totalWords, update, wrapIn, writtenOn } from "./tree";
+import { CARD_TYPES, FORMATOS, Card, Formato, Node, Project, templates, addChild, books, conTexto, formatoDe, esContenedor, esObra, applyTemplate, bookOf, countWords, find, firstScene, logWords, move, remove, replaceAll, restore, scenes, coincidencias, shift, snapshot, today, totalWords, update, wrapIn, writtenOn } from "./tree";
 import { Analysis, CardForm, Corkboard, RelationMap, Timeline, Versions } from "./Views";
 import { PanelBuscar, Resaltar, irA, repintar } from "./Buscar";
 import Tree from "./TreeView";
@@ -12,6 +12,11 @@ import { BookMeta } from "./BookMeta";
 import { DialogHost, ask, choose, confirmAsk } from "./dialog";
 import { Ideas } from "./Ideas";
 import { Contexto } from "./Contexto";
+import { MetaEscena } from "./MetaEscena";
+import { HistoriaPanel } from "./Historia";
+import { leerHistoria, type Historia as DatosHistoria } from "./relato";
+import { decidir, leerDecisiones, menciones as buscarMenciones } from "./menciones";
+import { cambiar } from "./escena";
 import { ajustar, claveDePosicion, posicionValida, type Posicion } from "./posicion";
 import { leerSesiones, minutosDe, palabrasDe, terminar, type Sesion } from "./sesion";
 import { ESPACIOS, espacioDe, preset, type Espacio } from "./espacios";
@@ -47,7 +52,7 @@ import { loadTool } from "./extTools";
 const MaquetaPanel = lazy(() => import("./Maqueta").then((m) => ({ default: m.MaquetaPanel })));
 
 type Tab = string; // pestaña fija o id de una herramienta con Panel
-const TABS = ["guide", "book", "layout", "cork", "cards", "timeline", "map", "style", "search", "review", "versions"] as const; // pestañas fijas; su texto es t("tab.<id>")
+const TABS = ["guide", "book", "layout", "cork", "cards", "timeline", "map", "style", "search", "review", "versions", "historia"] as const; // pestañas fijas; su texto es t("tab.<id>")
 
 // Tipo de párrafo de guion (data-sp="heading|action|character|…"). Vive en el núcleo para que el texto lo conserve
 // aunque el plugin Guion no esté cargado; el formato y las teclas los pone el plugin.
@@ -502,7 +507,10 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   );
 
   const editable = !!current && conTexto(current.kind);
-  const sceneCards = editable ? cards.filter((c) => mentions(current!, c.name, c.alias).length) : [];
+  const menc = editable ? buscarMenciones(current!, cards, leerDecisiones(project.ext)) : [];
+  const sceneCards = menc.filter((m) => !m.ambigua).map((m) => m.card);
+  const pendientes = menc.filter((m) => m.ambigua);
+  const decidirMencion = (fichaId: string, v: "si" | "no") => setProject((p) => ({ ...p, ext: { ...p.ext, menciones: decidir(leerDecisiones(p.ext), current!.id, fichaId, v) } }));
   const dayWords = writtenOn(project.log, today());
   const enRacha = racha(project.log, project.dailyGoal, project.ext?.metas?.libres, today());
 
@@ -619,6 +627,9 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           <PluginsPanel state={plug} onChange={setPlug} onMsg={flash} tools={TOOLS} catalog={catalog} />
         ) : tab === "settings" ? (
           <SettingsPanel update={info} onUpdate={onUpdate} />
+        ) : tab === "historia" ? (
+          <HistoriaPanel book={scope} cards={cards} datos={leerHistoria(project.ext)} onEscena={openScene} onFicha={(id) => { setCardId(id); setTab("cards"); }}
+            onChange={(h: DatosHistoria) => setProject((p) => ({ ...p, ext: { ...p.ext, historia: h } }))} />
         ) : tab === "timeline" ? (
           <Timeline book={scope} onSelect={openScene} onDate={(id, date) => setBook((b) => update(b, id, (n) => ({ ...n, date })))} />
         ) : tab === "layout" ? (
@@ -666,12 +677,14 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           ) : <p className="empty">{t("card.empty")}</p>
         ) : editable ? (
           <>
-            {sceneCards.length > 0 && (
+            {menc.length > 0 && (
               <div className="mentions">
                 <span className="muted">{t("scene.in")}</span>
                 {sceneCards.map((c) => <button key={c.id} className="chip" onClick={() => { setCardId(c.id); setTab("cards"); }}>{c.name}</button>)}
+                {pendientes.map((m) => <button key={m.card.id} className="chip" title={t("men.confirmar")} onClick={() => setPanel(true)}>{m.card.name} ?</button>)}
               </div>
             )}
+            {vista === "normal" && <MetaEscena escena={current!} cards={cards} onChange={(patch) => setBook((b) => update(b, current!.id, (n) => ({ ...n, escena: cambiar(n.escena, patch) })))} />}
             {vista === "continua" ? <Continua capitulos={scenes(libro ?? book).map((s) => s.scene)} inicial={current!.id} editor={(n) => editorDe(n)} onAbrir={(id) => { setSelected(id); setVista("normal"); }} />
               : vista === "partida" ? <Partida principal={editorDe(current!)} actual={current!.id} capitulos={scenes(libro ?? book).map((s) => s.scene)} editor={(n) => editorDe(n)} />
               : editorDe(current!)}
@@ -713,7 +726,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           <span>{t("st.words", { n: words })}{goal > 0 && t("st.pct", { n: Math.round((words / goal) * 100) })}</span>
         </div>
       </main>
-      {panel && tab === "book" && editable && !focus && <Contexto escena={current!} fichas={sceneCards} onAbrir={(id) => { setCardId(id); setTab("cards"); }} />}
+      {panel && tab === "book" && editable && !focus && <Contexto escena={current!} fichas={sceneCards} pendientes={pendientes} onDecidir={decidirMencion} onAbrir={(id) => { setCardId(id); setTab("cards"); }} />}
       {buscar && <PanelBuscar key="buscar" k={buscar.k} reemplazo={buscar.reemplazo} book={book} actual={tab === "book" ? current?.id : undefined} editor={() => editorActivo.current}
         onOpen={(id, n) => { pendiente.current = n; openScene(id); }} onReplaceAll={replaceEverywhere} onClose={() => setBuscar(null)} />}
       {!settings.sencillo && <ToolBar tools={tools} name={toolName} tab={tab} onTab={setTab} host={host} />}

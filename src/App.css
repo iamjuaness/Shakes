@@ -830,3 +830,24 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); cur
   .toolbar { flex-wrap: wrap; }
   .dialog { width: 92vw; }
 }
+
+.meta-escena { margin: 4px 20px; font-size: 13px; }
+.meta-escena summary { cursor: pointer; color: var(--muted); }
+.meta-escena .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 12px; padding: 8px 0; }
+.meta-escena textarea { width: 100%; font: inherit; resize: vertical; }
+.meta-escena fieldset { border: 0; padding: 0; margin: 0; }
+.meta-escena .chk { display: flex; gap: 6px; align-items: center; }
+
+.contexto .pendiente { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; font-size: 13px; }
+.contexto h3 { margin: 0; font-size: 13px; }
+
+.historia { padding: 12px 20px; overflow: auto; display: flex; flex-direction: column; gap: 20px; }
+.historia h2 { font-size: 15px; margin: 0 0 6px; }
+.historia ul { list-style: none; margin: 0; padding: 0; }
+.historia li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); }
+.historia .hallazgo.error { border-left: 3px solid var(--danger, #c0392b); padding-left: 8px; }
+.historia .hallazgo.advertencia { border-left: 3px solid #d89b00; padding-left: 8px; }
+.historia .hallazgo.info { border-left: 3px solid var(--muted); padding-left: 8px; }
+.historia .acciones { margin-left: auto; display: flex; gap: 4px; }
+.historia table.matriz { border-collapse: collapse; }
+.historia table.matriz th, .historia table.matriz td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; }

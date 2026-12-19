@@ -324,6 +324,7 @@ export function CardForm({ card, cards, book, onPatch, onLink, onUnlink, onDelet
       <select aria-label={t("card.type")} value={card.type} onChange={(e) => onPatch({ type: e.target.value as CardType })}>
         {CARD_TYPES.map((k) => <option key={k} value={k}>{t(`type.${k}`)}</option>)}
       </select>
+      <label className="cf">{t("card.alias")}<input placeholder={t("card.alias.ph")} value={card.alias ?? ""} onChange={(e) => onPatch({ alias: e.target.value })} /></label>
       {card.type === "character" ? (
         <>
           <label className="cf">{t("card.sex")}
@@ -331,12 +332,16 @@ export function CardForm({ card, cards, book, onPatch, onLink, onUnlink, onDelet
               <option value="">{t("card.sex.none")}</option><option value="f">{t("card.sex.f")}</option><option value="m">{t("card.sex.m")}</option>
             </select>
           </label>
-          <label className="cf">{t("card.alias")}<input placeholder={t("card.alias.ph")} value={card.alias ?? ""} onChange={(e) => onPatch({ alias: e.target.value })} /></label>
           {CHAR_SHORT.map((f) => <label className="cf" key={f}>{t(`card.${f}`)}<input value={card[f] ?? ""} onChange={(e) => onPatch({ [f]: e.target.value })} /></label>)}
           {CHAR_LONG.map((f) => <label className="cf" key={f}><h4>{t(`card.${f}`)}</h4><textarea rows={3} value={card[f] ?? ""} onChange={(e) => onPatch({ [f]: e.target.value })} /></label>)}
           {card.notes && <label className="cf"><h4>{t("card.notes.extra")}</h4><textarea rows={3} value={card.notes} onChange={(e) => onPatch({ notes: e.target.value })} /></label>}
         </>
-      ) : <textarea placeholder={t("card.notes")} value={card.notes} onChange={(e) => onPatch({ notes: e.target.value })} />}
+      ) : (
+        <>
+          {!card.notes.trim() && <button onClick={() => onPatch({ notes: t(`tpl.${card.type}` as "tpl.place") })}>{t("tpl.usar")}</button>}
+          <textarea placeholder={t("card.notes")} rows={8} value={card.notes} onChange={(e) => onPatch({ notes: e.target.value })} />
+        </>
+      )}
       <div className="links">
         <b>{t("card.links")}</b>
         {(card.links ?? []).map((l, i) => (
