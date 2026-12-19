@@ -1,6 +1,6 @@
 // Ejecutar: node src/tree.test.ts
 import assert from "node:assert/strict";
-import { coincidencias, TEMPLATES, applyTemplate, dialogueShare, diffVersions, logWords, mentions, replaceAll, search, shift, writtenOn, analyze, chronological, plainText, restore, scenes, snapshot, addChild, countWords, find, move, newProject, normalize, remove, sampleBook, toMarkdown, totalWords, update } from "./tree.ts";
+import { coincidencias, TEMPLATES, applyTemplate, dialogueShare, diffVersions, logWords, mentions, replaceAll, search, shift, writtenOn, analyze, chronological, plainText, restore, scenes, snapshot, addChild, countWords, find, move, newProject, normalize, esProyecto, remove, sampleBook, toMarkdown, totalWords, update } from "./tree.ts";
 
 const b = sampleBook();
 const scene = b.children[0]; // libro nuevo: un capítulo con el texto
@@ -212,3 +212,9 @@ console.log("tree ok");
   assert.equal(n.book.meta?.formato, undefined, "una novela no guarda formato (el de siempre)");
   console.log("formatos ok");
 }
+
+// esProyecto: lo dañado no se confunde con un proyecto, el formato v0 sí.
+assert.equal(esProyecto(null), false);
+assert.equal(esProyecto({ book: { kind: "otro" } }), false);
+assert.equal(esProyecto(newProject()), true);
+assert.equal(esProyecto(newProject().book), true);

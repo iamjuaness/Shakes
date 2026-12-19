@@ -226,10 +226,13 @@ export function aCapitulos(n: Node, guion = false): Node {
   return cs.some((c, i) => c !== n.children[i]) ? { ...n, children: cs } : n;
 }
 
+// ¿Tiene `raw` forma de proyecto (o del formato v0, solo el libro)? Si no, normalize devuelve uno vacío.
+export const esProyecto = (raw: any): boolean => raw?.kind === "book" || ["blank", "book", "script", "saga", "universe"].includes(raw?.book?.kind);
+
 // Acepta proyectos guardados con el formato v0 (solo el libro).
 export function normalize(raw: any): Project {
   if (raw?.kind === "book") return normalize({ book: raw });
-  if (!["blank", "book", "script", "saga", "universe"].includes(raw?.book?.kind)) return newProject();
+  if (!esProyecto(raw)) return newProject();
   const p: Project = { book: raw.book, cards: reciprocar(fixCards(raw.cards)), goal: raw.goal ?? 0, versions: (raw.versions ?? []).map((v: any) => ({ ...v, cards: fixCards(v.cards) })), log: raw.log ?? {}, dailyGoal: raw.dailyGoal ?? 0, ext: raw.ext ?? {}, lang: typeof raw.lang === "string" ? raw.lang : undefined, last: typeof raw.last === "string" ? raw.last : undefined, file: metaValida(raw.file) ?? nuevaMeta() };
   const b = aCapitulos(p.book);
   return b === p.book ? p : { ...snapshot(p, t("snap.beforeChapters"), true), book: b };
