@@ -4,7 +4,7 @@ import { Node, Project, firstScene, newNode, snapshot } from "./tree";
 import { confirmAsk } from "./dialog";
 import { t } from "./i18n";
 import { Bloque, Est, docxBloques, docxComentarios, estructura, mdBloques } from "./importar";
-import { normalize } from "./tree";
+import { leerProyecto } from "./core/format/archivo";
 import { elegir } from "../plugins/herramientas/_comun/guardar";
 
 export type ImportKind = "md" | "docx";
@@ -36,12 +36,18 @@ function leerDocx(datos: Uint8Array) {
   return { bloques: docxBloques(doc, leer("word/footnotes.xml")), comentarios: docxComentarios(doc, leer("word/comments.xml")) };
 }
 
+async function libroDe(texto: string) {
+  const r = await leerProyecto(texto);
+  if (!r.ok) throw new Error(r.error.message);
+  return r.value.project.book;
+}
+
 // Lo que devuelve un lector (.shks, .docx, .md o .txt) como árbol de capítulos, para revisarlo cambio a cambio.
 export async function leerParaRevisar() {
   const f = await elegir(".shks,.shakes,.docx,.md,.markdown,.txt");
   if (!f) return null;
   const nombre = f.name;
-  if (/\.(shks|shakes)$/i.test(nombre)) return { nombre, libro: normalize(JSON.parse(await f.text())).book, comentarios: [], sinTablas: false };
+  if (/\.(shks|shakes)$/i.test(nombre)) return { nombre, libro: await libroDe(await f.text()), comentarios: [], sinTablas: false };
   const docx = /\.docx$/i.test(nombre) ? leerDocx(new Uint8Array(await f.arrayBuffer())) : null;
   const hijos = estructura(docx ? docx.bloques : mdBloques(await f.text()), nombre.replace(/\.[^.]+$/, "")).map(aNodo);
   if (!hijos.length) throw new Error("vacío");

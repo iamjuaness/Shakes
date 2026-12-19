@@ -10,7 +10,7 @@ import Tree from "./TreeView";
 import { desenlazar, enlazar } from "./relations";
 import { BookMeta } from "./BookMeta";
 import { DialogHost, ask, choose, confirmAsk } from "./dialog";
-import { idbGet, idbSet, recentAdd } from "./store";
+import { almacenIdb, idbGet, idbSet, recentAdd } from "./store";
 import { PluginState, activeTheme, allSceneTemplates, allStructures, install, themeCss } from "./plugins";
 import { PluginsPanel } from "./PluginsPanel";
 import { SettingsPanel } from "./SettingsPanel";
@@ -172,7 +172,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     if (guarda.current?.h !== h) {
       // solo el archivo de la sesión anterior arrastra la fecha guardada; uno recién elegido toma la actual
       const previo = h === savedHandle ? idbGet<{ name: string; m: number } | null>("visto").then((v) => (v?.name === h.name ? v!.m : undefined), () => undefined) : undefined;
-      guarda.current = guardador(h, previo, (m) => idbSet("visto", { name: h.name, m }).catch(() => {}));
+      guarda.current = guardador(h, previo, (m) => idbSet("visto", { name: h.name, m }).catch(() => {}), almacenIdb);
     }
     const ok = await guarda.current!.guardar(p, forzar);
     setConflicto(!ok);

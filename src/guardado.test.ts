@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { copiaEn, guardador, nombreCopia } from "./guardado.ts";
-import { newProject } from "./tree.ts";
+import { newProject, snapshot } from "./tree.ts";
 
 const disco = () => {
   const a = { texto: "", m: 100 };
@@ -11,6 +11,7 @@ const disco = () => {
   return { a, h };
 };
 const p = newProject("book", "Mi: libro", undefined, "es");
+const revs = { m: new Map<string, unknown>(), get: async (k: string) => revs.m.get(k), set: async (k: string, v: unknown) => { revs.m.set(k, v); } };
 
 const { a, h } = disco();
 const anotadas: unknown[] = [];
@@ -35,4 +36,20 @@ await copiaEn(dir, p, "2026-11-27");
 await copiaEn(dir, p, "2026-11-27");
 assert.equal(escritos.size, 1);
 assert.match(escritos.get("Mi libro 2026-11-27.shks")!.a.texto, /"title":"Mi: libro"/);
+
+// con almacén: el archivo no lleva versiones, el almacén sí, y la revisión sube
+const d3 = disco();
+const pv = snapshot(p, "copia");
+const g3 = guardador(d3.h, undefined, undefined, revs);
+assert.equal(await g3.guardar(pv), true);
+assert.ok(!("versions" in JSON.parse(d3.a.texto)));
+assert.equal((revs.m.get("rev:" + p.file!.projectId) as unknown[]).length, 1);
+assert.equal(JSON.parse(d3.a.texto).revision, 1);
+await g3.guardar(pv);
+assert.equal(JSON.parse(d3.a.texto).revision, 2);
+// si el almacén falla, el archivo no se toca
+const roto = guardador(d3.h, undefined, undefined, { get: async () => undefined, set: async () => { throw new Error("sin espacio"); } });
+const antes = d3.a.texto;
+await assert.rejects(roto.guardar(snapshot(pv, "otra")), /sin espacio/);
+assert.equal(d3.a.texto, antes);
 console.log("guardado ok");
