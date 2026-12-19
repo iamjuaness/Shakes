@@ -11,6 +11,7 @@ import { desenlazar, enlazar } from "./relations";
 import { BookMeta } from "./BookMeta";
 import { DialogHost, ask, choose, confirmAsk } from "./dialog";
 import { Ideas } from "./Ideas";
+import { leerSesiones, minutosDe, palabrasDe, terminar, type Sesion } from "./sesion";
 import { ESPACIOS, espacioDe, preset, type Espacio } from "./espacios";
 import { anadirIdea, leerIdeas, quitarIdea } from "./bandeja";
 import { almacenIdb, idbGet, idbSet, recentAdd } from "./store";
@@ -159,6 +160,23 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const settings = useSettings();
   const [focus, setFocus] = useState(false);
   const [ideasAbiertas, setIdeasAbiertas] = useState(false);
+  // Sesión de escritura: opcional, sin meta obligatoria. Solo vive mientras la app está abierta; al terminar queda en project.ext.sesiones.
+  const [sesion, setSesion] = useState<Sesion | null>(null);
+  const [, tic] = useState(0);
+  useEffect(() => { if (!sesion) return; const id = setInterval(() => tic((x) => x + 1), 30_000); return () => clearInterval(id); }, [sesion]);
+  async function iniciarSesion() {
+    const m = await ask(t("ses.meta"), "");
+    if (m === null) return;
+    const meta = parseInt(m, 10);
+    setSesion({ inicio: new Date().toISOString(), palabras0: totalWords(book), ...(meta > 0 ? { meta } : {}) });
+  }
+  function terminarSesion() {
+    if (!sesion) return;
+    const r = terminar(leerSesiones(project.ext), sesion, new Date(), totalWords(book));
+    setProject((p) => ({ ...p, ext: { ...p.ext, sesiones: r.historial } }));
+    setSesion(null);
+    flash(t("ses.fin", { m: r.registro.minutos, n: r.registro.palabras }));
+  }
   const [vista, setVista] = useState<Vista>("normal");
   const [fileName, setFileName] = useState("");
   const [status, setStatus] = useState("");
@@ -462,6 +480,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
         { grupo: t("g.file"), nombre: t("file.save"), run: saveNow }, { grupo: t("g.file"), nombre: t("file.saveas"), run: saveAs },
         ...(["pdf", "docx", "epub", "md", "html"] as const).map((k) => ({ grupo: t("file.exportH"), nombre: t(`export.${k}`), run: () => void exportar(k) })),
         { grupo: t("g.insert"), nombre: t("idea.titulo"), run: () => setIdeasAbiertas(true) },
+        { grupo: t("esp.titulo"), nombre: sesion ? t("ses.terminar") : t("ses.iniciar"), run: () => void (sesion ? terminarSesion() : iniciarSesion()) },
         ...ESPACIOS.map((e) => ({ grupo: t("esp.titulo"), nombre: t(`esp.${e}` as "esp.focus"), run: () => irAEspacio(e) })),
         { grupo: t("g.view"), nombre: t("view.focus"), run: () => { setTab("book"); setFocus(true); } },
         { grupo: t("g.view"), nombre: settings.sencillo ? t("simple.full") : t("simple.on"), run: () => saveSettings({ sencillo: !settings.sencillo }) },
@@ -636,6 +655,9 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
             : <span className="unsaved">{status || t("st.unsaved")}{!pending && <button onClick={saveAs} title="Ctrl+S">{t("st.saveHere")}</button>}</span>}
           {pending && <button onClick={reconnect}>{t("st.reconnect", { name: pending.name })}</button>}
           <span className="spacer" />
+          {sesion
+            ? <button className="sesion" title={t("ses.terminar")} onClick={terminarSesion}>⏱ {t(sesion.meta ? "ses.en.meta" : "ses.en", { m: minutosDe(sesion, new Date()), n: palabrasDe(sesion, words), g: sesion.meta ?? 0 })} · {t("ses.terminar")}</button>
+            : <button className="sesion" onClick={() => void iniciarSesion()}>{t("ses.iniciar")}</button>}
           <select className="langsel" aria-label={t("book.lang")} title={t("book.lang")} value={bookLang} onChange={(e) => setProject((p) => ({ ...p, lang: e.target.value }))}>
             {langs.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
           </select>
