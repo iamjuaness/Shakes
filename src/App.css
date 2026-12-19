@@ -312,6 +312,10 @@ input.title:hover { border-color: var(--line); }
 .dialog .row { display: flex; justify-content: flex-end; gap: 8px; }
 .dialog .options { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow: auto; }
 .dialog .options button { text-align: left; }
+.dialog.ideas { width: min(520px, 92vw); }
+.dialog.ideas textarea { resize: vertical; font: inherit; padding: 8px; }
+.dialog.ideas li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
+.dialog.ideas ul { list-style: none; margin: 0; padding: 0; }
 
 /* ---------- Mapa ---------- */
 .hint { display: flex; align-items: center; gap: 8px; margin: 8px 20px 0; }

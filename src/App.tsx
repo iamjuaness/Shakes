@@ -10,6 +10,8 @@ import Tree from "./TreeView";
 import { desenlazar, enlazar } from "./relations";
 import { BookMeta } from "./BookMeta";
 import { DialogHost, ask, choose, confirmAsk } from "./dialog";
+import { Ideas } from "./Ideas";
+import { anadirIdea, leerIdeas, quitarIdea } from "./bandeja";
 import { almacenIdb, idbGet, idbSet, recentAdd } from "./store";
 import { PluginState, activeTheme, allSceneTemplates, allStructures, install, themeCss } from "./plugins";
 import { PluginsPanel } from "./PluginsPanel";
@@ -155,6 +157,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const [rev, setRev] = useState(0); // fuerza recrear el editor cuando el texto cambia desde fuera (reemplazar, restaurar)
   const settings = useSettings();
   const [focus, setFocus] = useState(false);
+  const [ideasAbiertas, setIdeasAbiertas] = useState(false);
   const [vista, setVista] = useState<Vista>("normal");
   const [fileName, setFileName] = useState("");
   const [status, setStatus] = useState("");
@@ -355,7 +358,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
 
   // Atajos: Ctrl+S/Shift+S/N/O/F/, y Esc (salir de concentración). `keys` guarda siempre las funciones del último render.
   const keys = useRef<Record<string, () => void>>({});
-  keys.current = { s: saveNow, S: saveAs, n: onNew, o: openFile, f: () => setBuscar((b) => ({ reemplazo: false, k: (b?.k ?? 0) + 1 })), h: () => setBuscar((b) => ({ reemplazo: true, k: (b?.k ?? 0) + 1 })), ",": () => setTab("settings") };
+  keys.current = { s: saveNow, S: saveAs, n: onNew, o: openFile, f: () => setBuscar((b) => ({ reemplazo: false, k: (b?.k ?? 0) + 1 })), h: () => setBuscar((b) => ({ reemplazo: true, k: (b?.k ?? 0) + 1 })), ",": () => setTab("settings"), I: () => setIdeasAbiertas(true) };
   const hiddenRef = useRef(hidden);
   hiddenRef.current = hidden;
   useEffect(() => {
@@ -363,7 +366,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
       if (hiddenRef.current) return;
       if (e.key === "Escape") return setFocus(false);
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-      const k = e.shiftKey && e.key.toLowerCase() === "s" ? "S" : e.key.toLowerCase();
+      const k = e.shiftKey && ["s", "i"].includes(e.key.toLowerCase()) ? e.key.toUpperCase() : e.key.toLowerCase();
       const run = keys.current[k];
       if (run) { e.preventDefault(); run(); }
     };
@@ -441,6 +444,9 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     <div className={`app ${focus ? "focus" : ""} ${settings.quiet ? "quiet" : ""} ${settings.foco ? "foco-parrafo" : ""} ${settings.sencillo ? "sencilla" : ""}`}
       style={{ "--editor-size": settings.fontSize + "px", "--editor-width": settings.width + "px", "--editor-lh": settings.interlineado, "--editor-ls": settings.espaciado + "em", ...(LETRAS[settings.letra] ? { "--editor-font": LETRAS[settings.letra] } : {}) } as React.CSSProperties}>
       <DialogHost />
+      {ideasAbiertas && !hidden && <Ideas ideas={leerIdeas(project.ext)} onClose={() => setIdeasAbiertas(false)}
+        onAdd={(x) => setProject((p) => ({ ...p, ext: { ...p.ext, ideas: anadirIdea(leerIdeas(p.ext), x) } }))}
+        onRemove={(id) => setProject((p) => ({ ...p, ext: { ...p.ext, ideas: quitarIdea(leerIdeas(p.ext), id) } }))} />}
       {!settings.tour && !hidden && <Recorrido sencillo={settings.sencillo} onTab={(id) => tabs.some((x) => x.id === id) && setTab(id)} />}
       <Paleta acciones={() => [
         ...tabs.map((x) => ({ grupo: t("pal.ir"), nombre: x.label, run: () => setTab(x.id) })),
@@ -448,6 +454,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
         { grupo: t("g.file"), nombre: t("file.new"), run: onNew }, { grupo: t("g.file"), nombre: t("file.open"), run: openFile },
         { grupo: t("g.file"), nombre: t("file.save"), run: saveNow }, { grupo: t("g.file"), nombre: t("file.saveas"), run: saveAs },
         ...(["pdf", "docx", "epub", "md", "html"] as const).map((k) => ({ grupo: t("file.exportH"), nombre: t(`export.${k}`), run: () => void exportar(k) })),
+        { grupo: t("g.insert"), nombre: t("idea.titulo"), run: () => setIdeasAbiertas(true) },
         { grupo: t("g.view"), nombre: t("view.focus"), run: () => { setTab("book"); setFocus(true); } },
         { grupo: t("g.view"), nombre: settings.sencillo ? t("simple.full") : t("simple.on"), run: () => saveSettings({ sencillo: !settings.sencillo }) },
         { grupo: t("g.view"), nombre: settings.quiet ? t("view.check") : t("view.quiet"), run: () => saveSettings({ quiet: !settings.quiet }) },
