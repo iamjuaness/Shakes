@@ -72,14 +72,14 @@ progress::-moz-progress-bar { background: var(--accent); }
 
 /* ---------- Barra lateral ---------- */
 .sidebar {
-  width: 280px;
+  width: var(--sidebar-w, 280px);
   background: var(--panel);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   overflow: auto;
 }
-.app.focus .sidebar, .app.focus .actbar { display: none; }
+.app.focus .sidebar, .app.focus .actbar, .app.sin-arbol .sidebar { display: none; }
 /* ---------- Barra superior estilo Word: pestañas + cinta ---------- */
 .topbar { background: var(--panel); border-bottom: 1px solid var(--line); }
 .app.focus .topbar { opacity: 0.12; transition: opacity 0.2s; }

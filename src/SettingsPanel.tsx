@@ -110,6 +110,9 @@ export function SettingsPanel({ update, onUpdate, seccion, onSeccion }: { update
               <option value={560}>{t("set.width.n")}</option><option value={700}>{t("set.width.m")}</option><option value={900}>{t("set.width.w")}</option>
             </select>
           </Opcion>
+          <Opcion titulo={t("pan.ancho")} ayuda={t("pan.ancho.hint")}>
+            <input type="range" min={200} max={480} step={20} value={s.anchoArbol} onChange={(e) => saveSettings({ anchoArbol: Number(e.target.value) })} aria-label={t("pan.ancho")} />
+          </Opcion>
           <Opcion titulo={t("set.letra")} ayuda={t("set.letra.hint")}>
             <select value={s.letra} onChange={(e) => saveSettings({ letra: e.target.value as Letra })}>
               {(Object.keys(LETRAS) as Letra[]).map((l) => <option key={l} value={l} style={LETRAS[l] ? { fontFamily: LETRAS[l]! } : undefined}>{t(`set.letra.${l}`)}</option>)}

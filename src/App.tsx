@@ -507,8 +507,8 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const enRacha = racha(project.log, project.dailyGoal, project.ext?.metas?.libres, today());
 
   return (
-    <div className={`app ${focus ? "focus" : ""} ${settings.quiet ? "quiet" : ""} ${settings.foco ? "foco-parrafo" : ""} ${settings.sencillo ? "sencilla" : ""}`}
-      style={{ "--editor-size": settings.fontSize + "px", "--editor-width": settings.width + "px", "--editor-lh": settings.interlineado, "--editor-ls": settings.espaciado + "em", ...(LETRAS[settings.letra] ? { "--editor-font": LETRAS[settings.letra] } : {}) } as React.CSSProperties}>
+    <div className={`app ${settings.arbol ? "" : "sin-arbol"} ${focus ? "focus" : ""} ${settings.quiet ? "quiet" : ""} ${settings.foco ? "foco-parrafo" : ""} ${settings.sencillo ? "sencilla" : ""}`}
+      style={{ "--sidebar-w": settings.anchoArbol + "px", "--editor-size": settings.fontSize + "px", "--editor-width": settings.width + "px", "--editor-lh": settings.interlineado, "--editor-ls": settings.espaciado + "em", ...(LETRAS[settings.letra] ? { "--editor-font": LETRAS[settings.letra] } : {}) } as React.CSSProperties}>
       <DialogHost />
       <a className="saltar" href="#texto" onClick={(e) => { e.preventDefault(); editorActivo.current?.commands.focus(); }}>{t("a11y.saltar")}</a>
       {ideasAbiertas && !hidden && <Ideas ideas={leerIdeas(project.ext)} onClose={() => setIdeasAbiertas(false)}
@@ -692,6 +692,10 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
         <div className="statusbar">
           <span className="espacios" role="group" aria-label={t("esp.titulo")}>
             {ESPACIOS.map((e) => <button key={e} aria-pressed={espacio === e} title={t(`esp.${e}.d` as "esp.focus.d")} onClick={() => irAEspacio(e)}>{t(`esp.${e}` as "esp.focus")}</button>)}
+          </span>
+          <span className="espacios" role="group" aria-label={t("pan.titulo")}>
+            <button aria-pressed={settings.arbol} onClick={() => saveSettings({ arbol: !settings.arbol })}>{t("pan.arbol")}</button>
+            <button aria-pressed={panel} onClick={() => setPanel(!panel)}>{t("ctx.titulo")}</button>
           </span>
           {warn ? <span role={warn.startsWith("⚠") ? "alert" : "status"} className={warn.startsWith("⚠") ? "warn" : "ok"}>{warn}</span> : fileName ? <span>{`${fileName} · ${status || t("st.open")}`}</span>
             : <span className="unsaved">{status || t("st.unsaved")}{!pending && <button onClick={saveAs} title="Ctrl+S">{t("st.saveHere")}</button>}</span>}
