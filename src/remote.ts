@@ -2,6 +2,7 @@
 // Todo manifiesto pasa por parsePlugin (sin código; solo datos validados). Test: node src/remote.test.ts
 import { parsePlugin } from "./plugins.ts";
 import type { Plugin } from "./plugins.ts";
+import { LOCK } from "./pluginsLock.ts";
 
 export const REPO = "iamjuaness/Shakes";
 export const BRANCH = "master";
@@ -29,12 +30,19 @@ export async function fetchRemote(): Promise<Plugin[]> {
   return got.filter((p): p is Plugin => !!p);
 }
 
-// Baja el JS de un plugin con herramienta externa. Solo desde la carpeta del manifiesto en GitHub.
-export async function fetchCode(base: string | undefined, main: string): Promise<string> {
+export const sha256 = async (b: ArrayBuffer): Promise<string> =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
+
+// Baja el JS de un plugin con herramienta externa. Solo desde la carpeta del manifiesto en GitHub, y solo si su SHA-256
+// coincide con el sello que trae esta versión de la app (D2). Un código nuevo en la rama no se ejecuta hasta que la app lo selle.
+export async function fetchCode(base: string | undefined, main: string, lock: Record<string, string> = LOCK): Promise<string> {
   if (!base) throw new Error("sin conexión con GitHub");
   const r = await fetch(`${base}/${main}`);
   if (!r.ok) throw new Error(`GitHub respondió ${r.status}`);
-  const code = await r.text();
-  if (code.length > MAX_CODE) throw new Error("código demasiado grande");
-  return code;
+  const bytes = await r.arrayBuffer();
+  if (bytes.byteLength > MAX_CODE) throw new Error("código demasiado grande");
+  const clave = `${base.split("/plugins/")[1]}/${main}`;
+  if (!lock[clave]) throw new Error("código sin verificar: actualiza Shakes");
+  if ((await sha256(bytes)) !== lock[clave]) throw new Error("el código no coincide con el sello de esta versión: actualiza Shakes");
+  return new TextDecoder().decode(bytes);
 }

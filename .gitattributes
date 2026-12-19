@@ -1,0 +1,2 @@
+# El SHA-256 de estos archivos va sellado en src/pluginsLock.ts: git no debe cambiar sus saltos de línea.
+plugins/herramientas/*/main.js -text
