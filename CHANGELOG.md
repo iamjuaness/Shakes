@@ -12,6 +12,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## [Sin publicar]
 
+## [1.8.0] - 2026-12-20
+### Añadido
+- **Jardín de ideas**: cada idea crece (semilla, brote, lista), se enlaza con otras y se convierte en capítulo o ficha sin copiar el texto.
+- **Ejercicios de escritura** distintos para cada formato. Si la escena tiene objetivo, conflicto o resultado, algunos ejercicios los usan.
+- **Hoja de estilo** en la pestaña Historia: nombres, apodos y palabras inventadas que el corrector no marca.
+- Un comentario cuyo texto citado ya no está en el capítulo se conserva y muestra un aviso. No se borra solo.
+- Ajustes apaga por separado los subrayados de repeticiones, muletillas y estilo.
+
 ## [1.7.0] - 2026-12-20
 ### Añadido
 - **Datos de la escena**: punto de vista, lugar, personajes presentes, objetivo, conflicto, resultado y notas privadas. Todo es opcional y va plegado.

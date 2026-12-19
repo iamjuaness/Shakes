@@ -100,6 +100,11 @@ export function SettingsPanel({ update, onUpdate, seccion, onSeccion }: { update
         {sec === "writing" && <>
           <Opcion titulo={t("set.spell")} ayuda={t("set.spell.hint")}><Interruptor on={s.spell} set={(v) => saveSettings({ spell: v })} label={t("set.spell")} /></Opcion>
           <Opcion titulo={t("set.quiet")} ayuda={t("set.quiet.hint")}><Interruptor on={s.quiet} set={(v) => saveSettings({ quiet: v })} label={t("set.quiet")} /></Opcion>
+          {(["repe", "muleti", "lint"] as const).map((k) => (
+            <Opcion key={k} titulo={t(`set.cat.${k}` as "set.cat.repe")} ayuda={t("set.cat.hint")}>
+              <Interruptor on={!(s.ocultar ?? []).includes(k)} set={(v) => saveSettings({ ocultar: v ? (s.ocultar ?? []).filter((x) => x !== k) : [...(s.ocultar ?? []), k] })} label={t(`set.cat.${k}` as "set.cat.repe")} />
+            </Opcion>
+          ))}
           <Opcion titulo={t("set.font")} ayuda={t("set.font.hint")}>
             <select value={s.fontSize} onChange={(e) => saveSettings({ fontSize: Number(e.target.value) })}>
               {[15, 17, 19, 21, 23, 26].map((n) => <option key={n} value={n}>{n} px</option>)}

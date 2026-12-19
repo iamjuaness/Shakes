@@ -232,6 +232,7 @@ input.title:hover { border-color: var(--line); }
 .editor .ProseMirror hr::after { content: "* * *"; letter-spacing: 0.4em; }
 .editor .ProseMirror hr.ProseMirror-selectednode { outline: 2px solid var(--accent-soft); }
 /* Escribir sin revisar: los subrayados siguen calculándose pero no se ven (callar al crítico interno mientras se escribe). */
+.app.sin-repe .editor .repe, .app.sin-muleti .editor .muleti, .app.sin-lint .editor [class*="lint-"] { text-decoration: none; background: none; }
 .app.quiet .editor :is(.ortografia, .repe, .muleti, [class*="lint-"]) { text-decoration: none; background: none; }
 .empty { color: var(--muted); text-align: center; margin: 0; padding: 30vh 16px 0; line-height: 1.6; }
 
@@ -851,3 +852,6 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); cur
 .historia .acciones { margin-left: auto; display: flex; gap: 4px; }
 .historia table.matriz { border-collapse: collapse; }
 .historia table.matriz th, .historia table.matriz td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; }
+
+.ideas .jardin li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ideas .reto { font-style: italic; }

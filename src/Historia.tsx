@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { TIPOS_TERMINO, anadirTermino, quitarTermino, type TipoTermino, type Termino } from "./estilo";
 import { SABER, fijarSaber, marcar, nuevaTrama, nuevoAcontecimiento, nuevoBeat, type Historia as Datos, type Saber } from "./relato";
 import { analizar, vigentes, type Hallazgo } from "./reglas";
 import { scenes, type Card, type Node } from "./tree";
@@ -6,11 +7,13 @@ import { t } from "./i18n";
 
 // Story Intelligence (1.7): tramas, acontecimientos, matriz de conocimiento y hallazgos de continuidad.
 // El análisis es rápido y se calcula solo con este panel abierto, así que no frena la escritura.
-export function HistoriaPanel({ book, cards, datos, onChange, onEscena, onFicha }: { book: Node; cards: Card[]; datos: Datos; onChange: (h: Datos) => void; onEscena: (id: string) => void; onFicha: (id: string) => void }) {
+export function HistoriaPanel({ terminos, onTerminos, book, cards, datos, onChange, onEscena, onFicha }: { terminos: Termino[]; onTerminos: (f: (x: Termino[]) => Termino[]) => void; book: Node; cards: Card[]; datos: Datos; onChange: (h: Datos) => void; onEscena: (id: string) => void; onFicha: (id: string) => void }) {
   const esc = scenes(book).map((s) => s.scene);
   const personajes = cards.filter((c) => c.type === "character");
   const [trama, setTrama] = useState("");
   const [evento, setEvento] = useState("");
+  const [termino, setTermino] = useState("");
+  const [tipoT, setTipoT] = useState<TipoTermino>("inventado");
   const hallazgos = useMemo(() => analizar(book, cards, datos), [book, cards, datos]);
   const activos = vigentes(hallazgos, datos.hallazgos);
   const aparte = hallazgos.filter((h) => datos.hallazgos[h.clave] === "pospuesto");
@@ -86,6 +89,20 @@ export function HistoriaPanel({ book, cards, datos, onChange, onEscena, onFicha 
         ))}</ul>
         <input value={evento} placeholder={t("his.nuevoEvento")} aria-label={t("his.nuevoEvento")} onChange={(e) => setEvento(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && evento.trim()) { onChange({ ...datos, eventos: [...datos.eventos, nuevoAcontecimiento(evento)] }); setEvento(""); } }} />
+      </section>
+
+      <section aria-label={t("est.titulo")}>
+        <h2>{t("est.titulo")}</h2>
+        <p className="muted">{t("est.ayuda")}</p>
+        <ul>{terminos.map((x) => (
+          <li key={x.id}><b>{x.texto}</b> <span className="muted">{t(`est.${x.tipo}` as "est.nombre")}</span>
+            <button aria-label={t("his.borrar")} onClick={() => onTerminos((ts) => quitarTermino(ts, x.id))}>×</button></li>
+        ))}</ul>
+        <select value={tipoT} aria-label={t("est.tipo")} onChange={(e) => setTipoT(e.target.value as TipoTermino)}>
+          {TIPOS_TERMINO.map((k) => <option key={k} value={k}>{t(`est.${k}` as "est.nombre")}</option>)}
+        </select>
+        <input value={termino} placeholder={t("est.nuevo")} aria-label={t("est.nuevo")} onChange={(e) => setTermino(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && termino.trim()) { onTerminos((ts) => anadirTermino(ts, termino, tipoT)); setTermino(""); } }} />
       </section>
 
       <section aria-label={t("his.matriz")}>

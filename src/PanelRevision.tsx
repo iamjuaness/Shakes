@@ -70,6 +70,9 @@ export function RevisionPanel({ project, obra, setProject, onOpen, onTexto }: { 
 
   const pendientes = r ? capitulos.map((c) => ({ c, lista: cambios(piezasDe(r, c.id, c.content ?? "")) })).filter((x) => x.lista.length) : [];
   const total = pendientes.reduce((n, x) => n + x.lista.length, 0);
+  // Huérfano: el texto citado ya no está en su capítulo. Se conserva y se avisa; nunca se borra solo.
+  const textoDe = (id: string) => (capitulos.find((x) => x.id === id)?.content ?? "").replace(/<[^>]+>/g, "");
+  const huerfano = (c: Comentario) => !!c.cita && !textoDe(c.cap).includes(c.cita.trim());
   const visibles = comentarios.filter((c) => (hechos || !c.hecho) && (!lector || c.autor === lector));
   const autores = [...new Set(comentarios.map((c) => c.autor).filter(Boolean))];
   const beta = comentarios as ComentarioBeta[];
@@ -180,6 +183,7 @@ export function RevisionPanel({ project, obra, setProject, onOpen, onTexto }: { 
         <div key={c.id} className={`cambio ${c.hecho ? "hecho" : ""}`}>
           <p className="muted">{capitulos.find((x) => x.id === c.cap)?.nombre ?? "—"}{c.autor && ` · ${c.autor}`}</p>
           {c.cita && <blockquote>{c.cita}</blockquote>}
+          {huerfano(c) && <p className="warn" role="status">{t("com.huerfano")}</p>}
           <p>{(c as ComentarioBeta).tipo ? ICONO[(c as ComentarioBeta).tipo!] + " " : ""}{c.texto}</p>
           <div className="row">
             <button onClick={() => comentario(c.id, (x) => ({ ...x, hecho: !x.hecho }))}>{c.hecho ? t("com.reabrir") : t("com.hecho")}</button>

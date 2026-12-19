@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, Extension, useEditor } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -20,7 +20,9 @@ import { cambiar } from "./escena";
 import { ajustar, claveDePosicion, posicionValida, type Posicion } from "./posicion";
 import { leerSesiones, minutosDe, palabrasDe, terminar, type Sesion } from "./sesion";
 import { ESPACIOS, espacioDe, preset, type Espacio } from "./espacios";
-import { anadirIdea, leerIdeas, quitarIdea } from "./bandeja";
+import { anadirIdea, cambiarEstado, leerIdeas, marcarConvertida, quitarIdea, tituloDe, vincular } from "./bandeja";
+import { ejercicio } from "./ejercicios";
+import { comoFichas, leerTerminos } from "./estilo";
 import { almacenIdb, idbGet, idbSet, recentAdd } from "./store";
 import { PluginState, activeTheme, allSceneTemplates, allStructures, install, themeCss } from "./plugins";
 import { PluginsPanel } from "./PluginsPanel";
@@ -85,10 +87,14 @@ const guion = (f?: Formato) => !!f && FORMATOS[f].base === "script"; // los guio
 function SceneEditor({ html, onChange, tools, host, lang, formato, comentarios, onComentario, compacto, onEditor }: { html: string; onChange: (html: string) => void; tools: ToolPlugin[]; host: ToolHost; lang: string | null; formato?: Formato; comentarios: Comentario[]; onComentario: (cita: string, texto: string) => void; compacto?: boolean; onEditor?: (e: Editor | null) => void }) {
   const hostRef = useRef(host);
   hostRef.current = host;
+  // Fichas y términos de la hoja de estilo: el corrector no los marca. Se recalcula solo si cambian.
+  const paraCorrector = useMemo(() => [...host.project.cards, ...comoFichas(leerTerminos(host.project.ext))], [host.project.cards, host.project.ext?.estilo]);
+  const correctorRef = useRef(paraCorrector);
+  correctorRef.current = paraCorrector;
   const notasRef = useRef(comentarios);
   notasRef.current = comentarios;
   const editor = useEditor({
-    extensions: [StarterKit, SpAttr, Resaltar, ParrafoActual, ...(guion(formato) ? [] : EXTRAS), comentariosEnTexto(() => notasRef.current), ...(formato === "poetry" ? [Verso] : []), ...(lang ? [ortografia(lang, () => hostRef.current.cards, (m) => hostRef.current.notify(m))] : []), ...tools.flatMap((t) => t.extensions?.(() => hostRef.current) ?? [])],
+    extensions: [StarterKit, SpAttr, Resaltar, ParrafoActual, ...(guion(formato) ? [] : EXTRAS), comentariosEnTexto(() => notasRef.current), ...(formato === "poetry" ? [Verso] : []), ...(lang ? [ortografia(lang, () => correctorRef.current, (m) => hostRef.current.notify(m))] : []), ...tools.flatMap((t) => t.extensions?.(() => hostRef.current) ?? [])],
     content: html,
     autofocus: compacto ? false : "end",
     editorProps: { attributes: { spellcheck: "false", lang: host.bookLang, role: "textbox", "aria-multiline": "true", "aria-label": t("a11y.texto") } },
@@ -447,6 +453,27 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
 
   const current = find(book, selected);
   const libro = bookOf(book, selected);
+  const cambiarIdeas = (f: (x: ReturnType<typeof leerIdeas>) => ReturnType<typeof leerIdeas>) => setProject((p) => ({ ...p, ext: { ...p.ext, ideas: f(leerIdeas(p.ext)) } }));
+  // Una idea pasa a ser un capítulo nuevo o una ficha sin copiar el texto a mano; la idea queda marcada como lista.
+  const convertirIdea = async (id: string, tipo: "escena" | "ficha") => {
+    const idea = leerIdeas(project.ext).find((i) => i.id === id);
+    if (!idea) return;
+    const titulo = tituloDe(idea.texto);
+    if (tipo === "escena") {
+      const raiz = libro ?? book;
+      const [b, hijo] = addChild(book, raiz.id);
+      if (!hijo) return setStatus(t("idea.sinEscena"));
+      const html = "<p>" + idea.texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n+/g, "</p><p>") + "</p>";
+      setProject((p) => ({ ...p, book: update(b, hijo.id, (n) => ({ ...n, title: titulo, content: html })), ext: { ...p.ext, ideas: marcarConvertida(leerIdeas(p.ext), id, "escena", hijo.id) } }));
+      setSelected(hijo.id); setTab("book");
+    } else {
+      const i = await choose(t("idea.tipoFicha"), CARD_TYPES.map((k) => t(`types.${k}` as "types.character")));
+      if (i === null) return;
+      const c: Card = { id: crypto.randomUUID(), type: CARD_TYPES[i], name: titulo, notes: idea.texto };
+      setProject((p) => ({ ...p, cards: [...p.cards, c], ext: { ...p.ext, ideas: marcarConvertida(leerIdeas(p.ext), id, "ficha", c.id) } }));
+      setCardId(c.id); setTab("cards");
+    }
+  };
   const scope = esContenedor(book.kind) && ambito === "libro" && libro ? libro : book; // raíz sobre la que trabajan corcho, línea, estilo y exportación
   const card = cards.find((c) => c.id === cardId);
   const words = totalWords(book);
@@ -515,13 +542,17 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const enRacha = racha(project.log, project.dailyGoal, project.ext?.metas?.libres, today());
 
   return (
-    <div className={`app ${settings.arbol ? "" : "sin-arbol"} ${focus ? "focus" : ""} ${settings.quiet ? "quiet" : ""} ${settings.foco ? "foco-parrafo" : ""} ${settings.sencillo ? "sencilla" : ""}`}
+    <div className={`app ${settings.arbol ? "" : "sin-arbol"} ${focus ? "focus" : ""} ${settings.quiet ? "quiet" : ""} ${(settings.ocultar ?? []).map((k) => "sin-" + k).join(" ")} ${settings.foco ? "foco-parrafo" : ""} ${settings.sencillo ? "sencilla" : ""}`}
       style={{ "--sidebar-w": settings.anchoArbol + "px", "--editor-size": settings.fontSize + "px", "--editor-width": settings.width + "px", "--editor-lh": settings.interlineado, "--editor-ls": settings.espaciado + "em", ...(LETRAS[settings.letra] ? { "--editor-font": LETRAS[settings.letra] } : {}) } as React.CSSProperties}>
       <DialogHost />
       <a className="saltar" href="#texto" onClick={(e) => { e.preventDefault(); editorActivo.current?.commands.focus(); }}>{t("a11y.saltar")}</a>
       {ideasAbiertas && !hidden && <Ideas ideas={leerIdeas(project.ext)} onClose={() => setIdeasAbiertas(false)}
         onAdd={(x) => setProject((p) => ({ ...p, ext: { ...p.ext, ideas: anadirIdea(leerIdeas(p.ext), x) } }))}
-        onRemove={(id) => setProject((p) => ({ ...p, ext: { ...p.ext, ideas: quitarIdea(leerIdeas(p.ext), id) } }))} />}
+        onRemove={(id) => setProject((p) => ({ ...p, ext: { ...p.ext, ideas: quitarIdea(leerIdeas(p.ext), id) } }))}
+        ejercicio={() => ejercicio(formatoDe(book, selected), settings.lang, Math.random(), current?.escena)}
+        onEstado={(id, e) => cambiarIdeas((x) => cambiarEstado(x, id, e))}
+        onVincular={(a, b) => cambiarIdeas((x) => vincular(x, a, b))}
+        onConvertir={convertirIdea} />}
       {!settings.tour && !hidden && <Recorrido sencillo={settings.sencillo} onTab={(id) => tabs.some((x) => x.id === id) && setTab(id)} />}
       <Paleta acciones={() => [
         ...tabs.map((x) => ({ grupo: t("pal.ir"), nombre: x.label, run: () => setTab(x.id) })),
@@ -628,7 +659,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
         ) : tab === "settings" ? (
           <SettingsPanel update={info} onUpdate={onUpdate} />
         ) : tab === "historia" ? (
-          <HistoriaPanel book={scope} cards={cards} datos={leerHistoria(project.ext)} onEscena={openScene} onFicha={(id) => { setCardId(id); setTab("cards"); }}
+          <HistoriaPanel terminos={leerTerminos(project.ext)} onTerminos={(f) => setProject((p) => ({ ...p, ext: { ...p.ext, estilo: f(leerTerminos(p.ext)) } }))} book={scope} cards={cards} datos={leerHistoria(project.ext)} onEscena={openScene} onFicha={(id) => { setCardId(id); setTab("cards"); }}
             onChange={(h: DatosHistoria) => setProject((p) => ({ ...p, ext: { ...p.ext, historia: h } }))} />
         ) : tab === "timeline" ? (
           <Timeline book={scope} onSelect={openScene} onDate={(id, date) => setBook((b) => update(b, id, (n) => ({ ...n, date })))} />
