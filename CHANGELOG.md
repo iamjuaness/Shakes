@@ -12,6 +12,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## [Sin publicar]
 
+## [1.5.0] - 2026-12-19
+### Añadido
+- **Formato de archivo 2.x**: el archivo `.shks` lleva un identificador de proyecto y un número de revisión. Shakes lee los archivos 1.x y los convierte al abrirlos. Antes de convertir, guarda una copia del original (`.1.x.bak` junto al archivo y una copia interna).
+- **Escritura atómica** en la app de escritorio: Shakes escribe un archivo temporal y lo renombra. Un fallo a mitad de escritura ya no deja el archivo roto.
+- **Retención de versiones**: las copias automáticas se reducen a 20 recientes, una por día (14 días), una por semana (8 semanas) y una por mes (6 meses). Las copias manuales no se borran.
+- Si el proyecto guardado en el navegador está dañado, Shakes guarda una copia de rescate antes de crear uno vacío.
+### Cambiado
+- Las versiones salen del archivo `.shks` y van a un almacén aparte (IndexedDB). Las copias diarias y las descargas sí las incluyen.
+- El autoguardado espera como máximo 3 segundos desde el primer cambio sin guardar.
+### Seguridad
+- La app de escritorio usa una política CSP.
+- El alcance del sistema de archivos se limita a lo que el usuario elige en un diálogo. Una lista de rutas prohibidas protege carpetas sensibles.
+- Shakes ejecuta solo el código de plugins que coincide con su sello SHA-256. Un plugin nuevo necesita una versión nueva de la app.
+
 ## [1.4.0] - 2026-12-17
 ### Añadido
 - Plugin **Generador de lugares infinitos**: crea lugares sin fin. Cada lugar contiene otros lugares y cada uno se explora de nuevo. Opciones: época, cultura, tipo, tono y clima. Cada lugar trae gente, gancho, rumor y secreto. Guarda las fichas enlazadas.

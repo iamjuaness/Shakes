@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
+const version = JSON.parse(readFileSync("package.json", "utf8")).version;
 
 // Lista de archivos de la compilación para que public/sw.js los guarde y la versión web funcione sin conexión.
 const precache = {

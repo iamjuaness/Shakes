@@ -38,3 +38,6 @@ export async function recentAdd(handle: any): Promise<void> {
   await idbSet("recent", [{ name: handle.name, handle, at: Date.now() }, ...keep].slice(0, 20)).catch(() => {});
 }
 export const recentRemove = async (r: Recent) => idbSet("recent", (await recentList()).filter((x) => x.name !== r.name || x.at !== r.at)).catch(() => {});
+
+// Almacén de las versiones de cada proyecto (clave `rev:<projectId>`); lo usan el guardado y la lectura de archivos.
+export const almacenIdb = { get: (k: string) => idbGet<unknown>(k), set: idbSet };

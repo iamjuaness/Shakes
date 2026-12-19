@@ -9,8 +9,8 @@ import "@fontsource/atkinson-hyperlegible/700.css";
 import "@fontsource/opendyslexic/400.css";
 import "@fontsource/opendyslexic/400-italic.css";
 import "@fontsource/opendyslexic/700.css";
-import { idbGet } from "./store";
-import { normalize } from "./tree";
+import { idbGet, idbSet } from "./store";
+import { esProyecto, normalize } from "./tree";
 import { loadSettings } from "./settings";
 import { enTauri, instalarArchivosNativos } from "./tauriFs";
 
@@ -22,6 +22,8 @@ async function boot() {
   try {
     const saved = await idbGet<unknown>("project");
     const legacy = localStorage.getItem("shakes.book");
+    // Lo guardado no es un proyecto (dañado): se aparta una copia antes de que el autoguardado lo sustituya por uno vacío.
+    if (saved && !esProyecto(saved)) await idbSet(`rescate:${new Date().toISOString()}`, saved).catch(() => {});
     if (saved) project = normalize(saved);
     else if (legacy) project = normalize(JSON.parse(legacy));
   } catch {}

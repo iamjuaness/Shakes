@@ -179,7 +179,11 @@ export interface Card extends Partial<Record<CharField, string>> { id: string; t
 export interface Version { id: string; at: string; label: string; auto?: boolean; book: Node; cards: Card[] }
 export interface DayLog { start: number; end: number }
 // ext: datos de plugins, por id de herramienta. lang: idioma en que está escrita la obra (corrector); last: lo último que se abrió.
-export interface Project { book: Node; cards: Card[]; goal: number; versions: Version[]; log: Record<string, DayLog>; dailyGoal: number; ext?: Record<string, any>; lang?: string; last?: string }
+// file: identidad del proyecto en disco (formato 2.x). `revision` es la última que se escribió; las versiones viven en un almacén aparte (D3).
+export interface FileMeta { projectId: string; revision: number; extensions: Record<string, unknown> }
+export const nuevaMeta = (): FileMeta => ({ projectId: crypto.randomUUID(), revision: 0, extensions: {} });
+const metaValida = (m: any): FileMeta | undefined => (m && typeof m.projectId === "string" && m.projectId && Number.isInteger(m.revision) && m.extensions && typeof m.extensions === "object" ? m : undefined);
+export interface Project { book: Node; cards: Card[]; goal: number; versions: Version[]; log: Record<string, DayLog>; dailyGoal: number; ext?: Record<string, any>; lang?: string; last?: string; file?: FileMeta }
 
 export type Tipo = "blank" | "book" | "script" | "saga" | "universe";
 
@@ -195,7 +199,7 @@ export function newProject(tipo: Tipo = "book", title = "", tpl?: Template, lang
   if (tipo === "blank" || tipo === "script" || tpl) { /* ya está */ }
   else if (tipo === "book") { if (title) root.title = title; }
   else { root.title = t("new.book1"); root = wrapIn(root, tipo as "saga" | "universe", title || (tipo === "saga" ? t("new.saga") : t("new.universe"))); }
-  return { book: root, cards: [], goal: 0, versions: [], log: {}, dailyGoal: 0, lang };
+  return { book: root, cards: [], goal: 0, versions: [], log: {}, dailyGoal: 0, lang, file: nuevaMeta() };
 }
 
 // Proyectos antiguos: los capítulos de los libros tenían escenas. Ahora el capítulo guarda el texto: sus escenas se
@@ -222,25 +226,40 @@ export function aCapitulos(n: Node, guion = false): Node {
   return cs.some((c, i) => c !== n.children[i]) ? { ...n, children: cs } : n;
 }
 
+// ¿Tiene `raw` forma de proyecto (o del formato v0, solo el libro)? Si no, normalize devuelve uno vacío.
+export const esProyecto = (raw: any): boolean => raw?.kind === "book" || ["blank", "book", "script", "saga", "universe"].includes(raw?.book?.kind);
+
 // Acepta proyectos guardados con el formato v0 (solo el libro).
 export function normalize(raw: any): Project {
   if (raw?.kind === "book") return normalize({ book: raw });
-  if (!["blank", "book", "script", "saga", "universe"].includes(raw?.book?.kind)) return newProject();
-  const p: Project = { book: raw.book, cards: reciprocar(fixCards(raw.cards)), goal: raw.goal ?? 0, versions: (raw.versions ?? []).map((v: any) => ({ ...v, cards: fixCards(v.cards) })), log: raw.log ?? {}, dailyGoal: raw.dailyGoal ?? 0, ext: raw.ext ?? {}, lang: typeof raw.lang === "string" ? raw.lang : undefined, last: typeof raw.last === "string" ? raw.last : undefined };
+  if (!esProyecto(raw)) return newProject();
+  const p: Project = { book: raw.book, cards: reciprocar(fixCards(raw.cards)), goal: raw.goal ?? 0, versions: (raw.versions ?? []).map((v: any) => ({ ...v, cards: fixCards(v.cards) })), log: raw.log ?? {}, dailyGoal: raw.dailyGoal ?? 0, ext: raw.ext ?? {}, lang: typeof raw.lang === "string" ? raw.lang : undefined, last: typeof raw.last === "string" ? raw.last : undefined, file: metaValida(raw.file) ?? nuevaMeta() };
   const b = aCapitulos(p.book);
   return b === p.book ? p : { ...snapshot(p, t("snap.beforeChapters"), true), book: b };
 }
 
 // Versiones: snapshots del libro y fichas (inmutables, así que se comparte estructura en memoria).
-// shortcut: sin límite ni diff; al crecer el archivo, podar versiones antiguas o guardar diffs.
-const MAX_AUTO = 20;
+// Retención (spec 11.5): las manuales nunca se podan. De las automáticas se guardan las 20 últimas, luego una por día
+// (14 días), una por semana (8 semanas) y una por mes (6 meses). El resto se descarta.
+const DIA = 86_400_000;
+export function podar(versions: Version[], ahora = Date.now()): Version[] {
+  const dias = new Set<number>(), semanas = new Set<number>(), meses = new Set<string>();
+  let n = 0;
+  return versions.filter((v) => {
+    if (!v.auto) return true;
+    const t = Date.parse(v.at), edad = (ahora - t) / DIA, d = Math.floor(t / DIA), s = Math.floor(d / 7), m = v.at.slice(0, 7);
+    if (Number.isNaN(t)) return ++n <= 20;
+    if (++n <= 20) { dias.add(d); semanas.add(s); meses.add(m); return true; }
+    if (edad <= 14 && !dias.has(d)) { dias.add(d); semanas.add(s); meses.add(m); return true; }
+    if (edad <= 56 && !semanas.has(s)) { semanas.add(s); meses.add(m); return true; }
+    if (edad <= 186 && !meses.has(m)) { meses.add(m); return true; }
+    return false;
+  });
+}
 
 export function snapshot(p: Project, label: string, auto = false): Project {
   const v: Version = { id: crypto.randomUUID(), at: new Date().toISOString(), label, auto, book: p.book, cards: p.cards };
-  // Las copias automáticas se podan (las manuales nunca) para que el archivo no crezca sin límite.
-  let n = 0;
-  const versions = [v, ...p.versions].filter((x) => !x.auto || ++n <= MAX_AUTO);
-  return { ...p, versions };
+  return { ...p, versions: podar([v, ...p.versions]) };
 }
 
 export function restore(p: Project, id: string): Project {

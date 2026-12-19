@@ -1,6 +1,9 @@
+mod atomico;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![atomico::escribir_atomico])
         .plugin(tauri_plugin_opener::init())
         // Diálogos y archivos nativos (sustituyen a la File System Access API del WebView, que en escritorio
         // pedía permisos «de sitio web» y abría los diálogos minimizados).

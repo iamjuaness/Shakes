@@ -10,7 +10,7 @@ import Tree from "./TreeView";
 import { desenlazar, enlazar } from "./relations";
 import { BookMeta } from "./BookMeta";
 import { DialogHost, ask, choose, confirmAsk } from "./dialog";
-import { idbGet, idbSet, recentAdd } from "./store";
+import { almacenIdb, idbGet, idbSet, recentAdd } from "./store";
 import { PluginState, activeTheme, allSceneTemplates, allStructures, install, themeCss } from "./plugins";
 import { PluginsPanel } from "./PluginsPanel";
 import { SettingsPanel } from "./SettingsPanel";
@@ -22,7 +22,7 @@ import { Guia, Recorrido } from "./Guia";
 import { modoDe, racha } from "./progreso";
 import { ToolBar } from "./ToolBar";
 import { canSavePick, pickProject, readHandle, saveProjectAs } from "./fileio";
-import { copiaEn, guardador } from "./guardado";
+import { copiaEn, esperaAutoguardado, guardador } from "./guardado";
 import type { Guardador } from "./guardado";
 import { ExportKind, exportAs } from "./exporting";
 import { Paleta } from "./Paleta";
@@ -172,7 +172,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     if (guarda.current?.h !== h) {
       // solo el archivo de la sesión anterior arrastra la fecha guardada; uno recién elegido toma la actual
       const previo = h === savedHandle ? idbGet<{ name: string; m: number } | null>("visto").then((v) => (v?.name === h.name ? v!.m : undefined), () => undefined) : undefined;
-      guarda.current = guardador(h, previo, (m) => idbSet("visto", { name: h.name, m }).catch(() => {}));
+      guarda.current = guardador(h, previo, (m) => idbSet("visto", { name: h.name, m }).catch(() => {}), almacenIdb);
     }
     const ok = await guarda.current!.guardar(p, forzar);
     setConflicto(!ok);
@@ -211,15 +211,19 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     return () => { clearTimeout(primera); clearInterval(cada); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Autoguardado (600 ms): IndexedDB siempre; archivo si hay uno autorizado. Los fallos se muestran, no se tragan.
+  // Autoguardado (600 ms tras el último cambio, y como mucho 3 s tras el primero sin guardar): IndexedDB siempre; archivo si hay uno
+  // autorizado. Los fallos se muestran, no se tragan.
+  const sinGuardar = useRef<number | null>(null); // cuándo se hizo el primer cambio aún sin guardar
   useEffect(() => {
+    sinGuardar.current ??= Date.now();
     const timer = setTimeout(async () => {
+      sinGuardar.current = null;
       try { await idbSet("project", project); setWarn(""); }
       catch { setWarn(t("w.idb")); }
       if (!handle.current) return;
       try { if (await aDisco(project)) setStatus(t("st.saved", { t: new Date().toLocaleTimeString() })); }
       catch { setWarn(t("w.file")); }
-    }, 600);
+    }, esperaAutoguardado(sinGuardar.current, Date.now()));
     return () => clearTimeout(timer);
   }, [project]);
 

@@ -13,6 +13,8 @@ import * as spell from "./spell";
 import * as relations from "./relations";
 import * as fflate from "fflate";
 import { evalCjs } from "./cjs";
+import { LOCK } from "./pluginsLock";
+import { sha256Texto } from "./sha256";
 import type { Plugin } from "./plugins";
 import type { ToolPlugin } from "./pluginApi";
 
@@ -31,6 +33,8 @@ export function loadTool(p: Plugin): ToolPlugin | null {
   if (cache.has(key)) return cache.get(key)!;
   let tool: ToolPlugin | null = null;
   try {
+    // Solo corre código que la app tiene sellado (SHA-256 de npm run plugins): el guardado en IndexedDB no es de fiar.
+    if (!Object.values(LOCK).includes(sha256Texto(p.code))) throw new Error("código sin sellar; actualiza Shakes o ejecuta npm run plugins");
     const m = evalCjs(p.code, MODS);
     const c = m.default ?? Object.values(m).find((v: any) => v?.id);
     if (c?.id === p.tool) tool = c as ToolPlugin;
