@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, Extension, useEditor } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -22,6 +22,7 @@ import { leerSesiones, minutosDe, palabrasDe, terminar, type Sesion } from "./se
 import { ESPACIOS, espacioDe, preset, type Espacio } from "./espacios";
 import { anadirIdea, cambiarEstado, leerIdeas, marcarConvertida, quitarIdea, tituloDe, vincular } from "./bandeja";
 import { ejercicio } from "./ejercicios";
+import { comoFichas, leerTerminos } from "./estilo";
 import { almacenIdb, idbGet, idbSet, recentAdd } from "./store";
 import { PluginState, activeTheme, allSceneTemplates, allStructures, install, themeCss } from "./plugins";
 import { PluginsPanel } from "./PluginsPanel";
@@ -86,10 +87,14 @@ const guion = (f?: Formato) => !!f && FORMATOS[f].base === "script"; // los guio
 function SceneEditor({ html, onChange, tools, host, lang, formato, comentarios, onComentario, compacto, onEditor }: { html: string; onChange: (html: string) => void; tools: ToolPlugin[]; host: ToolHost; lang: string | null; formato?: Formato; comentarios: Comentario[]; onComentario: (cita: string, texto: string) => void; compacto?: boolean; onEditor?: (e: Editor | null) => void }) {
   const hostRef = useRef(host);
   hostRef.current = host;
+  // Fichas y términos de la hoja de estilo: el corrector no los marca. Se recalcula solo si cambian.
+  const paraCorrector = useMemo(() => [...host.project.cards, ...comoFichas(leerTerminos(host.project.ext))], [host.project.cards, host.project.ext?.estilo]);
+  const correctorRef = useRef(paraCorrector);
+  correctorRef.current = paraCorrector;
   const notasRef = useRef(comentarios);
   notasRef.current = comentarios;
   const editor = useEditor({
-    extensions: [StarterKit, SpAttr, Resaltar, ParrafoActual, ...(guion(formato) ? [] : EXTRAS), comentariosEnTexto(() => notasRef.current), ...(formato === "poetry" ? [Verso] : []), ...(lang ? [ortografia(lang, () => hostRef.current.cards, (m) => hostRef.current.notify(m))] : []), ...tools.flatMap((t) => t.extensions?.(() => hostRef.current) ?? [])],
+    extensions: [StarterKit, SpAttr, Resaltar, ParrafoActual, ...(guion(formato) ? [] : EXTRAS), comentariosEnTexto(() => notasRef.current), ...(formato === "poetry" ? [Verso] : []), ...(lang ? [ortografia(lang, () => correctorRef.current, (m) => hostRef.current.notify(m))] : []), ...tools.flatMap((t) => t.extensions?.(() => hostRef.current) ?? [])],
     content: html,
     autofocus: compacto ? false : "end",
     editorProps: { attributes: { spellcheck: "false", lang: host.bookLang, role: "textbox", "aria-multiline": "true", "aria-label": t("a11y.texto") } },
@@ -654,7 +659,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
         ) : tab === "settings" ? (
           <SettingsPanel update={info} onUpdate={onUpdate} />
         ) : tab === "historia" ? (
-          <HistoriaPanel book={scope} cards={cards} datos={leerHistoria(project.ext)} onEscena={openScene} onFicha={(id) => { setCardId(id); setTab("cards"); }}
+          <HistoriaPanel terminos={leerTerminos(project.ext)} onTerminos={(f) => setProject((p) => ({ ...p, ext: { ...p.ext, estilo: f(leerTerminos(p.ext)) } }))} book={scope} cards={cards} datos={leerHistoria(project.ext)} onEscena={openScene} onFicha={(id) => { setCardId(id); setTab("cards"); }}
             onChange={(h: DatosHistoria) => setProject((p) => ({ ...p, ext: { ...p.ext, historia: h } }))} />
         ) : tab === "timeline" ? (
           <Timeline book={scope} onSelect={openScene} onDate={(id, date) => setBook((b) => update(b, id, (n) => ({ ...n, date })))} />
