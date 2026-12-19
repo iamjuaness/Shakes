@@ -13,6 +13,8 @@ import { DialogHost, ask, choose, confirmAsk } from "./dialog";
 import { Ideas } from "./Ideas";
 import { Contexto } from "./Contexto";
 import { MetaEscena } from "./MetaEscena";
+import { HistoriaPanel } from "./Historia";
+import { leerHistoria, type Historia as DatosHistoria } from "./relato";
 import { decidir, leerDecisiones, menciones as buscarMenciones } from "./menciones";
 import { cambiar } from "./escena";
 import { ajustar, claveDePosicion, posicionValida, type Posicion } from "./posicion";
@@ -50,7 +52,7 @@ import { loadTool } from "./extTools";
 const MaquetaPanel = lazy(() => import("./Maqueta").then((m) => ({ default: m.MaquetaPanel })));
 
 type Tab = string; // pestaña fija o id de una herramienta con Panel
-const TABS = ["guide", "book", "layout", "cork", "cards", "timeline", "map", "style", "search", "review", "versions"] as const; // pestañas fijas; su texto es t("tab.<id>")
+const TABS = ["guide", "book", "layout", "cork", "cards", "timeline", "map", "style", "search", "review", "versions", "historia"] as const; // pestañas fijas; su texto es t("tab.<id>")
 
 // Tipo de párrafo de guion (data-sp="heading|action|character|…"). Vive en el núcleo para que el texto lo conserve
 // aunque el plugin Guion no esté cargado; el formato y las teclas los pone el plugin.
@@ -625,6 +627,9 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           <PluginsPanel state={plug} onChange={setPlug} onMsg={flash} tools={TOOLS} catalog={catalog} />
         ) : tab === "settings" ? (
           <SettingsPanel update={info} onUpdate={onUpdate} />
+        ) : tab === "historia" ? (
+          <HistoriaPanel book={scope} cards={cards} datos={leerHistoria(project.ext)} onEscena={openScene} onFicha={(id) => { setCardId(id); setTab("cards"); }}
+            onChange={(h: DatosHistoria) => setProject((p) => ({ ...p, ext: { ...p.ext, historia: h } }))} />
         ) : tab === "timeline" ? (
           <Timeline book={scope} onSelect={openScene} onDate={(id, date) => setBook((b) => update(b, id, (n) => ({ ...n, date })))} />
         ) : tab === "layout" ? (

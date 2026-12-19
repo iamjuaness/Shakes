@@ -840,3 +840,14 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); cur
 
 .contexto .pendiente { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; font-size: 13px; }
 .contexto h3 { margin: 0; font-size: 13px; }
+
+.historia { padding: 12px 20px; overflow: auto; display: flex; flex-direction: column; gap: 20px; }
+.historia h2 { font-size: 15px; margin: 0 0 6px; }
+.historia ul { list-style: none; margin: 0; padding: 0; }
+.historia li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); }
+.historia .hallazgo.error { border-left: 3px solid var(--danger, #c0392b); padding-left: 8px; }
+.historia .hallazgo.advertencia { border-left: 3px solid #d89b00; padding-left: 8px; }
+.historia .hallazgo.info { border-left: 3px solid var(--muted); padding-left: 8px; }
+.historia .acciones { margin-left: auto; display: flex; gap: 4px; }
+.historia table.matriz { border-collapse: collapse; }
+.historia table.matriz th, .historia table.matriz td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; }

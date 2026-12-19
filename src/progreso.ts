@@ -4,7 +4,7 @@ import { scenes, totalWords, writtenOn } from "./tree.ts";
 import type { DayLog, Node, Project } from "./tree.ts";
 
 export const MODOS = [
-  { id: "planificar", tabs: ["cards", "map", "cork", "timeline"] },
+  { id: "planificar", tabs: ["cards", "map", "cork", "timeline", "historia"] },
   { id: "escribir", tabs: ["book", "search", "versions"] },
   { id: "editar", tabs: ["style", "review", "mesa-edicion"] },
   { id: "publicar", tabs: ["layout", "kit-publicacion", "envios", "serial", "proceso"] },
