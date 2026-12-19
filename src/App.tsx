@@ -3,7 +3,7 @@ import { EditorContent, Extension, useEditor } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import type { BuscarOpc } from "./tree";
-import { CARD_TYPES, FORMATOS, Card, Formato, Node, Project, templates, addChild, books, conTexto, formatoDe, esContenedor, esObra, applyTemplate, bookOf, countWords, find, firstScene, logWords, mentions, move, remove, replaceAll, restore, scenes, coincidencias, shift, snapshot, today, totalWords, update, wrapIn, writtenOn } from "./tree";
+import { CARD_TYPES, FORMATOS, Card, Formato, Node, Project, templates, addChild, books, conTexto, formatoDe, esContenedor, esObra, applyTemplate, bookOf, countWords, find, firstScene, logWords, move, remove, replaceAll, restore, scenes, coincidencias, shift, snapshot, today, totalWords, update, wrapIn, writtenOn } from "./tree";
 import { Analysis, CardForm, Corkboard, RelationMap, Timeline, Versions } from "./Views";
 import { PanelBuscar, Resaltar, irA, repintar } from "./Buscar";
 import Tree from "./TreeView";
@@ -13,6 +13,7 @@ import { DialogHost, ask, choose, confirmAsk } from "./dialog";
 import { Ideas } from "./Ideas";
 import { Contexto } from "./Contexto";
 import { MetaEscena } from "./MetaEscena";
+import { decidir, leerDecisiones, menciones as buscarMenciones } from "./menciones";
 import { cambiar } from "./escena";
 import { ajustar, claveDePosicion, posicionValida, type Posicion } from "./posicion";
 import { leerSesiones, minutosDe, palabrasDe, terminar, type Sesion } from "./sesion";
@@ -504,7 +505,10 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   );
 
   const editable = !!current && conTexto(current.kind);
-  const sceneCards = editable ? cards.filter((c) => mentions(current!, c.name, c.alias).length) : [];
+  const menc = editable ? buscarMenciones(current!, cards, leerDecisiones(project.ext)) : [];
+  const sceneCards = menc.filter((m) => !m.ambigua).map((m) => m.card);
+  const pendientes = menc.filter((m) => m.ambigua);
+  const decidirMencion = (fichaId: string, v: "si" | "no") => setProject((p) => ({ ...p, ext: { ...p.ext, menciones: decidir(leerDecisiones(p.ext), current!.id, fichaId, v) } }));
   const dayWords = writtenOn(project.log, today());
   const enRacha = racha(project.log, project.dailyGoal, project.ext?.metas?.libres, today());
 
@@ -668,10 +672,11 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           ) : <p className="empty">{t("card.empty")}</p>
         ) : editable ? (
           <>
-            {sceneCards.length > 0 && (
+            {menc.length > 0 && (
               <div className="mentions">
                 <span className="muted">{t("scene.in")}</span>
                 {sceneCards.map((c) => <button key={c.id} className="chip" onClick={() => { setCardId(c.id); setTab("cards"); }}>{c.name}</button>)}
+                {pendientes.map((m) => <button key={m.card.id} className="chip" title={t("men.confirmar")} onClick={() => setPanel(true)}>{m.card.name} ?</button>)}
               </div>
             )}
             {vista === "normal" && <MetaEscena escena={current!} cards={cards} onChange={(patch) => setBook((b) => update(b, current!.id, (n) => ({ ...n, escena: cambiar(n.escena, patch) })))} />}
@@ -716,7 +721,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           <span>{t("st.words", { n: words })}{goal > 0 && t("st.pct", { n: Math.round((words / goal) * 100) })}</span>
         </div>
       </main>
-      {panel && tab === "book" && editable && !focus && <Contexto escena={current!} fichas={sceneCards} onAbrir={(id) => { setCardId(id); setTab("cards"); }} />}
+      {panel && tab === "book" && editable && !focus && <Contexto escena={current!} fichas={sceneCards} pendientes={pendientes} onDecidir={decidirMencion} onAbrir={(id) => { setCardId(id); setTab("cards"); }} />}
       {buscar && <PanelBuscar key="buscar" k={buscar.k} reemplazo={buscar.reemplazo} book={book} actual={tab === "book" ? current?.id : undefined} editor={() => editorActivo.current}
         onOpen={(id, n) => { pendiente.current = n; openScene(id); }} onReplaceAll={replaceEverywhere} onClose={() => setBuscar(null)} />}
       {!settings.sencillo && <ToolBar tools={tools} name={toolName} tab={tab} onTab={setTab} host={host} />}
