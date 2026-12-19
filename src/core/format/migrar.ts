@@ -1,7 +1,7 @@
 // Formato de archivo 2.x y migración desde 1.x. Funciones puras: no leen ni escriben archivos.
 // Las versiones (copias) salen del archivo (decisión D3); quien llama las guarda en el almacén de revisiones.
 // Test: node src/core/format/migrar.test.ts
-import { normalize, type Card, type Node, type Project, type Version } from "../../tree.ts";
+import { normalize, nuevaMeta, type Card, type Node, type Project, type Version } from "../../tree.ts";
 import { fail, ok, type Result } from "../result.ts";
 
 export const FORMAT = "shakes-project";
@@ -31,7 +31,7 @@ export interface ErrorFormato { code: "NOT_PROJECT" | "TOO_NEW" | "INVALID"; mes
 export interface Contexto { appVersion: string; now: string; newId: () => string }
 
 const KINDS = ["blank", "book", "script", "saga", "universe"];
-const CONOCIDOS_1X = ["book", "cards", "goal", "versions", "log", "dailyGoal", "ext", "lang", "last"];
+const CONOCIDOS_1X = ["book", "cards", "goal", "versions", "log", "dailyGoal", "ext", "lang", "last", "file"];
 const err = (code: ErrorFormato["code"], message: string) => fail<ErrorFormato>({ code, message });
 const esObjeto = (x: unknown): x is Record<string, any> => !!x && typeof x === "object" && !Array.isArray(x);
 
@@ -59,18 +59,22 @@ export function migrar(raw: unknown, ctx: Contexto): Result<Migrado, ErrorFormat
   if (!KINDS.includes((v0 ? raw : raw.book)?.kind)) return err("NOT_PROJECT", "El archivo no tiene una obra reconocible.");
   const p = normalize(JSON.parse(JSON.stringify(raw))); // copia: normalize no debe tocar la entrada
   const extras = v0 ? {} : Object.fromEntries(Object.entries(raw).filter(([k]) => !CONOCIDOS_1X.includes(k)));
+  // La app 1.5 guarda en IndexedDB un proyecto con `file` (identidad) y sin `format`: se respeta si es válido.
+  const m = !v0 && esObjeto(raw.file) && typeof raw.file.projectId === "string" && raw.file.projectId ? raw.file : null;
   const file: ShakesFile = {
-    format: FORMAT, schemaVersion: SCHEMA_VERSION, appVersion: ctx.appVersion, projectId: ctx.newId(), revision: 1, savedAt: ctx.now,
+    format: FORMAT, schemaVersion: SCHEMA_VERSION, appVersion: ctx.appVersion, projectId: m ? m.projectId : ctx.newId(), revision: m && Number.isInteger(m.revision) ? m.revision : 1, savedAt: ctx.now,
     book: p.book, cards: p.cards, goal: p.goal, dailyGoal: p.dailyGoal, log: p.log, ext: p.ext ?? {}, lang: p.lang, last: p.last,
-    extensions: Object.keys(extras).length ? { legacy: extras } : {},
+    extensions: { ...(esObjeto(m?.extensions) ? m.extensions : {}), ...(Object.keys(extras).length ? { legacy: extras } : {}) },
   };
   const ver = validarArchivo(file);
   return ver.ok ? ok({ file: ver.value, versions: p.versions }) : ver;
 }
 
 // El resto de la app sigue trabajando con `Project`: estos dos pasos convierten en ambos sentidos.
-export const aProyecto = (f: ShakesFile, versions: Version[] = []): Project => ({ book: f.book, cards: f.cards, goal: f.goal, versions, log: f.log, dailyGoal: f.dailyGoal, ext: f.ext, lang: f.lang, last: f.last });
+export const aProyecto = (f: ShakesFile, versions: Version[] = []): Project => ({ book: f.book, cards: f.cards, goal: f.goal, versions, log: f.log, dailyGoal: f.dailyGoal, ext: f.ext, lang: f.lang, last: f.last, file: { projectId: f.projectId, revision: f.revision, extensions: f.extensions } });
 
-export function aArchivo(p: Project, previo: ShakesFile, ctx: Pick<Contexto, "appVersion" | "now">): ShakesFile {
-  return { ...previo, appVersion: ctx.appVersion, revision: previo.revision + 1, savedAt: ctx.now, book: p.book, cards: p.cards, goal: p.goal, dailyGoal: p.dailyGoal, log: p.log, ext: p.ext ?? {}, lang: p.lang, last: p.last };
+// `revision`: la que se escribe ahora. Quien guarda la lleva (sube en cada escritura). Sin `p.file` se crea una identidad nueva.
+export function aArchivo(p: Project, revision: number, ctx: Pick<Contexto, "appVersion" | "now">): ShakesFile {
+  const m = p.file ?? nuevaMeta();
+  return { format: FORMAT, schemaVersion: SCHEMA_VERSION, appVersion: ctx.appVersion, projectId: m.projectId, revision, savedAt: ctx.now, book: p.book, cards: p.cards, goal: p.goal, dailyGoal: p.dailyGoal, log: p.log, ext: p.ext ?? {}, lang: p.lang, last: p.last, extensions: m.extensions };
 }

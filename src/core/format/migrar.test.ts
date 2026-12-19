@@ -9,7 +9,7 @@ const clon = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
 // 1.x con versiones, fichas con tipo antiguo y un campo desconocido
 const p1 = snapshot(newProject("book", "Novela"), "copia");
-const raw: any = { ...clon(p1), cards: [{ id: "a", type: "Personaje", name: "Ana", notes: "" }], campoRaro: { x: 1 } };
+const raw: any = { ...clon(p1), file: undefined, cards: [{ id: "a", type: "Personaje", name: "Ana", notes: "" }], campoRaro: { x: 1 } };
 const antes = JSON.stringify(raw);
 const r = migrar(raw, ctx);
 assert.ok(r.ok);
@@ -27,7 +27,14 @@ assert.ok(validarArchivo(file).ok);
 
 // Ida y vuelta: Project -> archivo -> Project conserva todo menos lo que normalize ya cambia
 const vuelta = aProyecto(file, versions);
-assert.deepEqual(clon(vuelta), clon(normalize(clon(raw))));
+const esperado = clon(normalize(clon(raw)));
+assert.deepEqual(clon({ ...vuelta, file: undefined }), clon({ ...esperado, file: undefined }));
+assert.equal(vuelta.file!.projectId, "id-1");
+
+// Proyecto de la app 1.5 guardado en IndexedDB (con `file`, sin `format`): conserva su identidad
+const conId = migrar({ ...clon(p1), file: { projectId: "fijo", revision: 7, extensions: { x: 1 } } }, ctx);
+assert.ok(conId.ok && conId.value.file.projectId === "fijo" && conId.value.file.revision === 7);
+assert.deepEqual(conId.ok && conId.value.file.extensions, { x: 1 });
 
 // Formato 0 (solo el libro)
 const v0 = migrar(clon(sampleBook()), ctx);
@@ -51,13 +58,13 @@ assert.ok(!sinId.ok && sinId.error.code === "INVALID");
 
 // Guardar: sube revision, conserva projectId y extensiones, no toca el archivo previo
 const editado = { ...vuelta, goal: 999 };
-const congelado = JSON.stringify(file);
-const f2 = aArchivo(editado, file, { appVersion: "1.5.1", now: "2026-12-21T00:00:00.000Z" });
+const congelado = JSON.stringify(vuelta);
+const f2 = aArchivo(editado, vuelta.file!.revision + 1, { appVersion: "1.5.1", now: "2026-12-21T00:00:00.000Z" });
 assert.equal(f2.revision, 2);
 assert.equal(f2.projectId, file.projectId);
 assert.equal(f2.goal, 999);
 assert.equal(f2.appVersion, "1.5.1");
 assert.deepEqual(f2.extensions, file.extensions);
-assert.equal(JSON.stringify(file), congelado, "el archivo previo no se modifica");
+assert.equal(JSON.stringify(vuelta), congelado, "el proyecto previo no se modifica");
 
 console.log("migrar ok");
