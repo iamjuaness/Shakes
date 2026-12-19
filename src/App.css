@@ -817,3 +817,16 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); cur
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
+
+/* Móvil y tableta estrecha (WRT-09): el árbol pasa arriba, los paneles laterales bajan debajo del texto y las barras se desplazan. */
+@media (max-width: 700px) {
+  .body { flex-direction: column; }
+  .sidebar { width: auto; max-height: 26vh; border-right: 0; border-bottom: 1px solid var(--line); flex: none; }
+  .findpane, .contexto { flex: none; width: auto; max-height: 38vh; border-left: 0; border-top: 1px solid var(--line); }
+  .actbar { flex: none; overflow-x: auto; border-left: 0; border-top: 1px solid var(--line); }
+  .format { overflow-x: auto; flex-wrap: nowrap; }
+  .format button { min-width: 40px; min-height: 40px; }
+  .statusbar { flex-wrap: wrap; gap: 8px 12px; padding: 6px 12px; }
+  .toolbar { flex-wrap: wrap; }
+  .dialog { width: 92vw; }
+}
