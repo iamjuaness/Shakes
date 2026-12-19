@@ -15,6 +15,8 @@
 
 ## Lectura
 
+`snapshot` poda las copias automáticas a 20 (`MAX_AUTO`, `src/tree.ts:236`). Las copias manuales no tienen tope. La fila de 100 versiones es el caso de un escritor con muchas copias manuales.
+
 - Sin versiones, una novela de 100 000 palabras pesa 0,68 MB. Serializarla cuesta 2 ms.
 - Las versiones dominan el tamaño. 20 versiones multiplican el archivo por 21.
 - Cada guardado reescribe el archivo entero. Con 100 versiones son 69 MB por guardado.
