@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { copiaEn, guardador, nombreCopia } from "./guardado.ts";
+import { copiaEn, esperaAutoguardado, guardador, nombreCopia } from "./guardado.ts";
 import { newProject, snapshot } from "./tree.ts";
 
 const disco = () => {
@@ -52,4 +52,9 @@ const roto = guardador(d3.h, undefined, undefined, { get: async () => undefined,
 const antes = d3.a.texto;
 await assert.rejects(roto.guardar(snapshot(pv, "otra")), /sin espacio/);
 assert.equal(d3.a.texto, antes);
+// tope de 3 s: seguir escribiendo no aplaza el guardado para siempre
+assert.equal(esperaAutoguardado(1000, 1000), 600);
+assert.equal(esperaAutoguardado(1000, 3700), 300);
+assert.equal(esperaAutoguardado(1000, 4000), 0);
+assert.equal(esperaAutoguardado(1000, 9000), 0);
 console.log("guardado ok");

@@ -49,3 +49,6 @@ export const nombreCopia = (titulo: string, dia: string) => `${safeName(titulo) 
 export async function copiaEn(dir: any, p: Project, dia: string): Promise<void> {
   await escribir(await dir.getFileHandle(nombreCopia(p.book.title, dia), { create: true }), serializar(p, (p.file?.revision ?? 0) + 1, true));
 }
+
+// Espera antes de autoguardar: `debounce` ms tras el último cambio, pero nunca más de `tope` ms desde el primero sin guardar.
+export const esperaAutoguardado = (primero: number, ahora: number, debounce = 600, tope = 3000) => Math.max(0, Math.min(debounce, primero + tope - ahora));

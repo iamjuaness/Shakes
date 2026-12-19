@@ -22,7 +22,7 @@ import { Guia, Recorrido } from "./Guia";
 import { modoDe, racha } from "./progreso";
 import { ToolBar } from "./ToolBar";
 import { canSavePick, pickProject, readHandle, saveProjectAs } from "./fileio";
-import { copiaEn, guardador } from "./guardado";
+import { copiaEn, esperaAutoguardado, guardador } from "./guardado";
 import type { Guardador } from "./guardado";
 import { ExportKind, exportAs } from "./exporting";
 import { Paleta } from "./Paleta";
@@ -211,15 +211,19 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     return () => { clearTimeout(primera); clearInterval(cada); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Autoguardado (600 ms): IndexedDB siempre; archivo si hay uno autorizado. Los fallos se muestran, no se tragan.
+  // Autoguardado (600 ms tras el último cambio, y como mucho 3 s tras el primero sin guardar): IndexedDB siempre; archivo si hay uno
+  // autorizado. Los fallos se muestran, no se tragan.
+  const sinGuardar = useRef<number | null>(null); // cuándo se hizo el primer cambio aún sin guardar
   useEffect(() => {
+    sinGuardar.current ??= Date.now();
     const timer = setTimeout(async () => {
+      sinGuardar.current = null;
       try { await idbSet("project", project); setWarn(""); }
       catch { setWarn(t("w.idb")); }
       if (!handle.current) return;
       try { if (await aDisco(project)) setStatus(t("st.saved", { t: new Date().toLocaleTimeString() })); }
       catch { setWarn(t("w.file")); }
-    }, 600);
+    }, esperaAutoguardado(sinGuardar.current, Date.now()));
     return () => clearTimeout(timer);
   }, [project]);
 
