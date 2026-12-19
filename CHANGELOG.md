@@ -12,6 +12,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## [Sin publicar]
 
+## [1.9.0] - 2026-12-20
+### Añadido
+- **Perfiles de salida**: cuatro de fábrica (novela impresa, novela comercial, manuscrito para editorial, libro electrónico) y los tuyos. Salen en Ctrl+K. «Guardar perfil de salida…» guarda el tuyo.
+- **Control previo**: antes de exportar, Shakes avisa de obra sin texto, capítulos sin título o vacíos, falta de título o autor, EPUB sin portada e imágenes sin texto alternativo.
+- **Validación de archivos**: EPUB, Word y PDF se comprueban antes de guardarse. Si fallan, no se escribe nada y el proyecto no cambia. El aviso dice qué falló.
+- Pruebas automáticas que exportan un libro y un guion a EPUB y Word y validan la estructura.
+
 ## [1.8.0] - 2026-12-20
 ### Añadido
 - **Jardín de ideas**: cada idea crece (semilla, brote, lista), se enlaza con otras y se convierte en capítulo o ficha sin copiar el texto.
