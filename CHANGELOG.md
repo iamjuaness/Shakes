@@ -12,6 +12,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## [Sin publicar]
 
+## [1.6.0] - 2026-12-19
+### Añadido
+- **Espacios de trabajo**: Concentración, Borrador, Consulta y Revisión. Se cambian desde la barra de estado o con Ctrl+K.
+- **Panel contextual** en Consulta: muestra el resumen de la escena y las fichas que nombra. No toma el foco del editor.
+- **Bandeja de ideas**: Ctrl+Shift+I captura una idea desde cualquier espacio. Enter la guarda y devuelve el foco al texto.
+- **Sesiones de escritura**: inicia y termina una sesión desde la barra de estado. La meta de palabras es opcional. Sin rachas ni avisos.
+- Shakes recuerda el cursor de cada capítulo y el espacio de trabajo. La posición no cuenta como cambio del archivo.
+- Botones para mostrar u ocultar el árbol y el panel de contexto. Ajustes cambia el ancho del árbol.
+- **Accesibilidad**: el editor tiene rol y etiqueta, los avisos de estado se anuncian, y un enlace «Saltar al texto» lleva el foco al editor. Se respeta prefers-reduced-motion.
+- Pantalla de trabajo adaptada a móvil y tableta estrecha (menos de 700 px).
+
 ## [1.5.0] - 2026-12-19
 ### Añadido
 - **Formato de archivo 2.x**: el archivo `.shks` lleva un identificador de proyecto y un número de revisión. Shakes lee los archivos 1.x y los convierte al abrirlos. Antes de convertir, guarda una copia del original (`.1.x.bak` junto al archivo y una copia interna).
