@@ -2,6 +2,7 @@
 // Un guion (plugin «Guion») es la otra obra posible: guion -> [actos ->] escenas (con el texto).
 // La raíz del proyecto es una obra, o una saga/universo que agrupa obras (las fichas son compartidas por todas).
 // "blank": raíz sin tipo (proyecto en blanco o raíz borrada): admite cualquier nivel como hijo directo.
+import type { EscenaMeta } from "./escena";
 import { getLang, t } from "./i18n.ts";
 import { reciprocar } from "./relations.ts";
 export type Kind = "blank" | "universe" | "saga" | "book" | "script" | "part" | "act" | "chapter" | "scene";
@@ -35,6 +36,7 @@ export interface Node {
   goal?: number; // meta de palabras de la escena
   meta?: Meta; // solo universo/saga/libro/guion
   status?: Status; // estado del capítulo/escena (borrador/revisada/final)
+  escena?: EscenaMeta; // metadatos opcionales de la escena: punto de vista, lugar, presentes, objetivo, conflicto, resultado, notas
   date?: string; // fecha en la línea de tiempo cronológica (texto libre; ordena lexicográficamente, usar ISO)
   children: Node[];
 }

@@ -12,6 +12,8 @@ import { BookMeta } from "./BookMeta";
 import { DialogHost, ask, choose, confirmAsk } from "./dialog";
 import { Ideas } from "./Ideas";
 import { Contexto } from "./Contexto";
+import { MetaEscena } from "./MetaEscena";
+import { cambiar } from "./escena";
 import { ajustar, claveDePosicion, posicionValida, type Posicion } from "./posicion";
 import { leerSesiones, minutosDe, palabrasDe, terminar, type Sesion } from "./sesion";
 import { ESPACIOS, espacioDe, preset, type Espacio } from "./espacios";
@@ -672,6 +674,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
                 {sceneCards.map((c) => <button key={c.id} className="chip" onClick={() => { setCardId(c.id); setTab("cards"); }}>{c.name}</button>)}
               </div>
             )}
+            {vista === "normal" && <MetaEscena escena={current!} cards={cards} onChange={(patch) => setBook((b) => update(b, current!.id, (n) => ({ ...n, escena: cambiar(n.escena, patch) })))} />}
             {vista === "continua" ? <Continua capitulos={scenes(libro ?? book).map((s) => s.scene)} inicial={current!.id} editor={(n) => editorDe(n)} onAbrir={(id) => { setSelected(id); setVista("normal"); }} />
               : vista === "partida" ? <Partida principal={editorDe(current!)} actual={current!.id} capitulos={scenes(libro ?? book).map((s) => s.scene)} editor={(n) => editorDe(n)} />
               : editorDe(current!)}
