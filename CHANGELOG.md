@@ -12,6 +12,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## [Sin publicar]
 
+## [2.0.0] - 2026-12-20
+Versión de consolidación. Reúne las etapas 1.5 a 1.9: base segura del formato, experiencia de escritura, inteligencia narrativa, estudio creativo y editorial, y estudio de publicación.
+
+### Añadido
+- Documento del formato `.shks` 2.x: `docs/formato-shks-2x.md`.
+- Guía de recuperación, migración y solución de problemas: `docs/recuperacion.md`.
+- Prueba de flujo de punta a punta (crear, escribir, guardar, reabrir, revisar, exportar) que corre sin pantalla.
+
+### Migración y compatibilidad
+- Shakes 2.0 abre archivos 1.x y guarda una copia del original antes de reescribirlos.
+- Shakes 1.x no abre archivos 2.x. Si necesitas volver, exporta antes tu texto.
+- Un archivo de un esquema más nuevo no se abre ni se reescribe.
+- Los plugins solo cargan si su código coincide con el sello SHA-256 de la app.
+
 ## [1.9.0] - 2026-12-20
 ### Añadido
 - **Perfiles de salida**: cuatro de fábrica (novela impresa, novela comercial, manuscrito para editorial, libro electrónico) y los tuyos. Salen en Ctrl+K. «Guardar perfil de salida…» guarda el tuyo.
