@@ -1,0 +1,63 @@
+// Ejecutar: node src/core/format/migrar.test.ts
+import assert from "node:assert/strict";
+import { newProject, normalize, sampleBook, snapshot } from "../../tree.ts";
+import { aArchivo, aProyecto, FORMAT, migrar, SCHEMA_VERSION, validarArchivo } from "./migrar.ts";
+
+let n = 0;
+const ctx = { appVersion: "1.5.0", now: "2026-12-20T10:00:00.000Z", newId: () => `id-${++n}` };
+const clon = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+
+// 1.x con versiones, fichas con tipo antiguo y un campo desconocido
+const p1 = snapshot(newProject("book", "Novela"), "copia");
+const raw: any = { ...clon(p1), cards: [{ id: "a", type: "Personaje", name: "Ana", notes: "" }], campoRaro: { x: 1 } };
+const antes = JSON.stringify(raw);
+const r = migrar(raw, ctx);
+assert.ok(r.ok);
+assert.equal(JSON.stringify(raw), antes, "la entrada no se modifica");
+const { file, versions } = r.value;
+assert.equal(file.format, FORMAT);
+assert.equal(file.schemaVersion, SCHEMA_VERSION);
+assert.equal(file.projectId, "id-1");
+assert.equal(file.revision, 1);
+assert.ok(!("versions" in file), "las versiones salen del archivo (D3)");
+assert.equal(versions.length, p1.versions.length);
+assert.equal(file.cards[0].type, "character", "tipo antiguo migrado");
+assert.deepEqual(file.extensions, { legacy: { campoRaro: { x: 1 } } }, "campo desconocido conservado");
+assert.ok(validarArchivo(file).ok);
+
+// Ida y vuelta: Project -> archivo -> Project conserva todo menos lo que normalize ya cambia
+const vuelta = aProyecto(file, versions);
+assert.deepEqual(clon(vuelta), clon(normalize(clon(raw))));
+
+// Formato 0 (solo el libro)
+const v0 = migrar(clon(sampleBook()), ctx);
+assert.ok(v0.ok && v0.value.file.book.kind === "book" && Object.keys(v0.value.file.extensions).length === 0);
+
+// Entrada ilegible: error, nunca un proyecto vacío
+for (const malo of [null, 5, "x", [], {}, { book: { kind: "otro" } }]) {
+  const e = migrar(malo, ctx);
+  assert.ok(!e.ok && e.error.code === "NOT_PROJECT", `NOT_PROJECT para ${JSON.stringify(malo)}`);
+}
+
+// Un archivo 2.x pasa tal cual; uno más nuevo se rechaza; uno roto da INVALID
+const dos = migrar(clon(file), ctx);
+assert.ok(dos.ok && dos.value.file.projectId === "id-1" && dos.value.versions.length === 0);
+const nuevo = migrar({ ...clon(file), schemaVersion: 3 }, ctx);
+assert.ok(!nuevo.ok && nuevo.error.code === "TOO_NEW");
+const roto = migrar({ ...clon(file), cards: "no" }, ctx);
+assert.ok(!roto.ok && roto.error.code === "INVALID");
+const sinId = migrar({ ...clon(file), projectId: "" }, ctx);
+assert.ok(!sinId.ok && sinId.error.code === "INVALID");
+
+// Guardar: sube revision, conserva projectId y extensiones, no toca el archivo previo
+const editado = { ...vuelta, goal: 999 };
+const congelado = JSON.stringify(file);
+const f2 = aArchivo(editado, file, { appVersion: "1.5.1", now: "2026-12-21T00:00:00.000Z" });
+assert.equal(f2.revision, 2);
+assert.equal(f2.projectId, file.projectId);
+assert.equal(f2.goal, 999);
+assert.equal(f2.appVersion, "1.5.1");
+assert.deepEqual(f2.extensions, file.extensions);
+assert.equal(JSON.stringify(file), congelado, "el archivo previo no se modifica");
+
+console.log("migrar ok");
