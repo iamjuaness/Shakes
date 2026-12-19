@@ -728,7 +728,7 @@ button.caret.open::before { transform: rotate(45deg); }
 .findpane .resultados button.on { color: var(--text); background: var(--surface); box-shadow: inset 3px 0 var(--accent), var(--shadow); }
 .findpane mark, .editor .hallado { background: #ffe066; color: #1f1b2d; border-radius: 2px; }
 .editor .hallado.activo { background: var(--accent-2); color: #fff; }
-.app.focus .findpane { display: none; }
+.app.focus .findpane, .app.focus .contexto { display: none; }
 
 /* ---------- Mesa de edición: revisión paso a paso ---------- */
 .plan { max-width: 760px; display: flex; flex-direction: column; gap: 12px; }
@@ -804,3 +804,9 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); cur
 .statusbar .espacios button[aria-pressed="true"] { background: var(--accent, #7c5cbf); color: #fff; }
 
 .statusbar button.sesion { font-size: 12px; padding: 1px 8px; }
+
+.contexto { flex: none; width: 300px; overflow: auto; padding: 12px; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.contexto h2 { margin: 0; font-size: 14px; }
+.contexto details { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.contexto summary { cursor: pointer; font-weight: 600; }
+.contexto .notas { white-space: pre-wrap; margin: 6px 0; font-size: 13px; color: var(--muted); }

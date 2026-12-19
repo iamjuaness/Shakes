@@ -11,6 +11,7 @@ import { desenlazar, enlazar } from "./relations";
 import { BookMeta } from "./BookMeta";
 import { DialogHost, ask, choose, confirmAsk } from "./dialog";
 import { Ideas } from "./Ideas";
+import { Contexto } from "./Contexto";
 import { ajustar, claveDePosicion, posicionValida, type Posicion } from "./posicion";
 import { leerSesiones, minutosDe, palabrasDe, terminar, type Sesion } from "./sesion";
 import { ESPACIOS, espacioDe, preset, type Espacio } from "./espacios";
@@ -183,6 +184,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const settings = useSettings();
   const [focus, setFocus] = useState(false);
   const [ideasAbiertas, setIdeasAbiertas] = useState(false);
+  const [panel, setPanel] = useState(false); // panel contextual (espacio Consulta)
   // Sesión de escritura: opcional, sin meta obligatoria. Solo vive mientras la app está abierta; al terminar queda en project.ext.sesiones.
   const [sesion, setSesion] = useState<Sesion | null>(null);
   const [, tic] = useState(0);
@@ -326,11 +328,11 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     ...plug.plugins.filter((p) => p.code && !TOOLS.some((x) => x.id === p.tool)).flatMap((p) => loadTool(p) ?? []),
   ];
   const toolName = (x: ToolPlugin) => tr("tool." + x.id, x.name);
-  const espacio = espacioDe({ tab, focus, vista });
+  const espacio = espacioDe({ tab, focus, vista, panel });
   const irAEspacio = (e: Espacio) => {
     const p = preset(e);
     if (!tabs.some((x) => x.id === p.tab)) return;
-    setTab(p.tab); setFocus(p.focus); setVista(p.vista);
+    setTab(p.tab); setFocus(p.focus); setVista(p.vista); setPanel(p.panel);
   };
   useEffect(() => {
     const k = claveActual();
@@ -706,6 +708,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           <span>{t("st.words", { n: words })}{goal > 0 && t("st.pct", { n: Math.round((words / goal) * 100) })}</span>
         </div>
       </main>
+      {panel && tab === "book" && editable && !focus && <Contexto escena={current!} fichas={sceneCards} onAbrir={(id) => { setCardId(id); setTab("cards"); }} />}
       {buscar && <PanelBuscar key="buscar" k={buscar.k} reemplazo={buscar.reemplazo} book={book} actual={tab === "book" ? current?.id : undefined} editor={() => editorActivo.current}
         onOpen={(id, n) => { pendiente.current = n; openScene(id); }} onReplaceAll={replaceEverywhere} onClose={() => setBuscar(null)} />}
       {!settings.sencillo && <ToolBar tools={tools} name={toolName} tab={tab} onTab={setTab} host={host} />}

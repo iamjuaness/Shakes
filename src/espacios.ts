@@ -4,15 +4,15 @@
 export const ESPACIOS = ["focus", "draft", "research", "review"] as const;
 export type Espacio = (typeof ESPACIOS)[number];
 export type VistaEditor = "normal" | "continua" | "partida";
-export interface Estado { tab: string; focus: boolean; vista: VistaEditor }
+export interface Estado { tab: string; focus: boolean; vista: VistaEditor; panel: boolean } // panel: el panel contextual de la derecha
 
-// Research = dos capítulos a la vez (el segundo editor sirve para consultar). Review = la pestaña de cambios y comentarios.
+// Research = el panel contextual (las fichas que nombra la escena). Review = la pestaña de cambios y comentarios.
 export const preset = (e: Espacio): Estado => ({
-  focus: { tab: "book", focus: true, vista: "normal" },
-  draft: { tab: "book", focus: false, vista: "normal" },
-  research: { tab: "book", focus: false, vista: "partida" },
-  review: { tab: "review", focus: false, vista: "normal" },
+  focus: { tab: "book", focus: true, vista: "normal", panel: false },
+  draft: { tab: "book", focus: false, vista: "normal", panel: false },
+  research: { tab: "book", focus: false, vista: "normal", panel: true },
+  review: { tab: "review", focus: false, vista: "normal", panel: false },
 })[e] as Estado;
 
-export const espacioDe = ({ tab, focus, vista }: Estado): Espacio | null =>
-  focus ? "focus" : tab === "review" ? "review" : tab !== "book" ? null : vista === "partida" ? "research" : vista === "normal" ? "draft" : null;
+export const espacioDe = ({ tab, focus, vista, panel }: Estado): Espacio | null =>
+  focus ? "focus" : tab === "review" ? "review" : tab !== "book" || vista !== "normal" ? null : panel ? "research" : "draft";
