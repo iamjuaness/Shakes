@@ -11,6 +11,7 @@ import { desenlazar, enlazar } from "./relations";
 import { BookMeta } from "./BookMeta";
 import { DialogHost, ask, choose, confirmAsk } from "./dialog";
 import { Ideas } from "./Ideas";
+import { ESPACIOS, espacioDe, preset, type Espacio } from "./espacios";
 import { anadirIdea, leerIdeas, quitarIdea } from "./bandeja";
 import { almacenIdb, idbGet, idbSet, recentAdd } from "./store";
 import { PluginState, activeTheme, allSceneTemplates, allStructures, install, themeCss } from "./plugins";
@@ -284,6 +285,12 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     ...plug.plugins.filter((p) => p.code && !TOOLS.some((x) => x.id === p.tool)).flatMap((p) => loadTool(p) ?? []),
   ];
   const toolName = (x: ToolPlugin) => tr("tool." + x.id, x.name);
+  const espacio = espacioDe({ tab, focus, vista });
+  const irAEspacio = (e: Espacio) => {
+    const p = preset(e);
+    if (!tabs.some((x) => x.id === p.tab)) return;
+    setTab(p.tab); setFocus(p.focus); setVista(p.vista);
+  };
   const tabs = [
     ...[...TABS, "plugins" as const].map((k) => ({ id: k as string, label: t(`tab.${k}`) })),
     ...tools.filter((x) => x.Panel && modoDe(x.id)).map((x) => ({ id: x.id, label: toolName(x) })), // herramientas que tienen sitio en un modo
@@ -455,6 +462,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
         { grupo: t("g.file"), nombre: t("file.save"), run: saveNow }, { grupo: t("g.file"), nombre: t("file.saveas"), run: saveAs },
         ...(["pdf", "docx", "epub", "md", "html"] as const).map((k) => ({ grupo: t("file.exportH"), nombre: t(`export.${k}`), run: () => void exportar(k) })),
         { grupo: t("g.insert"), nombre: t("idea.titulo"), run: () => setIdeasAbiertas(true) },
+        ...ESPACIOS.map((e) => ({ grupo: t("esp.titulo"), nombre: t(`esp.${e}` as "esp.focus"), run: () => irAEspacio(e) })),
         { grupo: t("g.view"), nombre: t("view.focus"), run: () => { setTab("book"); setFocus(true); } },
         { grupo: t("g.view"), nombre: settings.sencillo ? t("simple.full") : t("simple.on"), run: () => saveSettings({ sencillo: !settings.sencillo }) },
         { grupo: t("g.view"), nombre: settings.quiet ? t("view.check") : t("view.quiet"), run: () => saveSettings({ quiet: !settings.quiet }) },
@@ -621,6 +629,9 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           </div>
         )}
         <div className="statusbar">
+          <span className="espacios" role="group" aria-label={t("esp.titulo")}>
+            {ESPACIOS.map((e) => <button key={e} aria-pressed={espacio === e} title={t(`esp.${e}.d` as "esp.focus.d")} onClick={() => irAEspacio(e)}>{t(`esp.${e}` as "esp.focus")}</button>)}
+          </span>
           {warn ? <span className={warn.startsWith("⚠") ? "warn" : "ok"}>{warn}</span> : fileName ? <span>{`${fileName} · ${status || t("st.open")}`}</span>
             : <span className="unsaved">{status || t("st.unsaved")}{!pending && <button onClick={saveAs} title="Ctrl+S">{t("st.saveHere")}</button>}</span>}
           {pending && <button onClick={reconnect}>{t("st.reconnect", { name: pending.name })}</button>}

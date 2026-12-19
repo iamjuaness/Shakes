@@ -798,3 +798,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); cur
 .panel.emociones h2 { margin: 18px 0 6px; }
 .panel.emociones section h3 { margin: 10px 0 4px; font-size: 14px; color: var(--muted); }
 .panel .row.chips { flex-wrap: wrap; }
+
+.statusbar .espacios { display: inline-flex; gap: 2px; margin-right: 8px; }
+.statusbar .espacios button { font-size: 12px; padding: 1px 8px; }
+.statusbar .espacios button[aria-pressed="true"] { background: var(--accent, #7c5cbf); color: #fff; }
