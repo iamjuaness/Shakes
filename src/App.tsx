@@ -542,7 +542,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const enRacha = racha(project.log, project.dailyGoal, project.ext?.metas?.libres, today());
 
   return (
-    <div className={`app ${settings.arbol ? "" : "sin-arbol"} ${focus ? "focus" : ""} ${settings.quiet ? "quiet" : ""} ${settings.foco ? "foco-parrafo" : ""} ${settings.sencillo ? "sencilla" : ""}`}
+    <div className={`app ${settings.arbol ? "" : "sin-arbol"} ${focus ? "focus" : ""} ${settings.quiet ? "quiet" : ""} ${(settings.ocultar ?? []).map((k) => "sin-" + k).join(" ")} ${settings.foco ? "foco-parrafo" : ""} ${settings.sencillo ? "sencilla" : ""}`}
       style={{ "--sidebar-w": settings.anchoArbol + "px", "--editor-size": settings.fontSize + "px", "--editor-width": settings.width + "px", "--editor-lh": settings.interlineado, "--editor-ls": settings.espaciado + "em", ...(LETRAS[settings.letra] ? { "--editor-font": LETRAS[settings.letra] } : {}) } as React.CSSProperties}>
       <DialogHost />
       <a className="saltar" href="#texto" onClick={(e) => { e.preventDefault(); editorActivo.current?.commands.focus(); }}>{t("a11y.saltar")}</a>

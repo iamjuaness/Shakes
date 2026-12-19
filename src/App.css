@@ -232,6 +232,7 @@ input.title:hover { border-color: var(--line); }
 .editor .ProseMirror hr::after { content: "* * *"; letter-spacing: 0.4em; }
 .editor .ProseMirror hr.ProseMirror-selectednode { outline: 2px solid var(--accent-soft); }
 /* Escribir sin revisar: los subrayados siguen calculándose pero no se ven (callar al crítico interno mientras se escribe). */
+.app.sin-repe .editor .repe, .app.sin-muleti .editor .muleti, .app.sin-lint .editor [class*="lint-"] { text-decoration: none; background: none; }
 .app.quiet .editor :is(.ortografia, .repe, .muleti, [class*="lint-"]) { text-decoration: none; background: none; }
 .empty { color: var(--muted); text-align: center; margin: 0; padding: 30vh 16px 0; line-height: 1.6; }
 
