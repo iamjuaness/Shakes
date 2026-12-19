@@ -72,14 +72,14 @@ progress::-moz-progress-bar { background: var(--accent); }
 
 /* ---------- Barra lateral ---------- */
 .sidebar {
-  width: 280px;
+  width: var(--sidebar-w, 280px);
   background: var(--panel);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   overflow: auto;
 }
-.app.focus .sidebar, .app.focus .actbar { display: none; }
+.app.focus .sidebar, .app.focus .actbar, .app.sin-arbol .sidebar { display: none; }
 /* ---------- Barra superior estilo Word: pestañas + cinta ---------- */
 .topbar { background: var(--panel); border-bottom: 1px solid var(--line); }
 .app.focus .topbar { opacity: 0.12; transition: opacity 0.2s; }
@@ -312,6 +312,10 @@ input.title:hover { border-color: var(--line); }
 .dialog .row { display: flex; justify-content: flex-end; gap: 8px; }
 .dialog .options { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow: auto; }
 .dialog .options button { text-align: left; }
+.dialog.ideas { width: min(520px, 92vw); }
+.dialog.ideas textarea { resize: vertical; font: inherit; padding: 8px; }
+.dialog.ideas li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
+.dialog.ideas ul { list-style: none; margin: 0; padding: 0; }
 
 /* ---------- Mapa ---------- */
 .hint { display: flex; align-items: center; gap: 8px; margin: 8px 20px 0; }
@@ -724,7 +728,7 @@ button.caret.open::before { transform: rotate(45deg); }
 .findpane .resultados button.on { color: var(--text); background: var(--surface); box-shadow: inset 3px 0 var(--accent), var(--shadow); }
 .findpane mark, .editor .hallado { background: #ffe066; color: #1f1b2d; border-radius: 2px; }
 .editor .hallado.activo { background: var(--accent-2); color: #fff; }
-.app.focus .findpane { display: none; }
+.app.focus .findpane, .app.focus .contexto { display: none; }
 
 /* ---------- Mesa de edición: revisión paso a paso ---------- */
 .plan { max-width: 760px; display: flex; flex-direction: column; gap: 12px; }
@@ -794,3 +798,35 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); cur
 .panel.emociones h2 { margin: 18px 0 6px; }
 .panel.emociones section h3 { margin: 10px 0 4px; font-size: 14px; color: var(--muted); }
 .panel .row.chips { flex-wrap: wrap; }
+
+.statusbar .espacios { display: inline-flex; gap: 2px; margin-right: 8px; }
+.statusbar .espacios button { font-size: 12px; padding: 1px 8px; }
+.statusbar .espacios button[aria-pressed="true"] { background: var(--accent, #7c5cbf); color: #fff; }
+
+.statusbar button.sesion { font-size: 12px; padding: 1px 8px; }
+
+.contexto { flex: none; width: 300px; overflow: auto; padding: 12px; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.contexto h2 { margin: 0; font-size: 14px; }
+.contexto details { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.contexto summary { cursor: pointer; font-weight: 600; }
+.contexto .notas { white-space: pre-wrap; margin: 6px 0; font-size: 13px; color: var(--muted); }
+
+/* Accesibilidad: enlace para saltar al texto (visible solo con el foco) y menos movimiento si el sistema lo pide. */
+.saltar { position: absolute; left: 8px; top: -48px; z-index: 100; padding: 8px 12px; background: var(--accent); color: var(--on-accent, #fff); border-radius: 6px; }
+.saltar:focus { top: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+
+/* Móvil y tableta estrecha (WRT-09): el árbol pasa arriba, los paneles laterales bajan debajo del texto y las barras se desplazan. */
+@media (max-width: 700px) {
+  .body { flex-direction: column; }
+  .sidebar { width: auto; max-height: 26vh; border-right: 0; border-bottom: 1px solid var(--line); flex: none; }
+  .findpane, .contexto { flex: none; width: auto; max-height: 38vh; border-left: 0; border-top: 1px solid var(--line); }
+  .actbar { flex: none; overflow-x: auto; border-left: 0; border-top: 1px solid var(--line); }
+  .format { overflow-x: auto; flex-wrap: nowrap; }
+  .format button { min-width: 40px; min-height: 40px; }
+  .statusbar { flex-wrap: wrap; gap: 8px 12px; padding: 6px 12px; }
+  .toolbar { flex-wrap: wrap; }
+  .dialog { width: 92vw; }
+}

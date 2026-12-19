@@ -19,6 +19,8 @@ export interface Settings {
   interlineado: number; // alto de línea del editor
   espaciado: number; // espacio entre letras, en em
   foco: boolean; // atenúa todo menos el párrafo en que se escribe
+  arbol: boolean; // muestra el árbol del manuscrito a la izquierda (WRT-02: paneles a gusto del escritor)
+  anchoArbol: number; // ancho del árbol, en px
 }
 export type Letra = "auto" | "serif" | "sans" | "atkinson" | "opendyslexic";
 export const LETRAS: Record<Letra, string | null> = {
@@ -29,7 +31,7 @@ export const LETRAS: Record<Letra, string | null> = {
   opendyslexic: '"OpenDyslexic", system-ui, sans-serif',
 };
 
-export const DEFAULTS: Settings = { lang: detectLang(), theme: "auto", copyMinutes: 10, checkUpdates: true, spell: true, quiet: false, fontSize: 19, width: 700, tour: false, sencillo: true, letra: "auto", interlineado: 1.75, espaciado: 0, foco: false };
+export const DEFAULTS: Settings = { lang: detectLang(), theme: "auto", copyMinutes: 10, checkUpdates: true, spell: true, quiet: false, fontSize: 19, width: 700, tour: false, sencillo: true, letra: "auto", interlineado: 1.75, espaciado: 0, foco: false, arbol: true, anchoArbol: 280 };
 
 let cur: Settings = DEFAULTS;
 const subs = new Set<() => void>();

@@ -10,6 +10,12 @@ import Tree from "./TreeView";
 import { desenlazar, enlazar } from "./relations";
 import { BookMeta } from "./BookMeta";
 import { DialogHost, ask, choose, confirmAsk } from "./dialog";
+import { Ideas } from "./Ideas";
+import { Contexto } from "./Contexto";
+import { ajustar, claveDePosicion, posicionValida, type Posicion } from "./posicion";
+import { leerSesiones, minutosDe, palabrasDe, terminar, type Sesion } from "./sesion";
+import { ESPACIOS, espacioDe, preset, type Espacio } from "./espacios";
+import { anadirIdea, leerIdeas, quitarIdea } from "./bandeja";
 import { almacenIdb, idbGet, idbSet, recentAdd } from "./store";
 import { PluginState, activeTheme, allSceneTemplates, allStructures, install, themeCss } from "./plugins";
 import { PluginsPanel } from "./PluginsPanel";
@@ -80,7 +86,7 @@ function SceneEditor({ html, onChange, tools, host, lang, formato, comentarios, 
     extensions: [StarterKit, SpAttr, Resaltar, ParrafoActual, ...(guion(formato) ? [] : EXTRAS), comentariosEnTexto(() => notasRef.current), ...(formato === "poetry" ? [Verso] : []), ...(lang ? [ortografia(lang, () => hostRef.current.cards, (m) => hostRef.current.notify(m))] : []), ...tools.flatMap((t) => t.extensions?.(() => hostRef.current) ?? [])],
     content: html,
     autofocus: compacto ? false : "end",
-    editorProps: { attributes: { spellcheck: "false", lang: host.bookLang } },
+    editorProps: { attributes: { spellcheck: "false", lang: host.bookLang, role: "textbox", "aria-multiline": "true", "aria-label": t("a11y.texto") } },
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
   });
   useEffect(() => { if (!editor || !onEditor) return; onEditor(editor); return () => onEditor(null); }, [editor]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -133,6 +139,8 @@ function SceneEditor({ html, onChange, tools, host, lang, formato, comentarios, 
 // `hidden`: la pantalla de inicio está encima (Nuevo…); App sigue montada para no perder el estado ni el autoguardado.
 export default function App({ initial, handle: savedHandle, granted, onNew, onClose, update: info, onUpdate, hidden = false }: { initial: Project; handle: any; granted: boolean; onNew: () => void; onClose: () => void; update: Update | null; onUpdate: (u: Update | null) => void; hidden?: boolean }) {
   const [project, setProject] = useState<Project>(initial);
+  const proyRef = useRef(project);
+  proyRef.current = project;
   const { book, cards, goal } = project;
   const setBook = (f: (b: Node) => Node) => setProject((p) => ({ ...p, book: f(p.book) }));
   const setCards = (f: (c: Card[]) => Card[]) => setProject((p) => ({ ...p, cards: f(p.cards) }));
@@ -145,16 +153,55 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const [buscar, setBuscar] = useState<{ reemplazo: boolean; k: number } | null>(null); // panel Buscar abierto
   const editorActivo = useRef<Editor | null>(null);
   const pendiente = useRef<number | null>(null); // coincidencia que elegir cuando se abra el capítulo
+  // Posición de trabajo (cursor por capítulo y espacio): vive en IndexedDB, fuera del proyecto, para no escribir el archivo al mover el cursor.
+  const posicion = useRef<Posicion>({ cursor: {} });
+  const posCargada = useRef(false);
+  const selRef = useRef(selected);
+  selRef.current = selected;
+  const posTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const claveActual = () => { const id = proyRef.current.file?.projectId; return id ? claveDePosicion(id) : null; };
+  const guardarPosicion = () => {
+    clearTimeout(posTimer.current);
+    posTimer.current = setTimeout(() => { const k = claveActual(); if (k && posCargada.current) idbSet(k, posicion.current).catch(() => {}); }, 500);
+  };
+  const restaurarCursor = (e: Editor) => {
+    const c = ajustar(posicion.current.cursor[selRef.current], e.state.doc.content.size);
+    if (c) e.chain().setTextSelection(c).scrollIntoView().run();
+  };
   const alEditor = (e: Editor | null) => {
     editorActivo.current = e;
     if (!e) return;
     const n = pendiente.current;
     pendiente.current = null;
-    setTimeout(() => (n === null ? repintar(e) : irA(e, n)), 30); // tras el autofoco del editor recién creado
+    e.on("selectionUpdate", ({ editor }) => {
+      const { from, to } = editor.state.selection;
+      posicion.current.cursor[selRef.current] = { from, to };
+      guardarPosicion();
+    });
+    setTimeout(() => { if (n === null) { restaurarCursor(e); repintar(e); } else irA(e, n); }, 30); // tras el autofoco del editor recién creado
   };
   const [rev, setRev] = useState(0); // fuerza recrear el editor cuando el texto cambia desde fuera (reemplazar, restaurar)
   const settings = useSettings();
   const [focus, setFocus] = useState(false);
+  const [ideasAbiertas, setIdeasAbiertas] = useState(false);
+  const [panel, setPanel] = useState(false); // panel contextual (espacio Consulta)
+  // Sesión de escritura: opcional, sin meta obligatoria. Solo vive mientras la app está abierta; al terminar queda en project.ext.sesiones.
+  const [sesion, setSesion] = useState<Sesion | null>(null);
+  const [, tic] = useState(0);
+  useEffect(() => { if (!sesion) return; const id = setInterval(() => tic((x) => x + 1), 30_000); return () => clearInterval(id); }, [sesion]);
+  async function iniciarSesion() {
+    const m = await ask(t("ses.meta"), "");
+    if (m === null) return;
+    const meta = parseInt(m, 10);
+    setSesion({ inicio: new Date().toISOString(), palabras0: totalWords(book), ...(meta > 0 ? { meta } : {}) });
+  }
+  function terminarSesion() {
+    if (!sesion) return;
+    const r = terminar(leerSesiones(project.ext), sesion, new Date(), totalWords(book));
+    setProject((p) => ({ ...p, ext: { ...p.ext, sesiones: r.historial } }));
+    setSesion(null);
+    flash(t("ses.fin", { m: r.registro.minutos, n: r.registro.palabras }));
+  }
   const [vista, setVista] = useState<Vista>("normal");
   const [fileName, setFileName] = useState("");
   const [status, setStatus] = useState("");
@@ -281,6 +328,28 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     ...plug.plugins.filter((p) => p.code && !TOOLS.some((x) => x.id === p.tool)).flatMap((p) => loadTool(p) ?? []),
   ];
   const toolName = (x: ToolPlugin) => tr("tool." + x.id, x.name);
+  const espacio = espacioDe({ tab, focus, vista, panel });
+  const irAEspacio = (e: Espacio) => {
+    const p = preset(e);
+    if (!tabs.some((x) => x.id === p.tab)) return;
+    setTab(p.tab); setFocus(p.focus); setVista(p.vista); setPanel(p.panel);
+  };
+  useEffect(() => {
+    const k = claveActual();
+    if (!k) return;
+    idbGet<unknown>(k).then((x) => {
+      posicion.current = posicionValida(x);
+      posCargada.current = true;
+      if (editorActivo.current) restaurarCursor(editorActivo.current);
+      const e = posicion.current.espacio as Espacio | undefined;
+      if (e && e !== "review" && ESPACIOS.includes(e)) irAEspacio(e);
+    }).catch(() => { posCargada.current = true; });
+  }, [project.file?.projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!posCargada.current || !espacio || posicion.current.espacio === espacio) return;
+    posicion.current.espacio = espacio;
+    guardarPosicion();
+  }, [espacio]); // eslint-disable-line react-hooks/exhaustive-deps
   const tabs = [
     ...[...TABS, "plugins" as const].map((k) => ({ id: k as string, label: t(`tab.${k}`) })),
     ...tools.filter((x) => x.Panel && modoDe(x.id)).map((x) => ({ id: x.id, label: toolName(x) })), // herramientas que tienen sitio en un modo
@@ -355,7 +424,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
 
   // Atajos: Ctrl+S/Shift+S/N/O/F/, y Esc (salir de concentración). `keys` guarda siempre las funciones del último render.
   const keys = useRef<Record<string, () => void>>({});
-  keys.current = { s: saveNow, S: saveAs, n: onNew, o: openFile, f: () => setBuscar((b) => ({ reemplazo: false, k: (b?.k ?? 0) + 1 })), h: () => setBuscar((b) => ({ reemplazo: true, k: (b?.k ?? 0) + 1 })), ",": () => setTab("settings") };
+  keys.current = { s: saveNow, S: saveAs, n: onNew, o: openFile, f: () => setBuscar((b) => ({ reemplazo: false, k: (b?.k ?? 0) + 1 })), h: () => setBuscar((b) => ({ reemplazo: true, k: (b?.k ?? 0) + 1 })), ",": () => setTab("settings"), I: () => setIdeasAbiertas(true) };
   const hiddenRef = useRef(hidden);
   hiddenRef.current = hidden;
   useEffect(() => {
@@ -363,7 +432,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
       if (hiddenRef.current) return;
       if (e.key === "Escape") return setFocus(false);
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-      const k = e.shiftKey && e.key.toLowerCase() === "s" ? "S" : e.key.toLowerCase();
+      const k = e.shiftKey && ["s", "i"].includes(e.key.toLowerCase()) ? e.key.toUpperCase() : e.key.toLowerCase();
       const run = keys.current[k];
       if (run) { e.preventDefault(); run(); }
     };
@@ -438,9 +507,13 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const enRacha = racha(project.log, project.dailyGoal, project.ext?.metas?.libres, today());
 
   return (
-    <div className={`app ${focus ? "focus" : ""} ${settings.quiet ? "quiet" : ""} ${settings.foco ? "foco-parrafo" : ""} ${settings.sencillo ? "sencilla" : ""}`}
-      style={{ "--editor-size": settings.fontSize + "px", "--editor-width": settings.width + "px", "--editor-lh": settings.interlineado, "--editor-ls": settings.espaciado + "em", ...(LETRAS[settings.letra] ? { "--editor-font": LETRAS[settings.letra] } : {}) } as React.CSSProperties}>
+    <div className={`app ${settings.arbol ? "" : "sin-arbol"} ${focus ? "focus" : ""} ${settings.quiet ? "quiet" : ""} ${settings.foco ? "foco-parrafo" : ""} ${settings.sencillo ? "sencilla" : ""}`}
+      style={{ "--sidebar-w": settings.anchoArbol + "px", "--editor-size": settings.fontSize + "px", "--editor-width": settings.width + "px", "--editor-lh": settings.interlineado, "--editor-ls": settings.espaciado + "em", ...(LETRAS[settings.letra] ? { "--editor-font": LETRAS[settings.letra] } : {}) } as React.CSSProperties}>
       <DialogHost />
+      <a className="saltar" href="#texto" onClick={(e) => { e.preventDefault(); editorActivo.current?.commands.focus(); }}>{t("a11y.saltar")}</a>
+      {ideasAbiertas && !hidden && <Ideas ideas={leerIdeas(project.ext)} onClose={() => setIdeasAbiertas(false)}
+        onAdd={(x) => setProject((p) => ({ ...p, ext: { ...p.ext, ideas: anadirIdea(leerIdeas(p.ext), x) } }))}
+        onRemove={(id) => setProject((p) => ({ ...p, ext: { ...p.ext, ideas: quitarIdea(leerIdeas(p.ext), id) } }))} />}
       {!settings.tour && !hidden && <Recorrido sencillo={settings.sencillo} onTab={(id) => tabs.some((x) => x.id === id) && setTab(id)} />}
       <Paleta acciones={() => [
         ...tabs.map((x) => ({ grupo: t("pal.ir"), nombre: x.label, run: () => setTab(x.id) })),
@@ -448,6 +521,9 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
         { grupo: t("g.file"), nombre: t("file.new"), run: onNew }, { grupo: t("g.file"), nombre: t("file.open"), run: openFile },
         { grupo: t("g.file"), nombre: t("file.save"), run: saveNow }, { grupo: t("g.file"), nombre: t("file.saveas"), run: saveAs },
         ...(["pdf", "docx", "epub", "md", "html"] as const).map((k) => ({ grupo: t("file.exportH"), nombre: t(`export.${k}`), run: () => void exportar(k) })),
+        { grupo: t("g.insert"), nombre: t("idea.titulo"), run: () => setIdeasAbiertas(true) },
+        { grupo: t("esp.titulo"), nombre: sesion ? t("ses.terminar") : t("ses.iniciar"), run: () => void (sesion ? terminarSesion() : iniciarSesion()) },
+        ...ESPACIOS.map((e) => ({ grupo: t("esp.titulo"), nombre: t(`esp.${e}` as "esp.focus"), run: () => irAEspacio(e) })),
         { grupo: t("g.view"), nombre: t("view.focus"), run: () => { setTab("book"); setFocus(true); } },
         { grupo: t("g.view"), nombre: settings.sencillo ? t("simple.full") : t("simple.on"), run: () => saveSettings({ sencillo: !settings.sencillo }) },
         { grupo: t("g.view"), nombre: settings.quiet ? t("view.check") : t("view.quiet"), run: () => saveSettings({ quiet: !settings.quiet }) },
@@ -614,10 +690,20 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           </div>
         )}
         <div className="statusbar">
-          {warn ? <span className={warn.startsWith("⚠") ? "warn" : "ok"}>{warn}</span> : fileName ? <span>{`${fileName} · ${status || t("st.open")}`}</span>
+          <span className="espacios" role="group" aria-label={t("esp.titulo")}>
+            {ESPACIOS.map((e) => <button key={e} aria-pressed={espacio === e} title={t(`esp.${e}.d` as "esp.focus.d")} onClick={() => irAEspacio(e)}>{t(`esp.${e}` as "esp.focus")}</button>)}
+          </span>
+          <span className="espacios" role="group" aria-label={t("pan.titulo")}>
+            <button aria-pressed={settings.arbol} onClick={() => saveSettings({ arbol: !settings.arbol })}>{t("pan.arbol")}</button>
+            <button aria-pressed={panel} onClick={() => setPanel(!panel)}>{t("ctx.titulo")}</button>
+          </span>
+          {warn ? <span role={warn.startsWith("⚠") ? "alert" : "status"} className={warn.startsWith("⚠") ? "warn" : "ok"}>{warn}</span> : fileName ? <span>{`${fileName} · ${status || t("st.open")}`}</span>
             : <span className="unsaved">{status || t("st.unsaved")}{!pending && <button onClick={saveAs} title="Ctrl+S">{t("st.saveHere")}</button>}</span>}
           {pending && <button onClick={reconnect}>{t("st.reconnect", { name: pending.name })}</button>}
           <span className="spacer" />
+          {sesion
+            ? <button className="sesion" title={t("ses.terminar")} onClick={terminarSesion}>⏱ {t(sesion.meta ? "ses.en.meta" : "ses.en", { m: minutosDe(sesion, new Date()), n: palabrasDe(sesion, words), g: sesion.meta ?? 0 })} · {t("ses.terminar")}</button>
+            : <button className="sesion" onClick={() => void iniciarSesion()}>{t("ses.iniciar")}</button>}
           <select className="langsel" aria-label={t("book.lang")} title={t("book.lang")} value={bookLang} onChange={(e) => setProject((p) => ({ ...p, lang: e.target.value }))}>
             {langs.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
           </select>
@@ -627,6 +713,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           <span>{t("st.words", { n: words })}{goal > 0 && t("st.pct", { n: Math.round((words / goal) * 100) })}</span>
         </div>
       </main>
+      {panel && tab === "book" && editable && !focus && <Contexto escena={current!} fichas={sceneCards} onAbrir={(id) => { setCardId(id); setTab("cards"); }} />}
       {buscar && <PanelBuscar key="buscar" k={buscar.k} reemplazo={buscar.reemplazo} book={book} actual={tab === "book" ? current?.id : undefined} editor={() => editorActivo.current}
         onOpen={(id, n) => { pendiente.current = n; openScene(id); }} onReplaceAll={replaceEverywhere} onClose={() => setBuscar(null)} />}
       {!settings.sencillo && <ToolBar tools={tools} name={toolName} tab={tab} onTab={setTab} host={host} />}
