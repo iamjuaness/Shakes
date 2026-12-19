@@ -2334,6 +2334,17 @@ Paquetes:
 - `docs/ux/writing-workspace-research.md`
 - `tests/fixtures/projects/`
 
+### Pendientes diferidos (decisión 2026-12-19)
+
+La etapa 0 se cierra sin estos puntos. Se completan antes del release 2.0.0.
+
+| ID | Pendiente | Bloquea |
+|---|---|---|
+| S0-05 | Corpus de proyectos `.shks` reales anonimizados. | Prueba final del migrador (etapa 1, paquete B). |
+| S0-10 | Pruebas de usabilidad con 3 escritores (protocolo en `docs/ux/writing-workspace-research.md`). | Criterios del release 1.6. |
+| S0-03 | Builds de Tauri en Windows y macOS. | Cierre de la etapa 1. |
+| S0-08 | Medir apertura en la interfaz y en macOS. | NFR-003. |
+
 ### Criterios de cierre
 
 - `npm test`, `npx tsc --noEmit` y builds de plataformas soportadas tienen un resultado de referencia.
