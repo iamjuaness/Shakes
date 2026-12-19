@@ -851,3 +851,6 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); cur
 .historia .acciones { margin-left: auto; display: flex; gap: 4px; }
 .historia table.matriz { border-collapse: collapse; }
 .historia table.matriz th, .historia table.matriz td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; }
+
+.ideas .jardin li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ideas .reto { font-style: italic; }
