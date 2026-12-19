@@ -44,6 +44,13 @@ flowchart TD
 | `Ctrl+K` | Paleta de acciones |
 | `Ctrl+,` | Ajustes |
 | `Esc` | Salir del modo concentración |
+| `Ctrl+F` / `Ctrl+H` | Buscar / Buscar y reemplazar |
+| `Ctrl+Shift+I` | Capturar una idea (bandeja de ideas) |
+| `Tab` desde el inicio | Primer enlace: «Saltar al texto» lleva el foco al editor |
+| `Alt+↑` / `Alt+↓` | Mover el elemento del árbol |
+| `F2` / `Supr` | Renombrar / eliminar el elemento del árbol |
+
+Los espacios (Concentración, Borrador, Consulta y Revisión), las sesiones y la captura de ideas también están en `Ctrl+K`.
 
 ## Flujo de guardado
 

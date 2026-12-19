@@ -86,7 +86,7 @@ function SceneEditor({ html, onChange, tools, host, lang, formato, comentarios, 
     extensions: [StarterKit, SpAttr, Resaltar, ParrafoActual, ...(guion(formato) ? [] : EXTRAS), comentariosEnTexto(() => notasRef.current), ...(formato === "poetry" ? [Verso] : []), ...(lang ? [ortografia(lang, () => hostRef.current.cards, (m) => hostRef.current.notify(m))] : []), ...tools.flatMap((t) => t.extensions?.(() => hostRef.current) ?? [])],
     content: html,
     autofocus: compacto ? false : "end",
-    editorProps: { attributes: { spellcheck: "false", lang: host.bookLang } },
+    editorProps: { attributes: { spellcheck: "false", lang: host.bookLang, role: "textbox", "aria-multiline": "true", "aria-label": t("a11y.texto") } },
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
   });
   useEffect(() => { if (!editor || !onEditor) return; onEditor(editor); return () => onEditor(null); }, [editor]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -510,6 +510,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     <div className={`app ${focus ? "focus" : ""} ${settings.quiet ? "quiet" : ""} ${settings.foco ? "foco-parrafo" : ""} ${settings.sencillo ? "sencilla" : ""}`}
       style={{ "--editor-size": settings.fontSize + "px", "--editor-width": settings.width + "px", "--editor-lh": settings.interlineado, "--editor-ls": settings.espaciado + "em", ...(LETRAS[settings.letra] ? { "--editor-font": LETRAS[settings.letra] } : {}) } as React.CSSProperties}>
       <DialogHost />
+      <a className="saltar" href="#texto" onClick={(e) => { e.preventDefault(); editorActivo.current?.commands.focus(); }}>{t("a11y.saltar")}</a>
       {ideasAbiertas && !hidden && <Ideas ideas={leerIdeas(project.ext)} onClose={() => setIdeasAbiertas(false)}
         onAdd={(x) => setProject((p) => ({ ...p, ext: { ...p.ext, ideas: anadirIdea(leerIdeas(p.ext), x) } }))}
         onRemove={(id) => setProject((p) => ({ ...p, ext: { ...p.ext, ideas: quitarIdea(leerIdeas(p.ext), id) } }))} />}
@@ -692,7 +693,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
           <span className="espacios" role="group" aria-label={t("esp.titulo")}>
             {ESPACIOS.map((e) => <button key={e} aria-pressed={espacio === e} title={t(`esp.${e}.d` as "esp.focus.d")} onClick={() => irAEspacio(e)}>{t(`esp.${e}` as "esp.focus")}</button>)}
           </span>
-          {warn ? <span className={warn.startsWith("⚠") ? "warn" : "ok"}>{warn}</span> : fileName ? <span>{`${fileName} · ${status || t("st.open")}`}</span>
+          {warn ? <span role={warn.startsWith("⚠") ? "alert" : "status"} className={warn.startsWith("⚠") ? "warn" : "ok"}>{warn}</span> : fileName ? <span>{`${fileName} · ${status || t("st.open")}`}</span>
             : <span className="unsaved">{status || t("st.unsaved")}{!pending && <button onClick={saveAs} title="Ctrl+S">{t("st.saveHere")}</button>}</span>}
           {pending && <button onClick={reconnect}>{t("st.reconnect", { name: pending.name })}</button>}
           <span className="spacer" />
