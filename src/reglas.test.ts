@@ -1,7 +1,7 @@
 // Ejecutar: node src/reglas.test.ts
 import assert from "node:assert/strict";
 import { fijarSaber, leerHistoria, marcar, nuevaTrama, nuevoAcontecimiento, nuevoBeat, vacia } from "./relato.ts";
-import { analizar, casiIgual, vigentes } from "./reglas.ts";
+import { analizar, casiIgual, numero, vigentes } from "./reglas.ts";
 import type { Card, Node } from "./tree.ts";
 
 const cap = (id: string, extra: Partial<Node> = {}): Node => ({ id, kind: "chapter", title: id, content: "<p>x</p>", children: [], ...extra });
@@ -67,4 +67,11 @@ const irene = [{ ...ficha("i"), name: "Irene", age: "43" }];
 assert.deepEqual(con("<p>Irene tenía 34 años.</p>", irene).map((x) => x.regla), ["CON-006"]);
 assert.equal(con("<p>Irene tenía 43 años. Bruno tenía 34 años.</p>", irene).length, 0);
 assert.equal(analizar(libro(cap("e1", { date: "1990-01-01", content: "<p>Irene tenía 34 años.</p>" }), cap("e2", { date: "2000-01-01" })), irene, vacia()).length, 0, "la historia abarca diez años");
+// CON-006: edades en letra
+for (const [s, n] of Object.entries({ cero: 0, uno: 1, dos: 2, diecinueve: 19, veinte: 20, "veintitrés": 23, "veintiún": 21, "treinta y cuatro": 34, cien: 100, "ciento dos": 102, "thirty-four": 34, nineteen: 19, "one hundred and two": 102, "87": 87 })) assert.equal(numero(s), n, s);
+const edad = (t: string, age = "43") => con(`<p>${t}</p>`, [{ ...ficha("i"), name: "Irene", age }]).filter((x) => x.regla === "CON-006").length;
+for (const t of ["Irene tenía treinta y cuatro años.", "Irene tenía ya treinta y cuatro años de edad.", "Irene cumplió veintidós años.", "Irene, de treinta años, calló.", "Irene was thirty-four years old.", "Irene, aged thirty-four, left."]) assert.equal(edad(t), 1, t);
+for (const t of ["Irene tenía cuarenta y tres años.", "Irene was forty-three years old.", "Irene, aged forty-three, left.", "Irene tenía unos treinta años.", "Irene tenía treinta y tantos años.", "Irene tiene veinte años de experiencia.", "Irene tiene dos hermanos.", "Irene was one of them."]) assert.equal(edad(t), 0, t);
+assert.equal(edad("Irene tenía 34 años.", "cuarenta y tres"), 1, "la ficha también puede llevar la edad en letra");
+assert.equal(edad("Irene tenía 43 años.", "Cuarenta y tres años"), 0);
 console.log("reglas ok");

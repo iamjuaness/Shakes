@@ -20,7 +20,28 @@ export function casiIgual(a: string, b: string): boolean {
   return r.slice(1) === s.slice(1) || r.slice(1) === s || r === s.slice(1) || (r[0] === s[1] && r[1] === s[0] && r.slice(2) === s.slice(2));
 }
 
-const EDAD = "(\\d{1,3})(?:\\s+años|[ -]years?[ -]old)"; // shortcut: solo edades en cifras; ampliar si se piden en letra
+// ---------- Edades: en cifras o en letra, en español e inglés (0 a 199) ----------
+const NUMEROS: Record<string, number> = {};
+`cero un uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve`.split(" ").forEach((w, i) => (NUMEROS[w] = Math.max(0, i - (i > 1 ? 1 : 0))));
+`veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve`.split(" ").forEach((w, i) => (NUMEROS[w] = 20 + i));
+`zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen`.split(" ").forEach((w, i) => (NUMEROS[w] = i));
+"treinta cuarenta cincuenta sesenta setenta ochenta noventa cien".split(" ").forEach((w, i) => (NUMEROS[w] = 30 + i * 10));
+"twenty thirty forty fifty sixty seventy eighty ninety hundred".split(" ").forEach((w, i) => (NUMEROS[w] = 20 + i * 10));
+Object.assign(NUMEROS, { veintiun: 21, ciento: 100 });
+// Las tildes pueden faltar o sobrar: cada vocal admite las dos formas.
+const PALABRA = `(?:${Object.keys(NUMEROS).sort((a, b) => b.length - a.length).join("|").replace(/[aeiou]/g, (v) => `[${v}${"áéíóú"["aeiou".indexOf(v)]}]`)})(?!\\p{L})`;
+const NUMERO = `\\d{1,3}|${PALABRA}(?:(?:\\s+(?:y|and)\\s+|\\s+|-)${PALABRA}){0,4}`;
+export function numero(s: string): number {
+  const c = s.trim();
+  if (/^\d+$/.test(c)) return Number(c);
+  let n = 0;
+  for (const w of sinTilde(c).split(/[\s-]+/)) if (w === "hundred") n = (n || 1) * 100; else n += NUMEROS[w] ?? 0;
+  return n;
+}
+// «treinta años de casada» no es una edad; «de edad», sí. «unos treinta años» es aproximado: no se compara.
+const EDAD = `(${NUMERO})(?:\\s+años?(?!\\p{L})(?!\\s+(?:de(?!\\s+edad)|en|sin|con|atrás|antes|después|más|menos|esperando)(?!\\p{L}))|[ -]years?[ -]old|(?<=aged\\s+(?:${NUMERO}))(?!\\p{L}))`;
+const APROX = "unos|unas|casi|apenas|alrededor|cerca|más|menos|aproximadamente|quizá|quizás|about|around|almost|nearly|over|under|barely|some";
+const edadDe = (s = "") => { const m = s.match(new RegExp(`^\\s*(${NUMERO})(?![\\p{L}\\d])`, "iu")); return m ? numero(m[1]) : NaN; };
 const TRAMA_SIN_ACTIVIDAD = 5; // escenas finales sin tocar la trama (CON-007)
 
 // `terminos`: grafías que la hoja de estilo da por buenas.
@@ -80,13 +101,13 @@ export function analizar(book: Node, cards: Card[], h: Historia, terminos: strin
   // CON-006: la edad que dice una escena no cuadra con la de la ficha. Se admite el tiempo que abarca la historia, si hay fechas.
   const anos = esc.map((e) => Number(e.date?.match(/^(\d{4})-/)?.[1])).filter(Boolean), margen = anos.length ? Math.max(...anos) - Math.min(...anos) + 1 : 0;
   for (const c of cards) {
-    const edad = c.type === "character" ? Number(c.age?.match(/^\s*(\d{1,3})(?!\d)/)?.[1] ?? NaN) : NaN;
+    const edad = c.type === "character" ? edadDe(c.age) : NaN;
     if (Number.isNaN(edad)) continue;
     const quien = namesOf(c).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-    const re = new RegExp(`(?<!\\p{L})(?:${quien})(?!\\p{L})(?:\\s+\\p{L}+){0,2}?,?\\s+(?:de|tiene|tenía|cumple|cumplió|cumplía|was|is|aged|turned|had been)\\s+(?:\\p{L}+\\s+)?${EDAD}`, "iu");
+    const re = new RegExp(`(?<!\\p{L})(?:${quien})(?!\\p{L})(?:\\s+\\p{L}+){0,2}?,?\\s+(?:de|tiene|tenía|cumple|cumplió|cumplía|was|is|aged|turned|had been)\\s+(?:(?!(?:${APROX})\\s)\\p{L}+\\s+)?${EDAD}`, "iu");
     texto.forEach((t, i) => {
       const m = t.match(re);
-      if (m && Math.abs(Number(m[1]) - edad) > margen) add("CON-006", "advertencia", `${c.id}:${esc[i].id}`, `Posible inconsistencia: «${esc[i].title}» da a ${c.name} ${m[1]} años y su ficha dice ${edad}.`, [{ escenaId: esc[i].id }, { fichaId: c.id }]);
+      if (m && Math.abs(numero(m[1]) - edad) > margen) add("CON-006", "advertencia", `${c.id}:${esc[i].id}`, `Posible inconsistencia: «${esc[i].title}» da a ${c.name} ${numero(m[1])} años y su ficha dice ${edad}.`, [{ escenaId: esc[i].id }, { fichaId: c.id }]);
     });
   }
 
