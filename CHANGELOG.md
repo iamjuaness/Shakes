@@ -12,6 +12,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ## [Sin publicar]
 
+## [2.1.0] - 2026-12-21
+### Añadido
+- **Revisión editorial por pasadas** en la pestaña Cambios: estructura, ritmo, estilo y corrección. Cada hallazgo explica la regla y abre el capítulo. Puedes apagar reglas, cambiar su gravedad e ignorar hallazgos.
+- **Grafías del proyecto**: indica la forma que evitas y la que prefieres.
+- **Continuidad**: Shakes avisa de nombres casi iguales, de objetos en dos lugares el mismo día y de edades que no cuadran con la ficha.
+- **Objetos presentes** en los datos de cada escena.
+- **Acontecimientos en la línea de tiempo**, en orden cronológico.
+- **Perfiles de salida por tipo de obra**: poemario, ensayo, artículo web, diario, epistolario y guion.
+- **Importación completa** de Word y Markdown: tablas, imágenes, listas, citas, código y notas. Una vista previa muestra partes, capítulos y avisos antes de importar. Puedes añadir el texto al final del libro.
+- Pruebas de regresión para los once tipos de obra.
+
+### Corregido
+- La exportación perdía los bloques de código y convertía las listas numeradas en viñetas.
+- Algunos caracteres de control rompían los archivos de Word y EPUB.
+- Fountain perdía los personajes, las acotaciones y las transiciones de un guion.
+- Markdown perdía las citas y pegaba el código a la tabla siguiente.
+- Un archivo de proyecto dañado podía cerrar la app.
+- Un texto importado que no estaba en UTF-8 salía con caracteres erróneos.
+- En una saga, la pestaña Historia marcaba como borradas las escenas de los otros libros.
+- La barra de estado se salía de la pantalla en ventanas de menos de 1150 px.
+- El aviso de cambio externo salía aunque solo cambiara la fecha del archivo. Ahora decide el contenido. También detecta un cambio hecho entre abrir y guardar por primera vez.
+
+### Seguridad
+- La importación rechaza documentos de más de 60 MB, comprimidos o descomprimidos.
+- El modelo de amenazas describe el estado actual.
+
 ## [2.0.0] - 2026-12-20
 Versión de consolidación. Reúne las etapas 1.5 a 1.9: base segura del formato, experiencia de escritura, inteligencia narrativa, estudio creativo y editorial, y estudio de publicación.
 
