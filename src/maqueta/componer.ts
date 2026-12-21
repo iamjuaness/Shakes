@@ -44,8 +44,10 @@ export function componer(obra: Node, a: Ajustes, familia: Familia, lang = "es", 
   // Líneas de la rejilla que ocupan las notas al pie de una página (con su filete).
   const filasNotas = (notas: Linea[][]) => (notas.length ? Math.ceil((notas.reduce((s, n) => s + n.length, 0) * leadNota + lead * 0.6) / lead) : 0);
 
+  const mirados: Record<Estilo, Set<string>> = { r: new Set(), i: new Set(), b: new Set(), bi: new Set() }; // caracteres ya comprobados
   const medir = (t: Trozo, size: number) => {
-    for (const ch of t.s) if (!familia[t.f].tiene(ch.codePointAt(0)!)) faltan.add(ch);
+    const ya = mirados[t.f];
+    for (const ch of t.s) if (!ya.has(ch)) { ya.add(ch); if (!familia[t.f].tiene(ch.codePointAt(0)!)) faltan.add(ch); }
     return familia[t.f].ancho(t.s) * size * t.k;
   };
   const pegar = (x: number, t: Trozo[], size: number, out: Linea["textos"]) => {
@@ -55,6 +57,21 @@ export function componer(obra: Node, a: Ajustes, familia: Familia, lang = "es", 
 
   // ---------- Párrafos ----------
   // Tramos con estilo -> piezas separables (palabras, o trozos de palabra si puede partirse).
+  // Puntos donde se puede cortar una palabra. Se repiten mucho: se calculan una vez.
+  type Puntos = [number, Pieza["fin"]][];
+  const conGuion = new Map<string, Puntos>(), sinGuion = new Map<string, Puntos>();
+  function puntos(txt: string, partir?: Cortar): Puntos {
+    const cache = partir ? conGuion : sinGuion;
+    let r = cache.get(txt);
+    if (!r) {
+      // tras raya o guion interno (sin añadir guion) y entre sílabas
+      const pts = new Map<number, Pieza["fin"]>();
+      for (const m of txt.matchAll(/(?<=\p{L}{2})[-—](?=\p{L}{2})/gu)) pts.set(m.index! + 1, "junto");
+      if (partir) for (const p of partir(txt)) pts.set(p, "guion");
+      cache.set(txt, (r = [...pts].sort((x, y) => x[0] - y[0])));
+    }
+    return r;
+  }
   function piezas(trozos: Trozo[], size: number, partir?: Cortar): Pieza[] {
     const out: Pieza[] = [];
     let palabra: Trozo[] = [];
@@ -63,13 +80,9 @@ export function componer(obra: Node, a: Ajustes, familia: Familia, lang = "es", 
         if (fin === "salto") out.push({ t: [], w: 0, fin });
         return;
       }
-      const txt = palabra.map((x) => x.s).join("");
-      // cortes: tras raya o guion interno (sin añadir guion) y, en español, entre sílabas
-      const pts = new Map<number, Pieza["fin"]>();
-      for (const m of txt.matchAll(/(?<=\p{L}{2})[-—](?=\p{L}{2})/gu)) pts.set(m.index! + 1, "junto");
-      if (partir) for (const p of partir(txt)) pts.set(p, "guion");
+      const txt = palabra.length === 1 ? palabra[0].s : palabra.map((x) => x.s).join("");
       let desde = 0;
-      for (const [p, tipo] of [...[...pts].sort((x, y) => x[0] - y[0]), [txt.length, fin] as [number, Pieza["fin"]]]) {
+      for (const [p, tipo] of [...puntos(txt, partir), [txt.length, fin] as [number, Pieza["fin"]]]) {
         const t: Trozo[] = [];
         let pos = 0;
         for (const r of palabra) {

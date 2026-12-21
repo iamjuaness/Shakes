@@ -25,7 +25,7 @@ export async function exportAs(kind: ExportKind, scope: Node, lang = "", maqueta
   if (kind === "md") return saveBlob(`${scope.title}.md`, new Blob([toMarkdown(scope)], { type: "text/markdown" }));
   if (kind === "tex" || kind === "fountain") {
     const f = await import("./formatos");
-    return saveBlob(`${scope.title}.${kind}`, new Blob([kind === "tex" ? f.toLatex(scope) : f.toFountain(scope)], { type: kind === "tex" ? "application/x-tex" : "text/plain" }));
+    return saveBlob(`${scope.title}.${kind}`, new Blob([kind === "tex" ? f.toLatex(scope, lang || "es") : f.toFountain(scope)], { type: kind === "tex" ? "application/x-tex" : "text/plain" }));
   }
   if (kind === "pdf") {
     const pdf = await pdfDe(scope, lang, maqueta);

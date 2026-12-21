@@ -67,7 +67,7 @@ for (const [n, bytes] of lista("proyectos")) {
     await prueba(d, "control previo", () => void controlPrevio(obra, "epub"));
     await prueba(d, "Markdown", () => { const md = toMarkdown(obra); void guarda("md", md); return faltan(mias, palabras(md.replace(/[*_]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;"))); });
     await prueba(d, "HTML", () => { const h = printHtml(obra); void guarda("html", h); return faltan(mias, palabras(new DOMParser().parseFromString(h, "text/html").body.innerHTML)); });
-    await prueba(d, "LaTeX y Fountain", async () => { await guarda("tex", toLatex(obra)); await guarda("fountain", toFountain(obra)); });
+    await prueba(d, "LaTeX y Fountain", async () => { await guarda("tex", toLatex(obra, lang)); await guarda("fountain", toFountain(obra)); });
     await prueba(d, "Word", async () => {
       const f = toDocxFiles(obra, "A4", a, lang); await guarda("docx", await zip(f));
       return validarDocx(f).join("; ") || xmlMal(f) || faltan(mias, palabras(f["word/document.xml"].replace(/<w:p[ >]/g, " $&").replace(/<w:br\/>/g, " ").replace(/<\/?w:(r|t|rPr|b|i)\b[^>]*>/g, "")));
@@ -77,7 +77,7 @@ for (const [n, bytes] of lista("proyectos")) {
       return validarEpub(f).join("; ") || xmlMal(f) || faltan(mias, palabras(Object.entries(f).filter(([k]) => /\/s\d+\.xhtml$/.test(k)).map(([, v]) => v.replace(/<\/?(em|strong)>/g, "")).join(" ")));
     });
     await prueba(d, "PDF", async () => {
-      const b = obra.kind === "script" ? await guionPdf(obra, "A4", lang) : maquetaPdf(componer(obra, a, familia, lang), familia, { titulo: obra.title, autor: obra.meta?.author });
+      const b = obra.kind === "script" ? await guionPdf(obra, "A4", lang) : await maquetaPdf(componer(obra, a, familia, lang), familia, { titulo: obra.title, autor: obra.meta?.author });
       await guarda("pdf", b); return validarPdf(b).join("; ");
     });
     if (obra.kind !== "script" && obra === p.book && mias.length) await prueba(d, "Word de ida y vuelta", async () => {

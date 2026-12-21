@@ -4,7 +4,7 @@ import { zlibSync } from "fflate";
 import type { Maqueta } from "./componer.ts";
 import type { Estilo, Familia, Glifo } from "./fuentes.ts";
 
-const bytes = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0) & 0xff);
+const bytes = (s: string) => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }; // bucle simple: con Uint8Array.from un libro largo tardaba 20 veces más
 const hex = (n: number) => n.toString(16).padStart(4, "0");
 // Texto de metadatos en UTF-16 (acentos y cualquier alfabeto).
 const utf16 = (s: string) => "<FEFF" + Array.from({ length: s.length }, (_, i) => hex(s.charCodeAt(i))).join("") + ">";
@@ -21,15 +21,22 @@ function jpeg(data: Uint8Array) {
   return null;
 }
 
-export function maquetaPdf(m: Maqueta, familia: Familia, info: { titulo: string; autor?: string }): Uint8Array {
+// El compresor del sistema trabaja fuera del hilo de la pantalla y es más rápido; donde no existe, se usa el de fflate.
+async function comprimido(data: Uint8Array): Promise<Uint8Array> {
+  if (typeof CompressionStream === "undefined") return zlibSync(data);
+  return new Uint8Array(await new Response(new Blob([data as BlobPart]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+}
+
+export async function maquetaPdf(m: Maqueta, familia: Familia, info: { titulo: string; autor?: string }): Promise<Uint8Array> {
+  const tareas: Promise<void>[] = []; // compresiones en marcha: se esperan todas antes de escribir el archivo
   const objs: Uint8Array[][] = [];
   const reservar = () => objs.push([]);
   const definir = (id: number, cuerpo: string) => (objs[id - 1] = [bytes(cuerpo)]);
   const objeto = (cuerpo: string) => { const id = reservar(); definir(id, cuerpo); return id; };
   const flujo = (data: Uint8Array, extra = "", comprimir = true) => {
-    const d = comprimir ? zlibSync(data) : data;
     const id = reservar();
-    objs[id - 1] = [bytes(`<< /Length ${d.length}${comprimir ? " /Filter /FlateDecode" : ""} ${extra} >>\nstream\n`), d, bytes("\nendstream")];
+    const poner = (d: Uint8Array) => { objs[id - 1] = [bytes(`<< /Length ${d.length}${comprimir ? " /Filter /FlateDecode" : ""} ${extra} >>\nstream\n`), d, bytes("\nendstream")]; };
+    if (comprimir) tareas.push(comprimido(data).then(poner)); else poner(data);
     return id;
   };
 
@@ -38,16 +45,34 @@ export function maquetaPdf(m: Maqueta, familia: Familia, info: { titulo: string;
   // Texto ya formado (ligaduras e interletraje) y glifos que usa cada archivo de fuente (anchos y copia del texto).
   // Cada archivo es un recurso: estilo + número («r0», «r1»…).
   const usados = new Map<string, { e: Estilo; p: number; u: Map<number, string> }>();
-  const formados = m.paginas.map((pag) => pag.textos.map((t) => {
-    const glifos: Glifo[] = familia[t.f].formar(t.s);
+  // Las palabras se repiten: cada una se forma y se escribe una vez. Un tramo por archivo de fuente; el interletraje va como
+  // ajuste dentro de TJ (milésimas, positivo = junta).
+  interface Tramo { p: number; tj: string }
+  const formadas: Record<Estilo, Map<string, Tramo[]>> = { r: new Map(), i: new Map(), b: new Map(), bi: new Map() };
+  const formar = (t: { f: Estilo; s: string }): Tramo[] => {
+    const ya = formadas[t.f].get(t.s);
+    if (ya) return ya;
+    const glifos: Glifo[] = familia[t.f].formar(t.s), tramos: Tramo[] = [];
     for (const g of glifos) {
       const clave = `${t.f}${g.p}`;
       let x = usados.get(clave);
       if (!x) usados.set(clave, (x = { e: t.f, p: g.p, u: new Map() }));
       x.u.set(g.g, g.t);
     }
-    return glifos;
-  }));
+    for (let i = 0; i < glifos.length;) {
+      const p = glifos[i].p;
+      let tj = "[<";
+      for (; i < glifos.length && glifos[i].p === p; i++) {
+        const g = glifos[i];
+        tj += familia[t.f].courier ? g.g.toString(16).padStart(2, "0") : hex(g.g);
+        if (g.kx) tj += `> ${+(-g.kx * 1000).toFixed(1)} <`;
+      }
+      tramos.push({ p, tj: tj + ">] TJ\n" });
+    }
+    formadas[t.f].set(t.s, tramos);
+    return tramos;
+  };
+  for (const pag of m.paginas) pag.textos.forEach(formar); // antes que las páginas: los recursos de fuente van en todas
   const recursos: string[] = [];
   [...usados].forEach(([clave, { e, p, u }], n) => {
     const f = familia[e], d = f.partes[p];
@@ -77,7 +102,7 @@ export function maquetaPdf(m: Maqueta, familia: Familia, info: { titulo: string;
     if (t) fotos.set(i.src, { nombre: `Im${fotos.size}`, id: flujo(data, `/Type /XObject /Subtype /Image /Width ${t.w} /Height ${t.h} /ColorSpace /Device${t.comps === 1 ? "Gray" : "RGB"} /BitsPerComponent 8 /Filter /DCTDecode`, false) });
   }
 
-  const paginas = m.paginas.map((p, n) => {
+  const paginas = m.paginas.map((p) => {
     const rects = (encima: boolean) => (p.rects ?? []).filter((r) => !!r.encima === encima)
       .map((r) => `${rgb(r.color)} rg ${n2(r.x)} ${n2(m.h - r.y - r.h)} ${n2(r.w)} ${n2(r.h)} re f\n`).join("");
     let c = rects(false);
@@ -91,23 +116,14 @@ export function maquetaPdf(m: Maqueta, familia: Familia, info: { titulo: string;
     }
     c += rects(true);
     c += "BT\n";
-    let fuente = "", color = "";
-    p.textos.forEach((t, k) => {
-      const col = `${rgb(t.color)} rg`;
-      if (col !== color) { c += col + "\n"; color = col; }
+    let fuente = "", color: string | undefined = "";
+    p.textos.forEach((t) => {
+      if (t.color !== color) { c += `${rgb(t.color)} rg\n`; color = t.color; }
       c += t.giro ? `0 -1 1 0 ${n2(t.x)} ${n2(m.h - t.y)} Tm ` : `1 0 0 1 ${n2(t.x)} ${n2(m.h - t.y)} Tm `;
-      // Un tramo por archivo de fuente; el interletraje va como ajuste dentro de TJ (milésimas, positivo = junta).
-      const glifos = formados[n][k];
-      for (let i = 0; i < glifos.length;) {
-        const parte = glifos[i].p, ff = `/${t.f}${parte} ${n2(t.size)} Tf`;
+      for (const { p: parte, tj } of formar(t)) {
+        const ff = `/${t.f}${parte} ${n2(t.size)} Tf`;
         if (ff !== fuente) { c += ff + " "; fuente = ff; }
-        let tj = "<";
-        for (; i < glifos.length && glifos[i].p === parte; i++) {
-          const g = glifos[i];
-          tj += familia[t.f].courier ? g.g.toString(16).padStart(2, "0") : hex(g.g);
-          if (g.kx) tj += `> ${+(-g.kx * 1000).toFixed(1)} <`;
-        }
-        c += `[${tj}>] TJ\n`;
+        c += tj;
       }
     });
     const contenido = flujo(bytes(c + "ET"));
@@ -118,6 +134,7 @@ export function maquetaPdf(m: Maqueta, familia: Familia, info: { titulo: string;
   definir(raiz, `<< /Type /Pages /Count ${paginas.length} /Kids [${paginas.map((i) => `${i} 0 R`).join(" ")}] >>`);
   const meta = objeto(`<< /Title ${utf16(info.titulo)}${info.autor ? ` /Author ${utf16(info.autor)}` : ""} /Producer (Shakes) >>`);
 
+  await Promise.all(tareas);
   const partes: Uint8Array[] = [bytes("%PDF-1.6\n%\xE2\xE3\xCF\xD3\n")];
   let largo = partes[0].length;
   const pos: number[] = [];
