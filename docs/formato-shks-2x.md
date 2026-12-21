@@ -39,6 +39,7 @@ Las referencias a fichas usan el `id` de la ficha, nunca el nombre.
 | `historia` | Tramas, acontecimientos, conocimiento por personaje y estado de los hallazgos. |
 | `menciones` | Decisiones sobre menciones con nombre compartido. |
 | `estilo` | Hoja de estilo: términos que el corrector acepta. |
+| `editorial` | Revisión por pasadas: hallazgos ignorados, reglas apagadas, gravedades y grafías. |
 | `perfiles` | Perfiles de salida del usuario. |
 | `maqueta` | Ajustes de maquetación por obra. |
 | `comentarios`, `revision` | Comentarios anclados y revisión en curso. |

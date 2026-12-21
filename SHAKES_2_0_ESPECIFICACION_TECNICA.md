@@ -2227,79 +2227,79 @@ Paquetes:
 
 ## 21.1. Release 1.5
 
-- [ ] Todos los fixtures legacy soportados abren correctamente.
-- [ ] La migración produce un proyecto válido y versionado.
-- [ ] Una migración interrumpida no destruye el archivo original.
-- [ ] Guardado local y guardado en archivo muestran estados inequívocos.
-- [ ] Las escrituras concurrentes se serializan.
-- [ ] Se detectan cambios externos antes de sobrescribir.
-- [ ] Existe al menos una ruta de recuperación tras cierre inesperado.
-- [ ] Se ejecuta una copia previa a operaciones destructivas.
-- [ ] La CSP ya no utiliza una configuración permisiva sin justificación.
-- [ ] Se documentan las capacidades Tauri.
-- [ ] Plugins declarativos se validan con esquema.
-- [ ] El código ejecutable de terceros no se ejecuta en el contexto principal.
+- [x] Todos los fixtures legacy soportados abren correctamente.
+- [x] La migración produce un proyecto válido y versionado.
+- [x] Una migración interrumpida no destruye el archivo original.
+- [x] Guardado local y guardado en archivo muestran estados inequívocos.
+- [x] Las escrituras concurrentes se serializan.
+- [x] Se detectan cambios externos antes de sobrescribir.
+- [x] Existe al menos una ruta de recuperación tras cierre inesperado.
+- [x] Se ejecuta una copia previa a operaciones destructivas.
+- [x] La CSP ya no utiliza una configuración permisiva sin justificación.
+- [x] Se documentan las capacidades Tauri.
+- [x] Plugins declarativos se validan con esquema.
+- [x] El código ejecutable de terceros no se ejecuta en el contexto principal.
 
 ## 21.2. Release 1.6
 
-- [ ] Existen layouts Focus, Draft, Research y Review.
-- [ ] El usuario puede personalizar paneles sin perder el contenido.
-- [ ] Cambiar de layout conserva el estado del editor cuando sea posible.
-- [ ] Se puede capturar una idea desde cualquier espacio mediante atajo.
-- [ ] Las ideas quedan guardadas incluso si no se clasifican.
-- [ ] Se pueden iniciar sesiones sin objetivo obligatorio.
-- [ ] El editor permite escribir sin sugerencias ni subrayados.
+- [x] Existen layouts Focus, Draft, Research y Review.
+- [x] El usuario puede personalizar paneles sin perder el contenido.
+- [x] Cambiar de layout conserva el estado del editor cuando sea posible.
+- [x] Se puede capturar una idea desde cualquier espacio mediante atajo.
+- [x] Las ideas quedan guardadas incluso si no se clasifican.
+- [x] Se pueden iniciar sesiones sin objetivo obligatorio.
+- [x] El editor permite escribir sin sugerencias ni subrayados.
 - [ ] Los flujos de teclado principales están documentados y probados.
 - [ ] El espacio Write funciona en tabletas y móviles en las tareas incluidas.
 - [ ] Se prueba con al menos tres perfiles de escritores distintos.
 
 ## 21.3. Release 1.7
 
-- [ ] Una escena puede contener metadatos opcionales.
-- [ ] Los personajes pueden tener aliases.
-- [ ] Las menciones se enlazan a IDs estables.
-- [ ] Las coincidencias ambiguas requieren confirmación.
-- [ ] Las tramas conectan beats y escenas.
-- [ ] Los acontecimientos pueden vincular entidades y escenas.
-- [ ] La Knowledge Matrix permite registrar conocimiento por personaje.
-- [ ] Las reglas de continuidad muestran evidencia navegable.
-- [ ] Cada hallazgo puede ignorarse, posponerse o resolverse.
-- [ ] El análisis no bloquea la escritura.
+- [x] Una escena puede contener metadatos opcionales.
+- [x] Los personajes pueden tener aliases.
+- [x] Las menciones se enlazan a IDs estables.
+- [x] Las coincidencias ambiguas requieren confirmación.
+- [x] Las tramas conectan beats y escenas.
+- [x] Los acontecimientos pueden vincular entidades y escenas.
+- [x] La Knowledge Matrix permite registrar conocimiento por personaje.
+- [x] Las reglas de continuidad muestran evidencia navegable.
+- [x] Cada hallazgo puede ignorarse, posponerse o resolverse.
+- [x] El análisis no bloquea la escritura.
 
 ## 21.4. Release 1.8
 
-- [ ] Idea Inbox y Idea Garden son persistentes.
-- [ ] Una idea puede convertirse en una escena o entidad sin copiar manualmente todo el texto.
-- [ ] Hay ejercicios diferenciados por formatos principales.
-- [ ] La Style Sheet admite nombres, alias y términos inventados.
-- [ ] Los hallazgos editoriales explican la regla aplicada.
-- [ ] Las sugerencias pueden desactivarse por categoría.
-- [ ] Se pueden aceptar/rechazar cambios sin destruir el original.
-- [ ] Comentarios huérfanos permanecen recuperables.
+- [x] Idea Inbox y Idea Garden son persistentes.
+- [x] Una idea puede convertirse en una escena o entidad sin copiar manualmente todo el texto.
+- [x] Hay ejercicios diferenciados por formatos principales.
+- [x] La Style Sheet admite nombres, alias y términos inventados.
+- [x] Los hallazgos editoriales explican la regla aplicada.
+- [x] Las sugerencias pueden desactivarse por categoría.
+- [x] Se pueden aceptar/rechazar cambios sin destruir el original.
+- [x] Comentarios huérfanos permanecen recuperables.
 
 ## 21.5. Release 1.9
 
-- [ ] Existen perfiles de salida reutilizables.
-- [ ] EPUB pasa validación estructural.
-- [ ] DOCX mantiene estilos y contenido esperado.
-- [ ] PDF conserva tipografías y recursos según el perfil.
-- [ ] La preflight muestra problemas antes de exportar.
-- [ ] Un error de exportación no modifica el proyecto.
-- [ ] Los formatos especializados tienen fixtures de regresión.
+- [x] Existen perfiles de salida reutilizables.
+- [x] EPUB pasa validación estructural.
+- [x] DOCX mantiene estilos y contenido esperado.
+- [x] PDF conserva tipografías y recursos según el perfil.
+- [x] La preflight muestra problemas antes de exportar.
+- [x] Un error de exportación no modifica el proyecto.
+- [x] Los formatos especializados tienen fixtures de regresión.
 
 ## 21.6. Release 2.0.0
 
 - [ ] Todas las capacidades P0 definidas están implementadas.
-- [ ] No existen migraciones automáticas sin backup verificable.
-- [ ] Los proyectos soportados de 1.x pueden abrirse o migrarse con resultado explícito.
-- [ ] El formato de proyecto 2.x está documentado.
+- [x] No existen migraciones automáticas sin backup verificable.
+- [x] Los proyectos soportados de 1.x pueden abrirse o migrarse con resultado explícito.
+- [x] El formato de proyecto 2.x está documentado.
 - [ ] Los módulos principales respetan límites de dependencia.
-- [ ] Las extensiones no confiables no acceden directamente a stores ni filesystem.
-- [ ] Los flujos esenciales funcionan offline.
-- [ ] El usuario puede exportar su contenido sin depender de Shakes.
-- [ ] La suite E2E cubre crear, escribir, guardar, reabrir, revisar y exportar.
+- [x] Las extensiones no confiables no acceden directamente a stores ni filesystem.
+- [x] Los flujos esenciales funcionan offline.
+- [x] El usuario puede exportar su contenido sin depender de Shakes.
+- [x] La suite E2E cubre crear, escribir, guardar, reabrir, revisar y exportar.
 - [ ] Se ejecutan pruebas en Windows, macOS y navegador objetivo.
-- [ ] Existe una guía de recuperación, migración y solución de problemas.
+- [x] Existe una guía de recuperación, migración y solución de problemas.
 - [ ] No hay errores críticos o pérdida de datos conocida abierta al release.
 
 ---
