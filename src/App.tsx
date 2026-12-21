@@ -43,6 +43,8 @@ import { ExportKind, exportAs } from "./exporting";
 import { Paleta } from "./Paleta";
 import { EXTRAS, ParrafoActual, comentariosEnTexto, comentarSeleccion, filaTabla, insertarImagen, insertarNota, insertarTabla } from "./editorExtra";
 import { RevisionPanel } from "./PanelRevision";
+import { EditorialPanel } from "./Editorial";
+import { leerEditorial } from "./pasadas";
 import type { Comentario } from "./revision";
 import { importDoc } from "./importing";
 import { compareVersions, type Update } from "./update";
@@ -681,10 +683,10 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
         ) : tab === "settings" ? (
           <SettingsPanel update={info} onUpdate={onUpdate} />
         ) : tab === "historia" ? (
-          <HistoriaPanel terminos={leerTerminos(project.ext)} onTerminos={(f) => setProject((p) => ({ ...p, ext: { ...p.ext, estilo: f(leerTerminos(p.ext)) } }))} book={scope} cards={cards} datos={leerHistoria(project.ext)} onEscena={openScene} onFicha={(id) => { setCardId(id); setTab("cards"); }}
+          <HistoriaPanel terminos={leerTerminos(project.ext)} onTerminos={(f) => setProject((p) => ({ ...p, ext: { ...p.ext, estilo: f(leerTerminos(p.ext)) } }))} book={book} cards={cards} datos={leerHistoria(project.ext)} onEscena={openScene} onFicha={(id) => { setCardId(id); setTab("cards"); }}
             onChange={(h: DatosHistoria) => setProject((p) => ({ ...p, ext: { ...p.ext, historia: h } }))} />
         ) : tab === "timeline" ? (
-          <Timeline book={scope} onSelect={openScene} onDate={(id, date) => setBook((b) => update(b, id, (n) => ({ ...n, date })))} />
+          <Timeline book={scope} eventos={leerHistoria(project.ext).eventos} onSelect={openScene} onDate={(id, date) => setBook((b) => update(b, id, (n) => ({ ...n, date })))} />
         ) : tab === "layout" ? (
           <Suspense fallback={<p className="empty">{t("w.loading")}</p>}><MaquetaPanel obra={scope} lang={bookLang} guardado={project.ext?.maqueta?.[scope.id]}
             onChange={(a) => setProject((p) => ({ ...p, ext: { ...p.ext, maqueta: { ...p.ext?.maqueta, [scope.id]: a } } }))}
@@ -696,7 +698,10 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
             onDailyGoal={(n) => setProject((p) => ({ ...p, dailyGoal: n }))} onGoal={(n) => setProject((p) => ({ ...p, goal: n }))}
             onMetas={(m) => setProject((p) => ({ ...p, ext: { ...p.ext, metas: m } }))} />
         ) : tab === "review" ? (
-          <RevisionPanel project={project} obra={scope} setProject={setProject} onOpen={openScene} onTexto={() => setRev((v) => v + 1)} />
+          <RevisionPanel project={project} obra={scope} setProject={setProject} onOpen={openScene} onTexto={() => setRev((v) => v + 1)}>
+            <EditorialPanel key={scope.id} obra={scope} actual={current && find(scope, current.id)} lang={bookLang} cfg={leerEditorial(project.ext)} onOpen={openScene}
+              onCfg={(f) => setProject((p) => ({ ...p, ext: { ...p.ext, editorial: f(leerEditorial(p.ext)) } }))} />
+          </RevisionPanel>
         ) : tab === "versions" ? (
           <Versions
             project={project}

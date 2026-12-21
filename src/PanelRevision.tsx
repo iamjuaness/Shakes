@@ -1,5 +1,5 @@
 // Pestaña «Cambios»: revisar una versión anterior o lo que devuelve un lector, cambio a cambio, y los comentarios.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { abrirRevision, cambios, decidir, piezasDe } from "./revision";
 import type { Comentario, Revision } from "./revision";
 import { leerParaRevisar } from "./importing";
@@ -22,7 +22,7 @@ const elegirVarios = (accept: string) => new Promise<File[]>((res) => {
 const MAX = 150; // cambios a la vista por capítulo: los siguientes salen al resolver estos
 
 // `obra`: el libro que se reparte a los lectores beta (en una saga, el actual).
-export function RevisionPanel({ project, obra, setProject, onOpen, onTexto }: { project: Project; obra: Node; setProject: (f: (p: Project) => Project) => void; onOpen: (id: string) => void; onTexto: () => void }) {
+export function RevisionPanel({ project, obra, setProject, onOpen, onTexto, children }: { children?: ReactNode; project: Project; obra: Node; setProject: (f: (p: Project) => Project) => void; onOpen: (id: string) => void; onTexto: () => void }) {
   const r: Revision | undefined = project.ext?.revision;
   const comentarios: Comentario[] = project.ext?.comentarios ?? [];
   const [version, setVersion] = useState("");
@@ -156,6 +156,8 @@ export function RevisionPanel({ project, obra, setProject, onOpen, onTexto }: { 
           ))}
         </>
       )}
+
+      {children}
 
       <h3>{t("beta.titulo")}</h3>
       <p className="muted">{t("beta.ayuda")}</p>
