@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { CARD_TYPES, CHAR_LONG, CHAR_SHORT, Card, CardType, Node, Project, Style, analyze, chronological, countWords, dialogueShare, diffVersions, esObra, mentions, plainText, scenes, today, totalWords, writtenOn } from "./tree";
 import { ask, choose, confirmAsk } from "./dialog";
 import { opciones } from "./relations";
+import type { Acontecimiento } from "./relato";
 import { getLang, t } from "./i18n";
 import { cuota, mejorRacha, racha, sumarDias } from "./progreso";
 import type { Metas } from "./progreso";
@@ -9,10 +10,17 @@ import { curve, layout } from "./mapLayout";
 import { BotonesZoom, COLORES, PERSONA, useLienzo } from "../plugins/herramientas/_comun/lienzo";
 
 // ---------- Línea de tiempo ----------
-export function Timeline({ book, onSelect, onDate }: { book: Node; onSelect: (id: string) => void; onDate: (id: string, date: string) => void }) {
+export function Timeline({ book, eventos = [], onSelect, onDate }: { book: Node; eventos?: Acontecimiento[]; onSelect: (id: string) => void; onDate: (id: string, date: string) => void }) {
   const [chrono, setChrono] = useState(false);
   const list = scenes(book);
   const shown = chrono ? chronological(list) : list;
+  // Los acontecimientos con fecha se intercalan en el orden cronológico: antes de la primera escena posterior a ellos.
+  const pendientes = chrono ? eventos.filter((e) => e.fecha).sort((a, b) => (a.fecha! < b.fecha! ? -1 : a.fecha! > b.fecha! ? 1 : 0)) : [];
+  const hasta = (fecha?: string) => { const n = pendientes.findIndex((e) => !!fecha && e.fecha! > fecha); return pendientes.splice(0, n < 0 ? pendientes.length : n); };
+  const suceso = (e: Acontecimiento) => {
+    const escena = list.find((s) => s.scene.id === e.escenaId)?.scene;
+    return <li key={e.id} className="tl-evento"><div className="tl-row"><b>◆ {e.titulo}</b><span className="muted">{e.fecha}</span></div>{escena && <button className="link" onClick={() => onSelect(escena.id)}>{escena.title}</button>}</li>;
+  };
   return (
     <div className="panel">
       <div className="row">
@@ -22,14 +30,16 @@ export function Timeline({ book, onSelect, onDate }: { book: Node; onSelect: (id
       </div>
       <ol className="timeline">
         {shown.map(({ scene, path }) => (
-          <li key={scene.id} onClick={() => onSelect(scene.id)}>
+          <Fragment key={scene.id}>{hasta(scene.date).map(suceso)}
+          <li onClick={() => onSelect(scene.id)}>
             <div className="tl-row">
               <b>{scene.title}</b>
               <input type="date" aria-label={t("tl.dateOf", { t: scene.title })} value={scene.date ?? ""} onClick={(e) => e.stopPropagation()} onChange={(e) => onDate(scene.id, e.target.value)} />
             </div>
             <span className="muted">{path} · {t("words.n", { n: countWords(scene.content) })}</span>
-          </li>
+          </li></Fragment>
         ))}
+        {hasta().map(suceso)}
       </ol>
     </div>
   );

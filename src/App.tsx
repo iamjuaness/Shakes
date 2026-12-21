@@ -24,7 +24,7 @@ import { anadirIdea, cambiarEstado, leerIdeas, marcarConvertida, quitarIdea, tit
 import { ejercicio } from "./ejercicios";
 import { comoFichas, leerTerminos } from "./estilo";
 import { ajustesDe, preajuste } from "./maqueta/ajustes";
-import { PERFILES_BASE, controlPrevio, guardarPerfil, leerPerfiles, quitarPerfil, type Salida } from "./publicacion";
+import { controlPrevio, guardarPerfil, leerPerfiles, perfilesPara, quitarPerfil } from "./publicacion";
 import { almacenIdb, idbGet, idbSet, recentAdd } from "./store";
 import { PluginState, activeTheme, allSceneTemplates, allStructures, install, themeCss } from "./plugins";
 import { PluginsPanel } from "./PluginsPanel";
@@ -37,12 +37,14 @@ import { Guia, Recorrido } from "./Guia";
 import { modoDe, racha } from "./progreso";
 import { ToolBar } from "./ToolBar";
 import { canSavePick, pickProject, readHandle, saveProjectAs } from "./fileio";
-import { copiaEn, esperaAutoguardado, guardador } from "./guardado";
+import { copiaEn, esperaAutoguardado, guardador, type Marca } from "./guardado";
 import type { Guardador } from "./guardado";
 import { ExportKind, exportAs } from "./exporting";
 import { Paleta } from "./Paleta";
 import { EXTRAS, ParrafoActual, comentariosEnTexto, comentarSeleccion, filaTabla, insertarImagen, insertarNota, insertarTabla } from "./editorExtra";
 import { RevisionPanel } from "./PanelRevision";
+import { EditorialPanel } from "./Editorial";
+import { leerEditorial } from "./pasadas";
 import type { Comentario } from "./revision";
 import { importDoc } from "./importing";
 import { compareVersions, type Update } from "./update";
@@ -222,19 +224,22 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const flash = (m: string) => { setWarn(m); setTimeout(() => setWarn((w) => (w === m ? "" : w)), 6000); }; // avisos de plugins: se borran solos
   const handle = useRef<any>(granted ? savedHandle : null);
   const [pending, setPending] = useState<any>(savedHandle && !granted ? savedHandle : null); // handle que falta autorizar tras reiniciar
-  useEffect(() => { if (handle.current) setFileName(handle.current.name); }, []);
+  useEffect(() => { if (handle.current) { setFileName(handle.current.name); vigilar(); } }, []);
 
   // Escritura en el archivo: en serie y sin pisar lo que haya cambiado fuera (otro equipo, la nube).
   const guarda = useRef<Guardador | null>(null);
   const [conflicto, setConflicto] = useState(false);
-  async function aDisco(p: Project, forzar = false) {
+  function vigilar() { // se llama al abrir: la marca de partida es la del archivo recién leído
     const h = handle.current;
-    if (guarda.current?.h !== h) {
-      // solo el archivo de la sesión anterior arrastra la fecha guardada; uno recién elegido toma la actual
-      const previo = h === savedHandle ? idbGet<{ name: string; m: number } | null>("visto").then((v) => (v?.name === h.name ? v!.m : undefined), () => undefined) : undefined;
-      guarda.current = guardador(h, previo, (m) => idbSet("visto", { name: h.name, m }).catch(() => {}), almacenIdb);
+    if (h && guarda.current?.h !== h) {
+      // solo el archivo de la sesión anterior arrastra la marca guardada; uno recién elegido toma la actual
+      const previo = h === savedHandle ? idbGet<(Marca & { name: string }) | null>("visto").then((v) => (v?.name === h.name ? { m: v!.m, h: v!.h } : undefined), () => undefined) : undefined;
+      guarda.current = guardador(h, previo, (m) => idbSet("visto", { name: h.name, ...m }).catch(() => {}), almacenIdb);
     }
-    const ok = await guarda.current!.guardar(p, forzar);
+    return guarda.current!;
+  }
+  async function aDisco(p: Project, forzar = false) {
+    const ok = await vigilar().guardar(p, forzar);
     setConflicto(!ok);
     return ok;
   }
@@ -298,6 +303,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
     try {
       if ((await pending.requestPermission({ mode: "readwrite" })) === "granted") {
         handle.current = pending;
+        vigilar();
         setFileName(pending.name);
         setPending(null);
         setProject((p) => ({ ...p }));
@@ -385,6 +391,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
       // lo último escrito (<600 ms) no se pierde al cambiar de archivo; si no se pudo guardar (cambio externo, error), se pregunta
       if (handle.current && !(await aDisco(project).catch(() => false)) && !(await confirmAsk(t("d.closeFail")))) return;
       handle.current = r.handle;
+      vigilar();
       setPending(null);
       idbSet("handle", r.handle).catch(() => {});
       if (r.handle) recentAdd(r.handle);
@@ -419,6 +426,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
       if (!r) return;
       if (!r.handle) return setStatus(t("st.downloaded", { t: new Date().toLocaleTimeString() }));
       handle.current = r.handle;
+      vigilar();
       setFileName(r.handle.name);
       setPending(null);
       idbSet("handle", r.handle).catch(() => {});
@@ -487,8 +495,8 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
   const preajusteDe = (guardado: Record<string, unknown> | undefined, id: string) => preajuste(ajustesDe(guardado), id);
   // Antes de exportar se muestran los problemas del control previo; un error de exportación no toca el proyecto.
   const exportar = async (k: ExportKind, maqueta: Record<string, unknown> | undefined = project.ext?.maqueta?.[scope.id]) => {
-    if (k === "pdf" || k === "docx" || k === "epub" || k === "md" || k === "html") {
-      const ps = controlPrevio(scope, k as Salida, settings.lang === "en");
+    if (k !== "tex") {
+      const ps = controlPrevio(scope, k, settings.lang === "en");
       if (ps.length && !(await confirmAsk(t("pub.previo", { n: ps.length, l: ps.map((x) => "• " + x.mensaje).join("\n") })))) return;
     }
     return exportAs(k, scope, bookLang, maqueta).then((n) => { if (n) setStatus(t("st.exported", { n })); }, (e) => { console.error(e); flash(t("w.export") + ": " + String(e?.message ?? e)); });
@@ -565,7 +573,7 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
         onConvertir={convertirIdea} />}
       {!settings.tour && !hidden && <Recorrido sencillo={settings.sencillo} onTab={(id) => tabs.some((x) => x.id === id) && setTab(id)} />}
       <Paleta acciones={() => [
-        ...[...PERFILES_BASE.map((p) => ({ id: p.id, nombre: settings.lang === "en" ? p.en : p.es, salida: p.salida, preajuste: p.preajuste })), ...leerPerfiles(project.ext).map((p) => ({ id: p.id, nombre: p.nombre, salida: p.salida, preajuste: p.preajuste }))]
+        ...[...perfilesPara(formatoDe(book, scope.id)).map((p) => ({ id: p.id, nombre: settings.lang === "en" ? p.en : p.es, salida: p.salida, preajuste: p.preajuste })), ...leerPerfiles(project.ext).map((p) => ({ id: p.id, nombre: p.nombre, salida: p.salida, preajuste: p.preajuste }))]
           .map((p) => ({ grupo: t("pub.perfil"), nombre: p.nombre, run: () => void exportar(p.salida, p.preajuste ? preajusteDe(project.ext?.maqueta?.[scope.id], p.preajuste) : project.ext?.maqueta?.[scope.id]) })),
         { grupo: t("pub.perfil"), nombre: t("pub.guardar"), run: async () => {
           const nombre = await ask(t("pub.nombre"));
@@ -681,10 +689,10 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
         ) : tab === "settings" ? (
           <SettingsPanel update={info} onUpdate={onUpdate} />
         ) : tab === "historia" ? (
-          <HistoriaPanel terminos={leerTerminos(project.ext)} onTerminos={(f) => setProject((p) => ({ ...p, ext: { ...p.ext, estilo: f(leerTerminos(p.ext)) } }))} book={scope} cards={cards} datos={leerHistoria(project.ext)} onEscena={openScene} onFicha={(id) => { setCardId(id); setTab("cards"); }}
+          <HistoriaPanel terminos={leerTerminos(project.ext)} onTerminos={(f) => setProject((p) => ({ ...p, ext: { ...p.ext, estilo: f(leerTerminos(p.ext)) } }))} book={book} cards={cards} datos={leerHistoria(project.ext)} onEscena={openScene} onFicha={(id) => { setCardId(id); setTab("cards"); }}
             onChange={(h: DatosHistoria) => setProject((p) => ({ ...p, ext: { ...p.ext, historia: h } }))} />
         ) : tab === "timeline" ? (
-          <Timeline book={scope} onSelect={openScene} onDate={(id, date) => setBook((b) => update(b, id, (n) => ({ ...n, date })))} />
+          <Timeline book={scope} eventos={leerHistoria(project.ext).eventos} onSelect={openScene} onDate={(id, date) => setBook((b) => update(b, id, (n) => ({ ...n, date })))} />
         ) : tab === "layout" ? (
           <Suspense fallback={<p className="empty">{t("w.loading")}</p>}><MaquetaPanel obra={scope} lang={bookLang} guardado={project.ext?.maqueta?.[scope.id]}
             onChange={(a) => setProject((p) => ({ ...p, ext: { ...p.ext, maqueta: { ...p.ext?.maqueta, [scope.id]: a } } }))}
@@ -696,7 +704,10 @@ export default function App({ initial, handle: savedHandle, granted, onNew, onCl
             onDailyGoal={(n) => setProject((p) => ({ ...p, dailyGoal: n }))} onGoal={(n) => setProject((p) => ({ ...p, goal: n }))}
             onMetas={(m) => setProject((p) => ({ ...p, ext: { ...p.ext, metas: m } }))} />
         ) : tab === "review" ? (
-          <RevisionPanel project={project} obra={scope} setProject={setProject} onOpen={openScene} onTexto={() => setRev((v) => v + 1)} />
+          <RevisionPanel project={project} obra={scope} setProject={setProject} onOpen={openScene} onTexto={() => setRev((v) => v + 1)}>
+            <EditorialPanel key={scope.id} obra={scope} actual={current && find(scope, current.id)} lang={bookLang} cfg={leerEditorial(project.ext)} onOpen={openScene}
+              onCfg={(f) => setProject((p) => ({ ...p, ext: { ...p.ext, editorial: f(leerEditorial(p.ext)) } }))} />
+          </RevisionPanel>
         ) : tab === "versions" ? (
           <Versions
             project={project}

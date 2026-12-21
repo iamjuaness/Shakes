@@ -14,7 +14,7 @@ export function HistoriaPanel({ terminos, onTerminos, book, cards, datos, onChan
   const [evento, setEvento] = useState("");
   const [termino, setTermino] = useState("");
   const [tipoT, setTipoT] = useState<TipoTermino>("inventado");
-  const hallazgos = useMemo(() => analizar(book, cards, datos), [book, cards, datos]);
+  const hallazgos = useMemo(() => analizar(book, cards, datos, terminos.map((x) => x.texto)), [book, cards, datos, terminos]);
   const activos = vigentes(hallazgos, datos.hallazgos);
   const aparte = hallazgos.filter((h) => datos.hallazgos[h.clave] === "pospuesto");
   const nombreEscena = (id?: string) => esc.find((e) => e.id === id)?.title ?? "—";

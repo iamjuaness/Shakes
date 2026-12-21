@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Corpus local de pruebas (no se publica)
+/corpus/

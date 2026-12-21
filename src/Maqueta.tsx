@@ -117,7 +117,7 @@ export function MaquetaPanel({ obra, lang, guardado, onChange, onPdf, onMeta }: 
   const imagenCubierta = () => elegirImagen(3000).then((r) => r && set({ cubImagen: `${r.url}|${r.w}|${r.h}` }), () => setAviso(t("img.bad")));
   const pdfCubierta = async () => {
     if (!cub || !fam) return;
-    const data = maquetaPdf(cub.m, fam.f, { titulo: obra.title, autor: obra.meta?.author });
+    const data = await maquetaPdf(cub.m, fam.f, { titulo: obra.title, autor: obra.meta?.author });
     try { await saveBlob(`${obra.title} - ${t("mq.cubierta")}.pdf`, new Blob([data as BlobPart], { type: "application/pdf" })); }
     catch { setAviso(t("w.export")); }
   };

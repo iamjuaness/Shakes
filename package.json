@@ -3,7 +3,7 @@
   "private": true,
   "license": "GPL-3.0-only",
   "author": "iamjuaness",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "plugins": "node scripts/build-plugins.mjs",
     "test": "node scripts/test.mjs",
+    "corpus": "node scripts/corpus.mjs",
     "tauri": "tauri"
   },
   "dependencies": {

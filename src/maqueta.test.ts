@@ -71,7 +71,7 @@ for (const t of p2.textos) filas.set(t.y, Math.max(filas.get(t.y) ?? 0, t.x + fa
 assert.ok([...filas.values()].filter((x) => Math.abs(x - der) < 0.6).length > filas.size * 0.6, "texto justificado");
 assert.ok(revisar(m, { ...a, int: 5 }).avisos.some((x) => x.includes("interior")));
 
-const pdf = maquetaPdf(m, fam, { titulo: b.title, autor: "Ana Pérez" });
+const pdf = await maquetaPdf(m, fam, { titulo: b.title, autor: "Ana Pérez" });
 const crudo = Buffer.from(pdf).toString("latin1");
 assert.ok(crudo.startsWith("%PDF-1.6") && crudo.trimEnd().endsWith("%%EOF"));
 assert.ok(crudo.includes("/FontFile2"), "fuente incrustada");
@@ -92,7 +92,7 @@ assert.ok(man.paginas.some((p) => p.textos.some((t) => t.s.startsWith("Pérez / 
 assert.equal(man.sobran, 0);
 assert.equal(man.paginas[1].folio, 1, "sin páginas en blanco en el manuscrito");
 assert.ok(man.paginas.every((p) => p.textos.length));
-assert.ok(Buffer.from(maquetaPdf(man, COURIER, { titulo: "x" })).includes("/Courier"));
+assert.ok(Buffer.from(await maquetaPdf(man, COURIER, { titulo: "x" })).includes("/Courier"));
 console.log("maqueta ok", m.paginas.length, "páginas");
 
 // notas al pie, imágenes y tablas
@@ -114,12 +114,12 @@ console.log("maqueta ok", m.paginas.length, "páginas");
   assert.ok(x.paginas.some((p) => junto(p).includes("1492")));
   assert.equal(x.pobres, 0);
   assert.equal(componer(update(b, b.children[0].id, (n) => ({ ...n, content: html.replace('data-w="1200"', 'data-w="60"') })), a, fam, "es").pobres, 1);
-  const crudoX = Buffer.from(maquetaPdf(x, fam, { titulo: "x" })).toString("latin1");
+  const crudoX = Buffer.from(await maquetaPdf(x, fam, { titulo: "x" })).toString("latin1");
   const { inflateSync } = await import("node:zlib");
   const dibujo = [...crudoX.matchAll(/\/Length (\d+) \/Filter \/FlateDecode  >>\nstream\n/g)].map((s) => inflateSync(Buffer.from(crudoX.substr(s.index! + s[0].length, +s[1]), "latin1")).toString("latin1")).join("");
   assert.ok(crudoX.includes("/DCTDecode") && dibujo.includes("/Im0 Do") && dibujo.includes(" re f"), "imagen y filetes en el PDF");
   assert.ok(/\[<[0-9a-f]+> -?[\d.]+ <[0-9a-f]+>/.test(dibujo), "interletraje en el PDF");
-  if (process.env.PDF_SALIDA) writeFileSync(process.env.PDF_SALIDA.replace(".pdf", "-notas.pdf"), maquetaPdf(x, fam, { titulo: "x" }));
+  if (process.env.PDF_SALIDA) writeFileSync(process.env.PDF_SALIDA.replace(".pdf", "-notas.pdf"), await maquetaPdf(x, fam, { titulo: "x" }));
 
   // Word y EPUB: mismos preliminares que el PDF, notas, imagen y tabla
   const d = toDocxFiles(libro, "A4", a, "es");
@@ -155,7 +155,7 @@ console.log("maqueta ok", m.paginas.length, "páginas");
   assert.ok(p.textos.some((t) => t.s.includes("mar")), "contraportada");
   for (const t of p.textos) assert.ok(t.x >= 0 && t.x < grande.m.w && t.y > 0 && t.y < grande.m.h, t.s);
   assert.ok(!cubierta(b, ajustesDe(), fam, 40).m.paginas[0].textos.some((t) => t.giro), "lomo fino sin texto");
-  if (process.env.PDF_SALIDA) writeFileSync(process.env.PDF_SALIDA.replace(".pdf", "-cubierta.pdf"), maquetaPdf(grande.m, fam, { titulo: "c" }));
+  if (process.env.PDF_SALIDA) writeFileSync(process.env.PDF_SALIDA.replace(".pdf", "-cubierta.pdf"), await maquetaPdf(grande.m, fam, { titulo: "c" }));
 }
 
 // fuentes propias
