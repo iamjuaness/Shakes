@@ -16,7 +16,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 ### Añadido
 - **Revisión editorial por pasadas** en la pestaña Cambios: estructura, ritmo, estilo y corrección. Cada hallazgo explica la regla y abre el capítulo. Puedes apagar reglas, cambiar su gravedad e ignorar hallazgos.
 - **Grafías del proyecto**: indica la forma que evitas y la que prefieres.
-- **Continuidad**: Shakes avisa de nombres casi iguales, de objetos en dos lugares el mismo día y de edades que no cuadran con la ficha.
+- **Continuidad**: Shakes avisa de nombres casi iguales, de objetos en dos lugares el mismo día y de edades que no cuadran con la ficha. Lee edades en cifras y en letra, en español e inglés.
 - **Objetos presentes** en los datos de cada escena.
 - **Acontecimientos en la línea de tiempo**, en orden cronológico.
 - **Perfiles de salida por tipo de obra**: poemario, ensayo, artículo web, diario, epistolario y guion.
@@ -31,6 +31,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 - Un archivo de proyecto dañado podía cerrar la app.
 - Un texto importado que no estaba en UTF-8 salía con caracteres erróneos.
 - En una saga, la pestaña Historia marcaba como borradas las escenas de los otros libros.
+- LaTeX perdía cursivas, negritas, listas, citas, código, tablas, saltos de verso y elementos de guion. También usaba siempre el español como idioma.
+- El PDF de un libro de 180 000 palabras tarda menos de la mitad.
 - La barra de estado se salía de la pantalla en ventanas de menos de 1150 px.
 - El aviso de cambio externo salía aunque solo cambiara la fecha del archivo. Ahora decide el contenido. También detecta un cambio hecho entre abrir y guardar por primera vez.
 
