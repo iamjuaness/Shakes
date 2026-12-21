@@ -2,6 +2,7 @@
 import { Node, Project, firstScene, newNode, snapshot, totalWords } from "./tree";
 import { choose, confirmAsk } from "./dialog";
 import { reducir } from "./imagen";
+import { bytesDe } from "./export"; // no `fetch(data:)`: la CSP del escritorio lo bloquea
 import { t } from "./i18n";
 import { Aviso, Documento, Est, estructura, leerDocumento } from "./importar";
 import { leerProyecto } from "./core/format/archivo";
@@ -47,7 +48,7 @@ async function leer(f: File): Promise<Documento> {
     const src = b.bloque?.match(/^<img src="(data:image\/[^"]+)"/)?.[1];
     if (!src) continue;
     try {
-      const r = await reducir(await (await fetch(src)).blob(), 1600);
+      const r = await reducir(new Blob([bytesDe(src) as BlobPart]), 1600);
       b.bloque = b.bloque!.replace(src, r.url).replace(/data-w="\d+" data-h="\d+"/, `data-w="${r.w}" data-h="${r.h}"`);
     } catch { b.bloque = ""; malas++; }
   }

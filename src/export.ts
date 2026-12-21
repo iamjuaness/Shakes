@@ -75,7 +75,7 @@ export function parseBlocks(entrada = ""): Block[] {
   });
 }
 
-const bytesDe = (url: string) => Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+export const bytesDe = (url: string) => Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), (c) => c.charCodeAt(0));
 
 // Portada: la imagen de la raíz (JPEG/PNG en data URL) como bytes + tamaño, y la línea «de Autor · año» + sinopsis de cada libro.
 interface Cover { ext: "jpg" | "png"; mime: "jpeg" | "png"; data: Uint8Array; w: number; h: number; url: string }
