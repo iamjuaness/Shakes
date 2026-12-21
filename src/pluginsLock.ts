@@ -1,7 +1,7 @@
 // Generado por scripts/build-plugins.mjs. No editar.
 export const LOCK: Record<string, string> = {
   "herramientas/arbol-genealogico/main.js": "0640eb791d8730460bcf330eaa801dc57cbdfda78c81f98366c811bf8261d946",
-  "herramientas/arcos-personaje/main.js": "e1baf16ff1991fa6eed5d08bf8aa559b4498dd0a76567dc9943755ed1cd1cc1f",
+  "herramientas/arcos-personaje/main.js": "4088f0b9730bfb925cf92f685d32ca7c0e853a109b868607ff6e1474909760ea",
   "herramientas/biblia-mundo/main.js": "6d04987abf80aefb7214c0cdfafc586a648334456e4b48ccda1d1348467fe003",
   "herramientas/borrador/main.js": "052eee7feacc9241165468af8f9e837f9d6840b1f6792d06ee888e2c6234fd33",
   "herramientas/calendario/main.js": "a8f9d2372d23c9b047979a8eecf8192f5292b6e82c1985e077488aea9e7018a0",
@@ -17,7 +17,7 @@ export const LOCK: Record<string, string> = {
   "herramientas/generador-personajes/main.js": "e03fb80c67614c8bc9b527a3bf763b6aacf4cb37c86528071299c8bf53cb293a",
   "herramientas/guion/main.js": "760971154a167882d53d6d7c2a149094ed853cd2ae06f46f5580ba585757d360",
   "herramientas/idiomas/main.js": "7fd0fa120f71d856be854aff74cafceee1e5be33814b6ba6b553dad405f2c008",
-  "herramientas/inconsistencias/main.js": "546e6eb6f244e9f76bbb3f6b486ae9a921c9bc4fb63d96fade4e495dbc928d4c",
+  "herramientas/inconsistencias/main.js": "a744a040c71f201fee887575dcf036d4d2fb79b0fbd8d960b28d5bd333b3c546",
   "herramientas/kit-publicacion/main.js": "8bbebb08410e2d70125e4e4c80caa5d9ec7b51d5501ad6f3a8070f6d4d548baa",
   "herramientas/linter-estilo/main.js": "eb1cb43f8fe425378b7372fb136658f913112bf12736b1ab05efe6dc81e93f81",
   "herramientas/magia/main.js": "ad7400dc6c951a926a72844e8e5992a65b27936dd4a2fcf89e5626394a9050bb",
@@ -29,7 +29,7 @@ export const LOCK: Record<string, string> = {
   "herramientas/obsidian-sync/main.js": "ef469255ecf441fa0aba91ea21cfe994d235659b15847ca66ec36ebf64de765b",
   "herramientas/proceso/main.js": "2f712e313d72b497217d497fb2d89223382bfa2c6a781ed7b1fb86c5bb73bf8e",
   "herramientas/repeticiones/main.js": "1e902b5e21b56029a014083b805b61ae83b3d36b46a8d6a67e1d1bf3f17be174",
-  "herramientas/resumen-escenas/main.js": "0ff9e005c9d6349ccd80975f3a89ca1c38d8e4cfa545949801e3c481291a4ae9",
+  "herramientas/resumen-escenas/main.js": "6b2e2fd080d8f2411e41ea7ef6fee5d9fdc8e6500b2d56a8a2851ca639beb10b",
   "herramientas/serial/main.js": "ea16c1dd42eb573780a27b86979702e801415e20e2369b00167033f0ce04570f",
   "herramientas/sesion-pomodoro/main.js": "a58f623bb031d3e56cf22f5a48e1fdcbfe43a5d950dc89aeaa9f32fbdbcf3c1b",
   "herramientas/solo-avanzar/main.js": "1ab2785af749db281b94f46c79ac515d8081b94cff3b003e335c80c77e483a3d",

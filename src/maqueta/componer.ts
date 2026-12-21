@@ -1,7 +1,7 @@
 // Compone un libro en páginas (puro): el mismo resultado se ve en la vista previa y se escribe en el PDF.
 // Rejilla de líneas fija (las páginas enfrentadas cuadran), párrafos justificados por ajuste total (se reparte el
 // blanco mirando el párrafo entero), guiones, viudas y huérfanas, aperturas de capítulo, cabeceras, folios e índice.
-import { parseBlocks } from "../export.ts";
+import { parseBlocks, vineta } from "../export.ts";
 import { conTexto, esContenedor, esObra, countWords } from "../tree.ts";
 import type { Node } from "../tree.ts";
 import type { Block, Run } from "../export.ts";
@@ -334,7 +334,7 @@ export function componer(obra: Node, a: Ajustes, familia: Familia, lang = "es", 
         trasCorte = true;
         continue;
       }
-      if (b.tag === "li") cuerpo.bloque(parrafo([{ s: "• ", f: "r", k: 1 }, ...trozos], { izq: sangria }));
+      if (b.tag === "li") cuerpo.bloque(parrafo([{ s: vineta(b), f: "r", k: 1 }, ...trozos], { izq: sangria }));
       else {
         const apertura = abre && primero;
         cuerpo.bloque(parrafo(trozos, { sangria: poesia || (trasCorte && !manuscrito) ? 0 : sangria, capitular: apertura && a.capitular && !poesia, versalitas: apertura && a.versalitas && !poesia }));

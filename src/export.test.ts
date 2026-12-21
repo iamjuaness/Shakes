@@ -83,3 +83,12 @@ console.log("export ok");
 // las notas al margen (span data-nota) no son notas al pie
 assert.deepEqual(parseBlocks('<p><span data-nota="revisar" class="nota">texto</span></p>')[0].runs.map((r) => [r.t, r.nota]), [["texto", undefined]]);
 console.log("margen ok");
+
+// ---- texto difícil: nada se pierde y el XML es válido ----
+{
+  assert.deepEqual(parseBlocks("<ol><li><p>a</p><ul><li><p>a1</p></li></ul></li><li><p>b</p></li></ol>").map((x) => x.num), [1, 2], "las listas numeradas llevan número");
+  assert.equal(parseBlocks("<pre><code>uno\ndos &lt;</code></pre>")[0].runs.map((r) => r.t).join(""), "uno\ndos <", "el bloque de código sale con sus saltos");
+  const raro = update(b, sid, (n) => ({ ...n, content: "<p>a\u0001b\u000bc\ud800d 😀</p>" }));
+  assert.ok((toDocxFiles(raro)["word/document.xml"] as string).includes("abcd 😀"), "sin caracteres que XML prohíbe; los emojis siguen");
+  console.log("texto difícil ok");
+}

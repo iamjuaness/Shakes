@@ -7,10 +7,11 @@ import { finales, preliminares, rotulos } from "./maqueta/preliminares.ts";
 export interface Run { t: string; b: boolean; i: boolean; nota?: string } // nota: texto de una nota al pie (t vacío)
 export interface Imagen { src: string; w: number; h: number; ancho: number; alt: string } // w×h en píxeles; ancho en % de la caja
 export interface Fila { cab: boolean; celdas: Run[][] }
-export interface Block { tag: string; runs: Run[]; sp?: string; img?: Imagen; filas?: Fila[] } // sp: elemento de guion (data-sp) del párrafo
+export interface Block { tag: string; runs: Run[]; sp?: string; img?: Imagen; filas?: Fila[]; num?: number } // sp: elemento de guion (data-sp) del párrafo; num: número en una lista numerada
 
 const dec = (s: string) => s.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
-const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// XML 1.0 no admite caracteres de control ni sustitutos sueltos: un solo carácter así deja el Word o el EPUB ilegible.
+const xml = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // Niveles de encabezado relativos a la raíz exportada: un libro empieza en 1; una saga o un universo, en 1 y sus libros en 2.
 const lv = (n: Node, base: number) => Math.min(6, LV[n.kind] - base);
 
@@ -35,10 +36,24 @@ function tramos(html: string, mayus = false): Run[] {
   return runs;
 }
 
+// Anota en cada <li> de una lista numerada su número: el lector de bloques no ve en qué lista está.
+function numerar(html: string): string {
+  if (!/<ol\b/i.test(html)) return html;
+  const pila: number[] = []; // -1 = viñetas; si no, el último número usado
+  return html.replace(/<(\/?)(ol|ul|li)\b([^>]*)>/gi, (m, cierra, tag, attrs) => {
+    if (/li/i.test(tag)) return cierra || !pila.length || pila[pila.length - 1] < 0 ? m : `<li data-num="${++pila[pila.length - 1]}"${attrs}>`;
+    if (cierra) pila.pop();
+    else pila.push(/ol/i.test(tag) ? (Number(attrs.match(/start="(\d+)"/)?.[1]) || 1) - 1 : -1);
+    return m;
+  });
+}
+export const vineta = (b: Block) => (b.num ? `${b.num}. ` : "• ");
+
 // HTML de TipTap -> bloques con tramos negrita/cursiva. <hr> (separador de escena dentro de un capítulo) es un bloque
 // vacío "hr"; las imágenes ("img") y las tablas ("table") son bloques propios.
-export function parseBlocks(html = ""): Block[] {
-  return [...html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>|<img\b([^>]*)>|<(p|h[1-6]|li|blockquote)\b([^>]*)>([\s\S]*?)<\/\3>|<hr\b[^>]*>/gi)].map((m): Block => {
+export function parseBlocks(entrada = ""): Block[] {
+  const html = numerar(entrada);
+  return [...html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>|<img\b([^>]*)>|<(p|h[1-6]|li|blockquote|pre)\b([^>]*)>([\s\S]*?)<\/\3>|<hr\b[^>]*>/gi)].map((m): Block => {
     if (m[1] !== undefined) {
       const filas = [...m[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((f) => {
         const celdas = [...f[1].matchAll(/<(t[dh])\b[^>]*>([\s\S]*?)<\/\1>/gi)];
@@ -52,9 +67,11 @@ export function parseBlocks(html = ""): Block[] {
     }
     if (!m[3]) return { tag: "hr", runs: [] };
     const sp = m[4].match(/data-sp="([a-z]+)"/)?.[1];
+    if (m[3].toLowerCase() === "pre") return { tag: "p", runs: tramos(m[5].replace(/\r?\n/g, "<br>")) }; // código: párrafo con sus saltos de línea
+    const num = Number(m[4].match(/data-num="(\d+)"/)?.[1]) || undefined;
     const runs = tramos(m[5], sp === "heading" || sp === "character" || sp === "transition");
     if (sp === "paren" && runs[0] && !runs[0].t.startsWith("(")) { runs.unshift({ t: "(", b: false, i: false }); runs.push({ t: ")", b: false, i: false }); }
-    return { tag: m[3].toLowerCase(), runs, ...(sp ? { sp } : {}) };
+    return { tag: m[3].toLowerCase(), runs, ...(sp ? { sp } : {}), ...(num ? { num } : {}) };
   });
 }
 
@@ -134,7 +151,7 @@ function docxBody(n: Node, d: Docx, base = LV[n.kind] - 1, i = 0): string {
         }
         return b.sp && SP_DOCX[b.sp] ? para(null, b.runs, SP_DOCX[b.sp], d)
         : /^h\d$/.test(b.tag) ? para(`Heading${head(b.tag, lv(n, base))}`, b.runs, "", d)
-        : b.tag === "li" ? para(null, [{ t: "• ", b: false, i: false }, ...b.runs], "", d)
+        : b.tag === "li" ? para(null, [{ t: vineta(b), b: false, i: false }, ...b.runs], "", d)
         : b.tag === "blockquote" ? para(null, b.runs, '<w:ind w:left="720"/>', d)
         : para(null, b.runs, "", d);
       }).join("")
@@ -213,7 +230,7 @@ export function xhtmlBody(n: Node, base = LV[n.kind] - 1, i = 0, ctx?: Xhtml): s
         : b.filas ? `<table>${b.filas.map((f) => `<tr>${f.celdas.map((c) => `<${f.cab ? "th" : "td"}>${inline(c, ctx)}</${f.cab ? "th" : "td"}>`).join("")}</tr>`).join("")}</table>`
         : b.sp ? `<p class="sp-${b.sp}">${inline(b.runs, ctx)}</p>`
         : /^h\d$/.test(b.tag) ? `<h${head(b.tag, lv(n, base))}>${inline(b.runs, ctx)}</h${head(b.tag, lv(n, base))}>`
-        : b.tag === "li" ? `<p>• ${inline(b.runs, ctx)}</p>`
+        : b.tag === "li" ? `<p>${vineta(b)}${inline(b.runs, ctx)}</p>`
         : b.tag === "blockquote" ? `<blockquote><p>${inline(b.runs, ctx)}</p></blockquote>`
         : `<p>${inline(b.runs, ctx)}</p>`).join("")
     : "";
