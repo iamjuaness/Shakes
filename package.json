@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "plugins": "node scripts/build-plugins.mjs",
     "test": "node scripts/test.mjs",
+    "corpus": "node scripts/corpus.mjs",
     "tauri": "tauri"
   },
   "dependencies": {

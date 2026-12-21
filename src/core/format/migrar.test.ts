@@ -68,3 +68,20 @@ assert.deepEqual(f2.extensions, file.extensions);
 assert.equal(JSON.stringify(vuelta), congelado, "el proyecto previo no se modifica");
 
 console.log("migrar ok");
+
+// Archivos dañados: se abren sin perder texto y sin nodos que rompan la app.
+{
+  const ctx = (() => { let n = 0; return { appVersion: "t", now: "2026-01-01T00:00:00.000Z", newId: () => `nuevo${++n}` }; })();
+  const base = { format: "shakes-project", schemaVersion: 2, appVersion: "t", projectId: "p", revision: 1, savedAt: "", goal: 0, dailyGoal: 0, log: {}, ext: {}, extensions: {} };
+  const roto: any = { ...base, cards: [null, { name: 3 }], book: { id: "b", kind: "book", title: "L", children: [null, { id: "x", kind: "chapter", title: "A", content: "<p>uno</p>", children: [] }, { id: "x", kind: "marciano", content: "<p>dos</p>" }] } };
+  const r = migrar(roto, ctx);
+  assert.ok(r.ok);
+  assert.deepEqual(r.value.file.book.children.map((c) => [c.kind, c.content]), [["chapter", "<p>uno</p>"], ["chapter", "<p>dos</p>"]]);
+  assert.equal(new Set(r.value.file.book.children.map((c) => c.id)).size, 2, "ids únicos");
+  assert.equal(r.value.file.cards[0].name, "3");
+  const sano: any = { ...base, cards: [], book: { id: "b", kind: "book", title: "L", children: [{ id: "x", kind: "chapter", title: "A", content: "", children: [] }] } };
+  const s = migrar(sano, ctx);
+  assert.ok(s.ok && s.value.file.book === sano.book, "un árbol sano no se copia");
+  assert.ok(migrar({ book: { id: "a", kind: "book", title: "x" }, cards: [] }, ctx).ok, "1.x sin hijos");
+  console.log("dañados ok");
+}

@@ -35,6 +35,35 @@ const CONOCIDOS_1X = ["book", "cards", "goal", "versions", "log", "dailyGoal", "
 const err = (code: ErrorFormato["code"], message: string) => fail<ErrorFormato>({ code, message });
 const esObjeto = (x: unknown): x is Record<string, any> => !!x && typeof x === "object" && !Array.isArray(x);
 
+const NODOS = [...KINDS, "part", "act", "chapter", "scene"];
+// Arregla un árbol dañado (a mano, por otra app o por una sincronización a medias) sin perder texto: ids que faltan o se repiten,
+// listas de hijos rotas, tipos desconocidos. Devuelve el mismo nodo si estaba sano. Sin esto, un nodo roto cierra la app al abrir.
+export function sanearArbol(raiz: Node, newId: () => string): Node {
+  const vistos = new Set<string>();
+  const ir = (n: any, guion: boolean, esRaiz: boolean): Node => {
+    guion ||= n.kind === "script";
+    const id = typeof n.id === "string" && n.id && !vistos.has(n.id) ? n.id : newId();
+    vistos.add(id);
+    const hijos: any[] = Array.isArray(n.children) ? n.children.filter(esObjeto) : [];
+    const kind = NODOS.includes(n.kind) ? n.kind : esRaiz ? "blank" : typeof n.content === "string" || !hijos.length ? (guion ? "scene" : "chapter") : guion ? "act" : "part";
+    const title = typeof n.title === "string" ? n.title : String(n.title ?? "");
+    const content = n.content === undefined || typeof n.content === "string" ? n.content : String(n.content ?? "");
+    const children = hijos.map((h) => ir(h, guion, false));
+    const sano = id === n.id && kind === n.kind && title === n.title && content === n.content && Array.isArray(n.children) && children.length === n.children.length && children.every((c, i) => c === n.children[i]);
+    return sano ? n : { ...n, id, kind, title, ...(content !== undefined ? { content } : {}), children };
+  };
+  return ir(raiz, false, true);
+}
+export function sanearFichas(cards: unknown[], newId: () => string): Card[] {
+  const vistos = new Set<string>();
+  return cards.filter(esObjeto).map((c) => {
+    const id = typeof c.id === "string" && c.id && !vistos.has(c.id) ? c.id : newId();
+    vistos.add(id);
+    const links = c.links === undefined ? undefined : Array.isArray(c.links) ? c.links.filter((l: unknown) => esObjeto(l) && typeof l.to === "string").map((l: any) => (typeof l.label === "string" ? l : { ...l, label: "" })) : [];
+    return { ...c, id, name: typeof c.name === "string" ? c.name : String(c.name ?? ""), notes: typeof c.notes === "string" ? c.notes : String(c.notes ?? ""), ...(links ? { links } : {}) } as Card;
+  });
+}
+
 // Comprueba la forma mínima de un archivo 2.x. No repara nada.
 export function validarArchivo(f: any): Result<ShakesFile, ErrorFormato> {
   if (!esObjeto(f) || f.format !== FORMAT) return err("NOT_PROJECT", "El archivo no es un proyecto de Shakes.");
@@ -53,11 +82,14 @@ export function migrar(raw: unknown, ctx: Contexto): Result<Migrado, ErrorFormat
   if (!esObjeto(raw)) return err("NOT_PROJECT", "El archivo no es un proyecto de Shakes.");
   if (raw.format !== undefined) {
     const v = validarArchivo(raw);
-    return v.ok ? ok({ file: v.value, versions: [] }) : v;
+    return v.ok ? ok({ file: { ...v.value, book: sanearArbol(v.value.book, ctx.newId), cards: sanearFichas(v.value.cards, ctx.newId) }, versions: [] }) : v;
   }
   const v0 = raw.kind === "book"; // formato 0: solo el libro
   if (!KINDS.includes((v0 ? raw : raw.book)?.kind)) return err("NOT_PROJECT", "El archivo no tiene una obra reconocible.");
-  const p = normalize(JSON.parse(JSON.stringify(raw))); // copia: normalize no debe tocar la entrada
+  const copia = JSON.parse(JSON.stringify(raw)); // normalize no debe tocar la entrada
+  if (v0) Object.assign(copia, sanearArbol(copia, ctx.newId));
+  else { copia.book = sanearArbol(copia.book, ctx.newId); copia.cards = sanearFichas(Array.isArray(copia.cards) ? copia.cards : [], ctx.newId); copia.versions = (Array.isArray(copia.versions) ? copia.versions : []).filter((v: any) => esObjeto(v) && esObjeto(v.book)); }
+  const p = normalize(copia);
   const extras = v0 ? {} : Object.fromEntries(Object.entries(raw).filter(([k]) => !CONOCIDOS_1X.includes(k)));
   // La app 1.5 guarda en IndexedDB un proyecto con `file` (identidad) y sin `format`: se respeta si es válido.
   const m = !v0 && esObjeto(raw.file) && typeof raw.file.projectId === "string" && raw.file.projectId ? raw.file : null;
