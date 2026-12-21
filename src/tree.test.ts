@@ -232,3 +232,12 @@ assert.equal(esProyecto(newProject().book), true);
   for (const id of ["1-2-true", "21-0-true", "101-0-true", "400-0-true"]) assert.equal(out.includes(id), false, id + " sobra");
   assert.equal(out.includes("5-0-false") && out.includes("500-0-false"), true, "las manuales nunca se podan");
 }
+
+// Markdown: citas, listas numeradas (con anidadas) y código conservan su forma
+{
+  const { htmlToMd } = await import("./tree.ts");
+  assert.equal(htmlToMd("<blockquote><p>Una.</p><p>Dos.</p></blockquote><p>Fuera.</p>"), "> Una.\n>\n> Dos.\n\nFuera.");
+  assert.equal(htmlToMd('<ol start="3"><li><p>a</p><ul><li><p>x</p></li></ul></li><li><p>b</p></li></ol>').replace(/\n+/g, "|"), "3. a|- x|4. b");
+  assert.equal(htmlToMd("<pre><code>a &lt; b\n  c</code></pre><p>Fin</p>"), "```\na < b\n  c\n```\n\nFin");
+  console.log("markdown ok");
+}

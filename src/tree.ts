@@ -133,6 +133,7 @@ export function move(root: Node, id: string, targetId: string): Node {
 export const NOTA = /<span\b[^>]*data-pie="([^"]*)"[^>]*>(?:<\/span>)?/g;
 export const textoNota = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
 export function htmlToMd(html = ""): string {
+  const listas: (number | null)[] = []; // una entrada por lista abierta: su número actual, o null si es de viñetas
   return html
     .replace(NOTA, (_, n) => `^[${textoNota(n).replace(/[<>]/g, "")}]`)
     .replace(/<img\b[^>]*>/gi, (m) => `*[${m.match(/alt="([^"]*)"/)?.[1] || "imagen"}]*\n\n`)
@@ -143,12 +144,24 @@ export function htmlToMd(html = ""): string {
     .replace(/<h([1-6])[^>]*>(.*?)<\/h\1>/gis, (_, l, t) => `${"#".repeat(Math.min(6, +l + 4))} ${t}\n\n`)
     .replace(/<\/?(strong|b)>/gi, "**")
     .replace(/<\/?(em|i)>/gi, "*")
-    .replace(/<li[^>]*>/gi, "- ")
+    .replace(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi, (_, c: string) => "\n\n```\n" + c.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/\n$/, "") + "\n```\n\n")
+    .replace(/<(\/?)(ol|ul|li)\b([^>]*)>/gi, (m, cierra, tag: string, attrs: string) => {
+      const esLi = tag.toLowerCase() === "li", i = listas.length - 1;
+      if (cierra) { if (!esLi) listas.pop(); return m; }
+      if (!esLi) { listas.push(tag.toLowerCase() === "ol" ? Number(attrs.match(/start="(\d+)"/)?.[1] ?? 1) : null); return m; }
+      const n = listas[i];
+      if (n == null) return "- ";
+      listas[i] = n + 1;
+      return `${n}. `;
+    })
+    .replace(/<blockquote\b[^>]*>/gi, "\u0001").replace(/<\/blockquote>/gi, "\u0002\n\n")
     .replace(/<br\s*\/?>/gi, "  \n")
     .replace(/<hr\s*\/?>/gi, "\n\n* * *\n\n")
-    .replace(/<\/(p|li|ul|ol|blockquote)>/gi, "\n\n")
+    .replace(/<\/(p|li|ul|ol)>/gi, "\n\n")
     .replace(/<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&")
+    .replace(/\u0001([^\u0001\u0002]*)\u0002/g, (_, c: string) => c.trim().replace(/\n{3,}/g, "\n\n").split("\n").map((l) => (l ? "> " + l : ">")).join("\n"))
+    .replace(/[\u0001\u0002]/g, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }

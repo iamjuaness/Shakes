@@ -4,8 +4,10 @@
 import { NOTA, conTexto, level, lineaMeta, textoNota } from "./tree.ts";
 import type { Node } from "./tree.ts";
 import { paras } from "../plugins/herramientas/_comun/texto.ts";
+import { fountain } from "../plugins/herramientas/guion/guion.ts";
 
 export function toFountain(root: Node): string {
+  if (root.kind === "script") return fountain(root); // un guion conserva sus elementos (personaje, diálogo, acotación…)
   const rel = (n: Node) => level[n.kind] - level[root.kind];
   const walk = (n: Node): string[] =>
     n.kind === "scene"
@@ -24,9 +26,7 @@ export function toFountain(root: Node): string {
     ...(m.author ? [`Author: ${m.author}`] : []),
     "Draft date: " + (m.year || new Date().toLocaleDateString("sv")),
     ...(m.blurb ? [`Notes: ${m.blurb.replace(/\n+/g, " ")}`] : []),
-    "",
-    ...root.children.flatMap(walk),
-  ].join("\n\n");
+  ].join("\n") + "\n\n" + root.children.flatMap(walk).join("\n\n"); // la portada de Fountain acaba en la primera línea en blanco
 }
 
 const tex = (s: string) => s.replace(/[\\&%$#_{}~^]/g, (c) => ({ "\\": "\\textbackslash{}", "~": "\\textasciitilde{}", "^": "\\textasciicircum{}" } as Record<string, string>)[c] ?? "\\" + c);

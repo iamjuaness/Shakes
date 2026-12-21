@@ -3,10 +3,10 @@ import { copiaEn, esperaAutoguardado, guardador, nombreCopia } from "./guardado.
 import { newProject, snapshot } from "./tree.ts";
 
 const disco = () => {
-  const a = { texto: "", m: 100 };
+  const a: { texto: string; m?: number } = { texto: "", m: 100 };
   const h = {
-    getFile: async () => ({ lastModified: a.m }),
-    createWritable: async () => { let t = ""; return { write: async (x: string) => { t += x; }, close: async () => { a.texto = t; a.m++; } }; },
+    getFile: async () => ({ lastModified: a.m, text: async () => a.texto }),
+    createWritable: async () => { let t = ""; return { write: async (x: string) => { t += x; }, close: async () => { a.texto = t; if (a.m !== undefined) a.m++; } }; },
   };
   return { a, h };
 };
@@ -14,11 +14,11 @@ const p = newProject("book", "Mi: libro", undefined, "es");
 const revs = { m: new Map<string, unknown>(), get: async (k: string) => revs.m.get(k), set: async (k: string, v: unknown) => { revs.m.set(k, v); } };
 
 const { a, h } = disco();
-const anotadas: unknown[] = [];
-const g = guardador(h, undefined, (m) => anotadas.push(m));
+const anotadas: (number | undefined)[] = [];
+const g = guardador(h, undefined, (m) => anotadas.push(m.m));
 // dos escrituras seguidas no se ven una a otra como cambio externo
 assert.deepEqual(await Promise.all([g.guardar(p), g.guardar(p)]), [true, true]);
-assert.deepEqual(anotadas, [101, 102]);
+assert.deepEqual(anotadas, [100, 101, 102]); // la primera es la marca al abrir
 a.m = 500; a.texto = "otro equipo";
 assert.equal(await g.guardar(p), false, "cambió fuera: no se pisa");
 assert.equal(a.texto, "otro equipo");
@@ -27,7 +27,30 @@ assert.equal(await g.guardar(p), true, "tras forzar vuelve a la normalidad");
 
 // al reabrir la app: la fecha de la sesión anterior no coincide
 const d2 = disco();
-assert.equal(await guardador(d2.h, Promise.resolve(7)).guardar(p), false);
+assert.equal(await guardador(d2.h, Promise.resolve({ m: 7 })).guardar(p), false);
+
+// solo cambió la fecha (nube, antivirus): el contenido es el mismo y no hay conflicto
+const d4 = disco();
+const g4 = guardador(d4.h);
+assert.equal(await g4.guardar(p), true);
+d4.a.m = 900;
+assert.equal(await g4.guardar(p), true, "misma huella: no es un cambio externo");
+// un sistema sin fechas también detecta el cambio, por el contenido
+const d5 = disco();
+d5.a.m = undefined;
+const g5 = guardador(d5.h);
+assert.equal(await g5.guardar(p), true);
+assert.equal(await g5.guardar(p), true);
+d5.a.texto = "otro equipo";
+assert.equal(await g5.guardar(p), false, "sin fecha: decide el contenido");
+// el archivo cambia después de abrirlo y antes del primer guardado
+const d6 = disco();
+let abierto: () => void = () => {};
+const listo = new Promise<void>((r) => { abierto = r; });
+const g6 = guardador(d6.h, undefined, () => abierto());
+await listo;
+d6.a.m = 300; d6.a.texto = "otro equipo";
+assert.equal(await g6.guardar(p), false, "cambio entre abrir y el primer guardado");
 
 assert.equal(nombreCopia("Mi: libro", "2026-11-27"), "Mi libro 2026-11-27.shks");
 const escritos = new Map<string, ReturnType<typeof disco>>();

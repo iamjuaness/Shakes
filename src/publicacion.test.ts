@@ -1,7 +1,8 @@
 // Ejecutar: node src/publicacion.test.ts
 import assert from "node:assert/strict";
-import { PERFILES_BASE, controlPrevio, guardarPerfil, leerPerfiles, quitarPerfil } from "./publicacion.ts";
-import { sampleBook, update } from "./tree.ts";
+import { PERFILES_BASE, controlPrevio, guardarPerfil, leerPerfiles, perfilesPara, quitarPerfil } from "./publicacion.ts";
+import { FORMATOS, sampleBook, update, type Formato } from "./tree.ts";
+import { PREAJUSTES } from "./maqueta/ajustes.ts";
 
 // perfiles
 assert.deepEqual(leerPerfiles(undefined), []);
@@ -12,7 +13,10 @@ ps = guardarPerfil(ps, "mi pdf", "epub", undefined, "2");
 assert.deepEqual(ps, [{ id: "1", nombre: "mi pdf", salida: "epub" }], "mismo nombre: reemplaza");
 assert.equal(guardarPerfil(ps, "  ", "pdf"), ps);
 assert.deepEqual(quitarPerfil(ps, "1"), []);
-assert.ok(PERFILES_BASE.every((p) => p.es && p.en));
+assert.ok(PERFILES_BASE.every((p) => p.es && p.en && (!p.preajuste || PREAJUSTES.some((x) => x.id === p.preajuste))), "nombres y preajustes que existen");
+for (const f of Object.keys(FORMATOS) as Formato[]) assert.ok(perfilesPara(f).some((p) => p.salida === "pdf" || p.salida === "html"), f + ": tiene perfil propio");
+assert.deepEqual(perfilesPara("film").map((p) => p.id), ["guion-pdf", "guion-docx", "guion-fountain"]);
+assert.ok(perfilesPara().some((p) => p.id === "novela-pdf") && !perfilesPara("poetry").some((p) => p.id === "novela-pdf"));
 
 // control previo
 let b = sampleBook();

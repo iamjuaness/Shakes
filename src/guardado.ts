@@ -4,8 +4,18 @@ import { claveVersiones, serializar, type Almacen } from "./core/format/archivo.
 import { safeName } from "./newProject.ts";
 import type { Project } from "./tree.ts";
 
-// Fecha de modificación del archivo. undefined: el sistema no la da (no se puede detectar un cambio externo).
-export const marca = async (h: any): Promise<number | undefined> => (await h.getFile()).lastModified;
+// Cómo quedó el archivo la última vez: fecha (si el sistema la da) y resumen SHA-256 de su contenido.
+// Misma fecha: no cambió. Otra fecha, o ninguna: decide el contenido (la nube y los antivirus cambian la fecha sin tocar el texto).
+export interface Marca { m?: number; h?: string }
+const fecha = async (h: any): Promise<number | undefined> => (await h.getFile()).lastModified;
+const resumen = async (texto: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+async function marcaDe(h: any): Promise<Marca> { const f = await h.getFile(); return { m: f.lastModified, h: await resumen(await f.text()) }; }
+async function cambio(h: any, visto: Marca): Promise<boolean> {
+  const f = await h.getFile();
+  if (visto.m !== undefined && f.lastModified === visto.m) return false;
+  if (visto.h === undefined) return visto.m !== undefined && f.lastModified !== undefined; // marca antigua, sin contenido: basta la fecha
+  return (await resumen(await f.text())) !== visto.h;
+}
 
 async function escribir(h: any, texto: string) {
   const f = await h.createWritable();
@@ -14,27 +24,28 @@ async function escribir(h: any, texto: string) {
 }
 
 export type Guardador = ReturnType<typeof guardador>;
-// `previo`: la fecha que tenía el archivo la última vez que Shakes lo escribió (de otra sesión). Sin ella se toma la
-// actual. `anotar` recibe la nueva fecha tras cada escritura. `revs`: almacén de versiones (sin él, no se guardan).
-export function guardador(h: any, previo?: number | Promise<number | undefined>, anotar: (m?: number) => void = () => {}, revs?: Almacen) {
-  let visto: number | undefined;
+// `previo`: la marca del archivo la última vez que Shakes lo leyó o escribió (de otra sesión). Sin ella se toma la actual:
+// por eso hay que crear el guardador al abrir el archivo, no al primer guardado. `anotar` recibe cada marca nueva.
+// `revs`: almacén de versiones (sin él, no se guardan).
+export function guardador(h: any, previo?: Marca | Promise<Marca | undefined>, anotar: (m: Marca) => void = () => {}, revs?: Almacen) {
+  let visto: Marca | undefined;
   let revision = 0;
   let versiones: Project["versions"] | undefined; // las últimas que se escribieron en el almacén
   let cola: Promise<unknown> = Promise.resolve(previo)
-    .then(async (v) => { visto = v ?? (await marca(h)); })
+    .then(async (v) => { visto = v; if (!v) anotar(visto = await marcaDe(h)); })
     .catch(() => {});
   return {
     h,
     // false: el archivo cambió fuera de Shakes y no se ha escrito (salvo `forzar`).
     guardar(p: Project, forzar = false): Promise<boolean> {
       const r = cola.then(async () => {
-        const ahora = await marca(h).catch(() => undefined);
-        if (!forzar && visto !== undefined && ahora !== undefined && ahora !== visto) return false;
+        if (!forzar && visto && (await cambio(h, visto).catch(() => false))) return false; // no se puede leer (borrado): se escribe
         revision = Math.max(revision, p.file?.revision ?? 0) + 1;
         // Primero las versiones: si falla el almacén se lanza y el archivo no pierde las suyas.
         if (revs && p.file && p.versions !== versiones) { await revs.set(claveVersiones(p.file.projectId), p.versions); versiones = p.versions; }
-        await escribir(h, serializar(p, revision, !revs));
-        visto = await marca(h).catch(() => undefined);
+        const texto = serializar(p, revision, !revs);
+        await escribir(h, texto);
+        visto = { m: await fecha(h).catch(() => undefined), h: await resumen(texto) };
         anotar(visto);
         return true;
       });
