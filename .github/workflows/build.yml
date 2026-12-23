@@ -60,6 +60,7 @@ jobs:
         run: |
           node scripts/test.mjs
           npx tsc --noEmit
+          node scripts/e2e.mjs
 
       # Firma el instalador si ya está la clave (ver docs/actualizador.md); si no, compila como siempre.
       - name: Compilar instalador
