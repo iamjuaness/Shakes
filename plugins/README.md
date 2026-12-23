@@ -1,11 +1,11 @@
 ﻿# plugins/
 
-Todo plugin de Shakes vive aquí. Se instalan desde la pestaña **Plugins** (lista «Disponibles» o «Instalar desde archivo…»).
+Todo plugin de Shakes vive aquí. El usuario los enciende y los apaga en la página **Herramientas**.
 
 - `temas/*.json`, `estructuras/*.json`: solo datos.
-- `herramientas/<id>/`: código + `plugin.json` con `"tool": "<id>"`. Contrato en `herramientas/types.ts`.
-  - **Incluidas en la app** (solo ortografía, por sus diccionarios): registro en `index.ts`.
-  - **Externas** (se instalan sin actualizar la app): `plugin.json` con `"main": "main.js"`, sin registrar en `index.ts`. Compila con `npm run plugins` y sube `main.js` junto al manifiesto. Puede importar `react`, `@tiptap/react`, `@tiptap/pm/state|view` y `src/{spell,tree,dialog,i18n}` (los presta Shakes); lo demás se empaqueta dentro. Debe exportar la herramienta (`export default` o export con `id` igual a `tool`).
+- `herramientas/<id>/`: `manifiesto.ts` (qué es) e `index.tsx` (qué hace). El contrato está en `src/pluginApi.ts`. La guía, con un ejemplo, está en [`docs/plugins-oficiales.md`](../docs/plugins-oficiales.md).
+
+La app incluye todo lo de esta carpeta. No descarga código. El usuario puede añadir temas y estructuras desde un archivo.
 
 ## Temas
 | Archivo | Plugin |
@@ -32,30 +32,29 @@ Todo plugin de Shakes vive aquí. Se instalan desde la pestaña **Plugins** (lis
 | ~~`ortografia-es` / `ortografia-en`~~ (ahora en el núcleo, en el idioma de cada libro) | Subraya en rojo palabras mal escritas (diccionario Hunspell); clic = sugerencias o añadir al diccionario; conoce nombres y apodos de fichas. Activa solo el del idioma del texto | Editor |
 | `notas-margen` | Notas sobre texto seleccionado | Editor |
 | `notas-laterales` | Panel derecho con un .md/.txt de notas previas | Editor |
-| `sesion-pomodoro` | Temporizador 25/5 y palabras de la sesión | Editor |
 | `maquina-escribir` | Línea de escritura centrada | Editor |
-| `inconsistencias` | Ficha vs escenas (ojos, pelo, edad) | Barra derecha |
-| `arcos-personaje` | Arco de cada personaje: momentos, curva y presencia | Barra derecha |
-| `mapa-lugares` | Imagen de mapa con lugares | Barra derecha |
-| `arbol-genealogico` | Generaciones desde relaciones | Barra derecha |
-| `calendario` | Escenas por fecha | Barra derecha |
-| `idiomas` | Idiomas inventados: sonidos, diccionario, gramática y traductor | Barra derecha |
-| `magia` | Sistemas de magia sencillos y complejos | Barra derecha |
-| `tramas` | Línea de tiempo de tramas y subtramas | Barra derecha |
-| `generador-nombres` | Nombres por cultura → ficha | Barra derecha |
-| `mesa-edicion` | Informe editorial, correcciones (gramática, punto de vista), voces de personajes y revisión paso a paso | Barra derecha |
-| `kit-publicacion` | Sinopsis, contraportada, carta a editoriales y lista de publicación | Barra derecha |
-| `obsidian-sync` | Fichas → notas `.md` | Archivo › Exportar a |
-| `resumen-escenas` | Rellena sinopsis vacías | Barra derecha |
+| `arcos-personaje` | Arco de cada personaje: momentos, curva y presencia | Menú Herramientas |
+| `mapa-lugares` | Imagen de mapa con lugares | Menú Herramientas |
+| `arbol-genealogico` | Generaciones desde relaciones | Menú Herramientas |
+| `calendario` | Escenas con fecha completa, por mes | Menú Herramientas |
+| `idiomas` | Idiomas inventados: sonidos, diccionario, gramática y traductor | Menú Herramientas |
+| `magia` | Sistemas de magia sencillos y complejos | Menú Herramientas |
+| `generador-nombres` | Nombres por cultura → ficha | Menú Herramientas |
+| `mesa-edicion` | Informe editorial, correcciones (gramática, punto de vista), voces de personajes y revisión paso a paso | Menú Herramientas |
+| `kit-publicacion` | Sinopsis, contraportada, carta a editoriales y lista de publicación | Menú Herramientas |
+| `obsidian-sync` | Fichas → notas `.md`, con etiquetas y campos propios | Archivo › Exportar a |
+| `resumen-escenas` | Rellena sinopsis vacías | Menú Herramientas |
 | `envios` | Registro de envíos a agentes, editoriales, revistas y concursos; avisa de plazos vencidos; `.csv` | Publicar |
 | `serial` | Capítulos listos para Wattpad, AO3, Royal Road, foros o Markdown; calendario de entregas y reserva | Publicar |
 | `proceso` | Registro de lo tecleado, pegado y borrado por día; informe con huella SHA-256 | Publicar |
 | `solo-avanzar` | Botón que impide borrar mientras se escribe | Editor |
-| `biblia-mundo` | Wiki del mundo: 11 áreas, 62 preguntas guía y entradas propias; Markdown | Barra derecha |
-| `cronologia-mundo` | Hechos por año y eras, calendario propio, fichas vinculadas | Barra derecha |
-| `entrevista-personaje` | 27 preguntas por personaje; pasan a las notas de su ficha | Barra derecha |
-| `emociones` | Señales del cuerpo, gestos y sentidos para mostrar en vez de contar | Barra derecha |
+| `biblia-mundo` | Wiki del mundo: 11 áreas, 62 preguntas guía y entradas propias; Markdown | Menú Herramientas |
+| `cronologia-mundo` | Hechos por año y eras, calendario propio, fichas vinculadas | Menú Herramientas |
+| `entrevista-personaje` | 27 preguntas por personaje; pasan a las notas de su ficha | Menú Herramientas |
+| `emociones` | Señales del cuerpo, gestos y sentidos para mostrar en vez de contar | Menú Herramientas |
 
-Tests: `node plugins/herramientas/herramientas.test.ts` y `node plugins/herramientas/fichas-auto/detect.test.ts`.
+Pruebas: `node scripts/test.mjs "^plugins/"`. `manifiestos.test.ts` comprueba que cada manifiesto declara los permisos que usa su código.
 
-Textos visibles: usa `L("español", "English")` de `herramientas/_comun/idioma.ts` al pintar (no en constantes de módulo).
+Tres herramientas pasaron a la app en 3.0: `tramas` (Historia), `inconsistencias` (Continuidad) y `sesion-pomodoro` (sesión de escritura).
+
+Textos visibles: usa `L("español", "English")` de `src/comun/idioma.ts` al pintar (no en constantes de módulo).

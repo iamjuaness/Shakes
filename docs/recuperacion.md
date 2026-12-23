@@ -2,33 +2,70 @@
 
 Esta guía ayuda a recuperar un proyecto y a resolver los problemas más comunes. Antes de cada paso, haz una copia del archivo `.shks`.
 
-## Abrir un proyecto de Shakes 1.x
+## Abrir un proyecto de una versión anterior
 
-1. Abre el archivo con **Abrir**. Shakes lo reconoce como 1.x.
-2. Shakes guarda una copia del original antes de reescribirlo.
-3. Guarda el proyecto. A partir de ahí, el archivo está en formato 2.x.
+**Precaución:** Una versión anterior de Shakes no abre un archivo que la 3.0 guardó. Actualiza Shakes en todos tus equipos antes de guardar.
 
-No uses Shakes 1.x para abrir un archivo 2.x. Shakes 1.x no lo entiende.
+1. Abre el archivo con **Abrir**. Shakes reconoce su versión.
+2. Lee el aviso, si aparece. Muestra las fechas que Shakes no pudo ordenar. Esas fechas están en las notas de su escena.
+3. Guarda el proyecto. Shakes guarda antes una copia del original.
+
+En el escritorio, la copia está junto al archivo: `<nombre>.shks.1.x.bak` o `<nombre>.shks.2.x.bak`. En todos los equipos está en Ajustes › Recuperación, en «Copias apartadas».
+
+Para volver a Shakes 2.1:
+
+1. Cambia el nombre de la copia para que termine en `.shks`.
+2. Abre esa copia con la 2.1. No contiene lo que escribiste después de la conversión.
 
 ## El archivo no se abre
 
 | Mensaje | Causa | Qué hacer |
 |---|---|---|
-| «El archivo no es JSON válido.» | El archivo está cortado o dañado. | Abre la copia diaria o la copia de rescate. |
+| «El archivo no es JSON válido.» | El archivo está cortado o dañado. | Elige «Rescatar lo legible» o «La última copia». Shakes no modifica el archivo dañado. |
+| «Ha cambiado fuera de Shakes o está dañado» | El libro no coincide con la suma del archivo. | Compara el archivo con la última copia. Ábrelo tal como está si el cambio es tuyo. |
 | «Not a project» | El archivo no es un proyecto de Shakes. | Comprueba que abres el archivo correcto. |
 | Versión demasiado nueva | El archivo viene de una versión de Shakes más nueva. | Actualiza Shakes. No edites el archivo a mano. |
 
 ## Recuperar texto
 
-1. Abre la pestaña **Versiones**. Shakes guarda copias automáticas y manuales.
-2. Elige una versión y compárala con el texto actual.
-3. Restaura la versión completa o copia solo el fragmento que necesitas.
+**Algo que acabas de borrar o mover**
 
-Shakes crea una versión antes de cada borrado y de cada restauración. Las versiones manuales no se podan nunca.
+1. Haz clic fuera del texto.
+2. Pulsa Ctrl+Z. Shakes deshace la última operación del árbol y conserva el texto escrito después.
+
+**Algo que borraste hace tiempo**
+
+1. Abre la **Papelera**, al final del árbol.
+2. Pulsa «Restaurar» en el capítulo, la parte o la ficha.
+
+**Un texto anterior**
+
+1. Abre la pestaña **Versiones**. Shakes guarda copias automáticas y manuales.
+2. Pulsa «Comparar» y abre un capítulo. Shakes marca cada palabra que cambió.
+3. Restaura ese capítulo, solo las fichas o la versión completa.
+
+Shakes crea una versión antes de cada restauración. Las versiones manuales no se podan nunca.
+
+## Copias diarias
+
+**Precaución:** Shakes borra las copias que sobran. Conserva las de los últimos 30 días y una por mes de las anteriores. Solo borra copias que creó él y de este proyecto.
+
+Para guardarlas todas, activa «Conservar todas las copias» en Ajustes › Copias de seguridad.
+
+## Cambiar de equipo
+
+1. Abre el menú **Archivo** y pulsa «Exportar copia completa».
+2. Lleva el `.zip` al otro equipo.
+3. Pulsa «Abrir» y elige el `.zip`. Shakes recupera el proyecto, su historial y tu diccionario.
+4. Guarda el proyecto en un archivo.
+
+En el escritorio también puedes copiar el `.shks` y el `.shks-historial` juntos.
 
 ## Proyecto dañado en el navegador
 
-Si Shakes encuentra un proyecto dañado en la memoria del navegador, copia el contenido a una clave `rescate:<fecha>` antes de reemplazarlo. Esa copia no se borra sola.
+Shakes no sustituye un proyecto que no puede leer. Muestra una pantalla con cuatro acciones: reintentar, descargar los datos, abrir una copia e ir al inicio.
+
+Los originales que Shakes apartó están en Ajustes › Recuperación, en «Copias apartadas». Esas copias no se borran solas.
 
 ## La exportación falla
 
@@ -38,5 +75,5 @@ Si Shakes encuentra un proyecto dañado en la memoria del navegador, copia el co
 
 ## Datos locales
 
-- Shakes funciona sin conexión. Solo usa la red para buscar actualizaciones y para instalar plugins que tú eliges.
+- Shakes funciona sin conexión. Solo usa la red para buscar actualizaciones y para descargar el diccionario de otro idioma.
 - Tu texto vive en tu equipo. Puedes exportarlo a Markdown, Word, EPUB, PDF, HTML, LaTeX o Fountain en cualquier momento.

@@ -1,5 +1,7 @@
 # Flujos de interfaz actuales (S0-09)
 
+> Este documento describe la interfaz de la 1.x. La interfaz de la 3.0 está en [interface-audit.md](interface-audit.md).
+
 Commit `d6e79a3`. Fuente: `src/Root.tsx`, `src/Welcome.tsx`, `src/Ribbon.tsx`, `src/App.tsx`, `src/Paleta.tsx`.
 
 ## Flujo de arranque

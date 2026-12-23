@@ -46,11 +46,11 @@ Abre la [versión web](https://iamjuaness.github.io/Shakes/app/). No necesitas i
 
 1. Pulsa **Libro** en el inicio. Shakes crea un libro con un capítulo.
 2. Escribe unas líneas en el capítulo. Shakes guarda solo.
-3. Abre **Plugins**. Instala **Generador de personajes infinitos**.
+3. Abre **Herramientas › Encender o apagar herramientas**. Enciende **Generador de personajes infinitos** y ábrelo desde el menú.
 4. Pulsa **Familia**, luego **Guardar todos**. Cada persona tiene su ficha y sus relaciones.
 5. Abre la pestaña **Fichas**. Una relación aparece en las dos fichas: «padre de» en una, «hijo de» o «hija de» en la otra.
-6. Instala **Generador de lugares infinitos**. Pulsa **Crear lugar**, luego **Explorar dentro**. Repite sin fin.
-7. Instala **Chat Stories**. Escribe `Ana: hola` y mira el teléfono.
+6. Enciende **Generador de lugares infinitos**. Pulsa **Crear lugar**, luego **Explorar dentro**. Repite sin fin.
+7. Enciende **Chat Stories**. Escribe `Ana: hola` y mira el teléfono.
 
 <table>
   <tr>
@@ -73,7 +73,7 @@ Hay un proyecto de ejemplo listo para abrir: [`ejemplos/La_ultima_farola.shks`](
 
 **Escritura cómoda**
 - Interfaz sencilla al empezar: manuscrito, fichas, corcho y estadísticas. Las demás herramientas aparecen con un clic cuando las necesitas.
-- Corrector ortográfico en el idioma de cada libro (unos 90 idiomas); modo «Sin subrayados» para escribir sin el crítico interno.
+- Corrector ortográfico en el idioma de cada libro (unos 90 idiomas); menú «Resaltar» para elegir qué marcas ves.
 - Modo concentración, foco en el párrafo, tamaño, ancho e interlineado del texto, y letras legibles (Atkinson Hyperlegible, OpenDyslexic).
 - Metas por capítulo, libro y día; racha de días escribiendo, calendario de palabras y fecha límite con la cuota diaria. Retomas donde lo dejaste.
 
@@ -92,7 +92,7 @@ Hay un proyecto de ejemplo listo para abrir: [`ejemplos/La_ultima_farola.shks`](
 - Creador de idiomas paso a paso (sonido, orden, letras, palabras esenciales), sistemas de magia, mapa de lugares y árbol genealógico.
 
 **Planificación y revisión**
-- Corcho, línea de tiempo narrativa y cronológica, estructuras clásicas, fichas del mundo con detección de apariciones y mapa de conexiones entre personajes.
+- Corcho, cronología de escenas, acontecimientos y hechos del mundo, estructuras clásicas, fichas del mundo con detección de apariciones y mapa de conexiones entre personajes.
 - Estadísticas, repeticiones y muletillas, búsqueda en panel lateral con resaltado y reemplazo, versiones con comparación y restauración.
 
 **Edición**
@@ -105,7 +105,7 @@ Hay un proyecto de ejemplo listo para abrir: [`ejemplos/La_ultima_farola.shks`](
 - Word (`.docx`), EPUB, PDF, Markdown, LaTeX, HTML y Fountain; importación desde Word y Markdown.
 
 **Extensible**
-- [Plugins](#plugins) de temas, estructuras y herramientas, instalables sin actualizar la app: 15 estructuras narrativas, 18 temas y 35 herramientas. La web explica [cada uno](https://iamjuaness.github.io/Shakes/plugins.html) (`docs/plugins.html`).
+- [Herramientas, estructuras y temas](#plugins): 32 herramientas que enciendes y apagas, 15 estructuras narrativas y 18 temas. La web explica [cada uno](https://iamjuaness.github.io/Shakes/plugins.html) (`docs/plugins.html`).
 
 ## Web y tutoriales
 
@@ -150,12 +150,16 @@ El instalador de Windows se compila desde este repositorio en GitHub Actions (`.
 
 **Privacidad:** este programa no transfiere información a otros sistemas en red, salvo cuando lo pide quien lo usa o lo instala (*This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it*). Las únicas conexiones son estas, y ninguna envía tus textos:
 - buscar actualizaciones en GitHub (se desactiva en Ajustes);
-- instalar plugins desde GitHub;
 - descargar el diccionario ortográfico de un idioma distinto del español o el inglés desde jsDelivr.
 
 ## Plugins
 
-Un plugin es un archivo JSON. Los de temas y estructuras **no ejecutan código**: solo aportan datos validados. Los de herramientas (`"tool": "id"` y `"main": "main.js"`) traen su código compilado con `npm run plugins` desde [`plugins/herramientas`](plugins/herramientas); Shakes pide confirmación antes de instalarlos y los incluidos en la app se actualizan solos. Todo se instala desde la pestaña **Plugins**, que también lista los de la carpeta [`plugins/`](plugins/README.md).
+Hay dos clases de plugin:
+
+- Una **herramienta** es código de este repositorio, en [`plugins/herramientas`](plugins/herramientas). Va dentro de la app y el usuario la enciende o la apaga. La guía está en [`docs/plugins-oficiales.md`](docs/plugins-oficiales.md).
+- Un **paquete** de temas o estructuras es un archivo JSON. **No ejecuta código**: solo aporta datos validados. La app trae los de la carpeta [`plugins/`](plugins/README.md). También puedes añadir uno con **Herramientas › Temas › Desde archivo…**.
+
+Un paquete tiene esta forma:
 
 ```json
 {
@@ -206,7 +210,7 @@ npm run tauri build  # instalador NSIS en src-tauri/target/release/bundle/nsis/
 ```bash
 node src/tree.test.ts
 node src/export.test.ts
-node src/plugins.test.ts
+node scripts/test.mjs            # todas
 npx tsc --noEmit
 ```
 
@@ -215,9 +219,18 @@ npx tsc --noEmit
 | Ruta | Contenido |
 |---|---|
 | `src/tree.ts` | Modelo del manuscrito y funciones puras inmutables |
-| `src/plugins.ts` | Validación y aplicación de plugins |
-| `src/App.tsx` | Orquestación, editor, guardado |
-| `src/Views.tsx` | Corcho, línea de tiempo, mapa, estilo, búsqueda, versiones |
+| `src/plugins.ts`, `src/herramientas.tsx` | Estado de los plugins; carga, permisos y fallos de las herramientas |
+| `src/resaltar.ts` | Marcas del menú «Resaltar» en cada espacio |
+| `src/relato.ts`, `src/reglas.ts` | Tramas, acontecimientos y reglas de continuidad |
+| `src/App.tsx`, `src/useApp.ts` | La ventana del proyecto y su estado, repartido en `src/use*.ts` |
+| `src/SceneEditor.tsx`, `src/textoVivo.ts` | Editor de un capítulo y paso de su texto al proyecto |
+| `src/comun/`, `src/guion/` | Utilidades que comparten la app y las herramientas |
+| `src/Views.tsx` | Corcho, mapa, estilo, versiones |
+| `src/tramos.ts`, `src/marcas.ts` | Escenas de un capítulo y marcas del texto en el editor |
+| `src/registro.ts`, `src/CambiosRegistrados.tsx` | Registro de cambios y su página |
+| `src/cronologia.ts`, `src/PanelCronologia.tsx` | Cronología, eras y calendario propio |
+| `src/fichas.ts`, `src/PanelFichas.tsx` | Tipos de ficha, campos y formulario |
+| `src/core/format/` | Formato del archivo, migración e historial (`docs/formato-shks.md`) |
 | `src/export.ts` | DOCX / EPUB / HTML |
 | `src/maqueta/`, `src/Maqueta.tsx` | Composición en páginas, cubierta y PDF |
 | `src/revision.ts`, `src/guardado.ts`, `src/progreso.ts` | Control de cambios, guardado seguro y guía |
@@ -242,7 +255,6 @@ El CI compila el instalador de Windows (`.exe`) y el de Mac (`.dmg` universal), 
 
 - Corrector local pequeño, integrado y sin conexión, solo para ortografía y sinónimos (sin IA generativa).
 - Publicación integrada.
-- Plugins de terceros con código propio, en un entorno aislado.
 
 ## Licencia
 
