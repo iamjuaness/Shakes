@@ -1,8 +1,8 @@
 // Chat Stories: se escribe como un guion y se ve como un teléfono. Las historias viven en project.ext.chatStories.
 import { useMemo, useState } from "react";
 import { confirmAsk } from "../../../src/dialog";
-import { Cabecera } from "../_comun/formulario";
-import { guardar as guardarArchivo } from "../_comun/guardar";
+import { Cabecera } from "../../../src/comun/formulario";
+import { guardar as guardarArchivo } from "../../../src/comun/guardar";
 import type { ToolHost, ToolPlugin } from "../types";
 import { TEMAS, burbujas, cssChat, leer, paginaHtml, textoPlano, type Historia, type Tema } from "./chat";
 
@@ -22,7 +22,7 @@ function Panel({ host: h }: { host: ToolHost }) {
   const historias: Historia[] = h.project.ext?.chatStories ?? [];
   const [sel, setSel] = useState("");
   const hi = historias.find((x) => x.id === sel) ?? historias[0];
-  const guardar = (l: Historia[]) => h.setProject((p) => ({ ...p, ext: { ...p.ext, chatStories: l } }));
+  const guardar = (l: Historia[]) => h.setDatos(() => l);
   const poner = (patch: Partial<Historia>) => guardar(historias.map((x) => (x.id === hi!.id ? { ...x, ...patch } : x)));
   const chat = useMemo(() => leer(hi?.guion ?? "", hi?.yo), [hi?.guion, hi?.yo]);
   const cabecera = (
@@ -68,4 +68,4 @@ const CSS = `.chats .cs-cols{display:grid;grid-template-columns:minmax(0,1fr) 32
 .cs-tel{border:6px solid #222;border-radius:26px;overflow:hidden;height:560px;display:flex;flex-direction:column;background:#000}.cs-tel .chat{flex:1;overflow:auto}
 .cs-barra{background:#222;color:#fff;padding:8px 14px;font-weight:600;font-size:14px}`;
 
-export const chatStories: ToolPlugin = { id: "chat-stories", name: "Chat Stories", Panel };
+export default { Panel } satisfies ToolPlugin;

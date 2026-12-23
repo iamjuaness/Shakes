@@ -1,18 +1,10 @@
-import { L } from "../_comun/idioma";
+import { L } from "../../../src/comun/idioma";
 import { useEffect, useReducer, useState } from "react";
-import { Mark } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import { ask } from "../../../src/dialog";
 import type { ToolPlugin } from "../types";
 
-// Nota = marca sobre un tramo de texto; viaja en el HTML como <span data-nota="…"> (las exportaciones la ignoran).
-const Nota = Mark.create({
-  name: "nota",
-  inclusive: false,
-  addAttributes: () => ({ text: { default: "" } }),
-  parseHTML: () => [{ tag: "span[data-nota]", getAttrs: (el) => ({ text: (el as HTMLElement).getAttribute("data-nota") ?? "" }) }],
-  renderHTML: ({ HTMLAttributes }) => ["span", { "data-nota": HTMLAttributes.text, class: "nota", title: HTMLAttributes.text }, 0],
-});
+// La marca «nota» la declara el editor de Shakes (src/editorExtra.ts): así las notas siguen en el texto aunque se quite este plugin.
 
 interface Item { from: number; to: number; text: string; quote: string }
 
@@ -70,4 +62,4 @@ function Overlay({ editor }: { editor: Editor }) {
   );
 }
 
-export const notasMargen: ToolPlugin = { id: "notas-margen", name: "Notas al margen", extensions: () => [Nota], Overlay };
+export default { Overlay } satisfies ToolPlugin;

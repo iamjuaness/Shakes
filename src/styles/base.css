@@ -1,0 +1,86 @@
+/* Elements: every button, field and heading takes its look from here, also in the tools.
+   `:where()` keeps the weight at zero, so one class is enough to change a detail. */
+* { box-sizing: border-box; }
+html { font-size: calc(14px * var(--ui-scale, 1)); }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.5 var(--font-ui); -webkit-font-smoothing: antialiased; }
+:where(h1, h2, h3, h4, p, ul, ol, dl) { margin: 0; }
+:where(h1) { font: 500 var(--text-2xl) / 1.15 var(--font-title); letter-spacing: -0.005em; text-wrap: balance; }
+:where(h2) { font: 600 var(--text-xl) / 1.3 var(--font-title); }
+:where(h3) { font-size: var(--text-l); font-weight: 600; line-height: 1.4; }
+:where(h4) { font-size: var(--text-m); font-weight: 600; }
+:where(a) { color: var(--accent); }
+:where(kbd) { font: var(--text-s) var(--font-ui); color: var(--muted); }
+:where(code, pre) { font-family: var(--font-mono); }
+:where(table) { border-collapse: collapse; }
+:where(th) { font-size: var(--text-s); font-weight: 600; color: var(--muted); text-align: left; }
+:where(td) { font-variant-numeric: tabular-nums; }
+:where(summary) { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--muted); font-size: var(--text-m); }
+.warn { color: var(--danger); }
+.ok, .mq-ok { color: var(--success); }
+.spacer { flex: 1; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Buttons ----------
+   Plain: an action. `.on`: the main action of the view. `.ghost`: an action in a bar. `.danger`: it deletes. `.link`: it takes you to another place.
+   A toggle says so with aria-pressed, aria-selected or aria-checked. It uses the soft accent, never the solid one. */
+:where(button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: var(--control); padding: 0 var(--s3);
+  font: inherit; font-size: var(--text-m); line-height: 1.3; color: inherit; text-align: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  cursor: pointer; transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+:where(button:hover) { border-color: var(--control-line); }
+:where(button.on, .boton-enlace) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+:where(button.on:hover) { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+:where(button[aria-pressed="true"], button[aria-checked="true"]) { background: var(--accent-soft); border-color: transparent; color: var(--accent); font-weight: 600; }
+:where(button.ghost, button.icon) { background: transparent; border-color: transparent; }
+:where(button.ghost:hover, button.icon:hover) { background: var(--hover); }
+:where(button.icon) { width: var(--control); padding: 0; color: var(--muted); flex: none; }
+:where(button.icon:hover) { color: var(--text); }
+:where(button.ghost[aria-pressed="true"], button.icon[aria-pressed="true"]) { background: var(--accent-soft); color: var(--accent); }
+:where(button.danger) { color: var(--danger); }
+:where(button.danger.on) { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+:where(button:disabled) { opacity: 0.5; cursor: default; }
+button.link, .linklike { min-height: 0; padding: 0; border: 0; background: none; font: inherit; color: var(--accent); text-align: left; justify-content: flex-start; }
+button.link:hover, .linklike:hover { text-decoration: underline; }
+.linklike { font-weight: 600; }
+
+/* ---------- Fields ---------- */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) {
+  min-height: var(--control); padding: 0 var(--s2);
+  font: inherit; font-size: var(--text-m); color: var(--text);
+  background: var(--surface); border: 1px solid var(--control-line); border-radius: var(--radius);
+  transition: border-color var(--fast) var(--ease);
+}
+:where(textarea) { padding: var(--s2); line-height: 1.5; resize: vertical; }
+:where(select[multiple]) { padding: var(--s1); }
+:where(input, select, textarea):focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+:where(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
+:where(input[type="checkbox"], input[type="radio"], input[type="range"], progress) { accent-color: var(--accent); }
+:where(input[type="checkbox"], input[type="radio"]) { width: 1.143rem; height: 1.143rem; margin: 0; flex: none; }
+:where(input[type="color"]) { width: calc(var(--control) * 1.5); height: var(--control); padding: 2px; background: var(--surface); border: 1px solid var(--control-line); border-radius: var(--radius); }
+progress { appearance: none; width: 100%; height: 4px; border: 0; border-radius: var(--round); overflow: hidden; background: var(--line); }
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { background: var(--accent); }
+progress::-moz-progress-bar { background: var(--accent); }
+progress:indeterminate { background: linear-gradient(90deg, var(--line) 30%, var(--accent) 50%, var(--line) 70%) 0 0 / 200% 100%; animation: loading 1.4s linear infinite; }
+progress:indeterminate::-webkit-progress-bar { background: none; }
+@keyframes loading { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* ---------- Icons ---------- */
+.ic { flex: none; width: 1.286rem; height: 1.286rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Preferences of the system ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root { --fast: 0.01ms; --slow: 0.01ms; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+/* High contrast of Windows: the system replaces the colours, so the state needs a border. */
+@media (forced-colors: active) {
+  :where(button) { border-color: ButtonText; }
+  :where(button.on, button[aria-pressed="true"], button[aria-checked="true"], [aria-selected="true"], [aria-current]) { outline: 2px solid Highlight; outline-offset: -2px; }
+  .editor .hallado, mark { forced-color-adjust: none; }
+}

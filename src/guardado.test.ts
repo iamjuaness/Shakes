@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { copiaEn, esperaAutoguardado, guardador, nombreCopia } from "./guardado.ts";
+import { copiaEn, escribirHistorial, esperaAutoguardado, guardador, leerHistorial, nombreCopia, podarCopias, sobran, ultimaCopia } from "./guardado.ts";
+import { leerVersiones } from "./core/format/archivo.ts";
 import { newProject, snapshot } from "./tree.ts";
 
 const disco = () => {
@@ -54,11 +55,42 @@ assert.equal(await g6.guardar(p), false, "cambio entre abrir y el primer guardad
 
 assert.equal(nombreCopia("Mi: libro", "2026-11-27"), "Mi libro 2026-11-27.shks");
 const escritos = new Map<string, ReturnType<typeof disco>>();
-const dir = { getFileHandle: async (n: string) => { if (!escritos.has(n)) escritos.set(n, disco()); return escritos.get(n)!.h; } };
+const dir = {
+  getFileHandle: async (n: string, o?: { create?: boolean }) => { if (!escritos.has(n)) { if (!o?.create) throw new DOMException("", "NotFoundError"); escritos.set(n, disco()); } return escritos.get(n)!.h; },
+  removeEntry: async (n: string) => { escritos.delete(n); },
+  async *values() { for (const name of escritos.keys()) yield { kind: "file", name }; },
+};
 await copiaEn(dir, p, "2026-11-27");
 await copiaEn(dir, p, "2026-11-27");
 assert.equal(escritos.size, 1);
 assert.match(escritos.get("Mi libro 2026-11-27.shks")!.a.texto, /"title":"Mi: libro"/);
+// otro proyecto con el mismo título no pisa esa copia
+const gemelo = newProject("book", "Mi: libro", undefined, "es"), marca = gemelo.file!.projectId.slice(0, 8);
+await copiaEn(dir, gemelo, "2026-11-27");
+assert.deepEqual([...escritos.keys()], ["Mi libro 2026-11-27.shks", `Mi libro ${marca} 2026-11-27.shks`]);
+assert.equal((await ultimaCopia(dir, "Mi: libro", gemelo.file!.projectId))?.nombre, `Mi libro ${marca} 2026-11-27.shks`);
+assert.equal(await ultimaCopia(dir, "Mi: libro", "otro"), null);
+
+// límite de copias: 30 días y una por mes; solo se borran las de este proyecto con el nombre exacto
+assert.deepEqual(sobran(["2026-12-20", "2026-11-22", "2026-11-20", "2026-11-19", "2026-10-31", "2026-10-02"], "2026-12-21"), ["2026-11-19", "2026-10-02"]);
+for (const dia of ["2026-08-30", "2026-08-02", "2026-08-01"]) await copiaEn(dir, p, dia);
+await copiaEn(dir, gemelo, "2026-08-03");
+escritos.set("Mi libro final 2026-08-01.shks", disco()); // del usuario
+escritos.set("Mi libro 2026-07-01.shks", disco()); // con ese nombre, pero no es una copia de Shakes
+assert.equal(await podarCopias(dir, p, "2026-11-28"), 2);
+assert.deepEqual([...escritos.keys()].sort(), ["Mi libro 2026-07-01.shks", "Mi libro 2026-08-03.shks", "Mi libro 2026-08-30.shks", "Mi libro 2026-11-27.shks", `Mi libro ${marca} 2026-11-27.shks`, "Mi libro final 2026-08-01.shks"].sort());
+
+// historial junto al archivo
+{
+  let b: Uint8Array | null = null;
+  const archivo = { leer: async () => b, escribir: async (x: Uint8Array) => { b = x; } }, v = snapshot(p, "copia").versions;
+  assert.deepEqual(await leerHistorial(archivo, "x"), [], "sin archivo no hay error");
+  await escribirHistorial(archivo, "x", v);
+  assert.deepEqual((await leerHistorial(archivo, "x")).map((y) => y.id), v.map((y) => y.id));
+  assert.deepEqual(await leerHistorial(archivo, "otro"), [], "el de otro proyecto no se mezcla");
+  b = new Uint8Array([1, 2, 3]);
+  await assert.rejects(leerHistorial(archivo, "x"));
+}
 
 // con almacén: el archivo no lleva versiones, el almacén sí, y la revisión sube
 const d3 = disco();
@@ -66,7 +98,7 @@ const pv = snapshot(p, "copia");
 const g3 = guardador(d3.h, undefined, undefined, revs);
 assert.equal(await g3.guardar(pv), true);
 assert.ok(!("versions" in JSON.parse(d3.a.texto)));
-assert.equal((revs.m.get("rev:" + p.file!.projectId) as unknown[]).length, 1);
+assert.equal((await leerVersiones(revs, p.file!.projectId)).length, 1);
 assert.equal(JSON.parse(d3.a.texto).revision, 1);
 await g3.guardar(pv);
 assert.equal(JSON.parse(d3.a.texto).revision, 2);

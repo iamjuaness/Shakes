@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Card } from "../../../src/tree";
 import type { ToolHost, ToolPlugin } from "../types";
-import { CULTURAS, EPOCAS, culturasDe, type Epoca } from "../_comun/nombres";
+import { CULTURAS, EPOCAS, culturasDe, type Epoca } from "../../../src/comun/nombres";
 import { GENEROS, type GeneroHistoria } from "../taller-creativo/datos";
 import { CLIMAS, CLIMA_TXT, TONOS, TONO_TXT, aFichas, contenido, lugarProfundo, nombreTipo, raices, type Clima, type Opc, type Sitio, type Tono } from "./lugares";
 import { mundoDe } from "../taller-creativo/crear";
@@ -39,7 +39,7 @@ function Nodo({ s, o, h, explorado, abrir, guardados, guardar, nivel }: {
 
 function Panel({ host: h }: { host: ToolHost }) {
   const a = ajustes(h);
-  const guardarAj = (p: Partial<Ajustes>) => h.setProject((pr) => ({ ...pr, ext: { ...pr.ext, lugares: { ...pr.ext?.lugares, ...p } } }));
+  const guardarAj = (p: Partial<Ajustes>) => h.setDatos((d) => ({ ...d, ...p }));
   const [tono, setTono] = useState<Tono | "">("");
   const [clima, setClima] = useState<Clima | "">("");
   const [tipo, setTipo] = useState("");
@@ -81,8 +81,6 @@ function Panel({ host: h }: { host: ToolHost }) {
 const CSS = `.lugares .row{flex-wrap:wrap;gap:8px;align-items:flex-end;margin:8px 0}.lugares label{display:flex;flex-direction:column;font-size:12px;gap:2px}
 .lg-nodo{border-left:2px solid var(--line);padding:6px 0 6px 12px;margin:10px 0}.lg-notas{white-space:pre-line;margin:6px 0}`;
 
-export const generadorLugares: ToolPlugin = {
-  id: "generador-lugares",
-  name: "Generador de lugares infinitos",
+export default {
   Panel,
-};
+} satisfies ToolPlugin;

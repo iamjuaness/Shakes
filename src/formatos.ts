@@ -3,8 +3,8 @@
 // Los metadatos (autor, año, sinopsis) salen en la portada; la imagen de portada no cabe en estos formatos de texto.
 import { level, lineaMeta } from "./tree.ts";
 import type { Node } from "./tree.ts";
-import { paras } from "../plugins/herramientas/_comun/texto.ts";
-import { fountain } from "../plugins/herramientas/guion/guion.ts";
+import { paras } from "./comun/texto.ts";
+import { fountain } from "./guion/guion.ts";
 
 export function toFountain(root: Node): string {
   if (root.kind === "script") return fountain(root); // un guion conserva sus elementos (personaje, diálogo, acotación…)

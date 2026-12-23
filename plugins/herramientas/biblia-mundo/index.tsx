@@ -1,12 +1,13 @@
 // Biblia del mundo: el «wiki» de la obra por áreas (geografía, historia, religión, poder, economía…). Cada área trae
 // preguntas guía y admite entradas propias (una ciudad, un dios, una ley). Datos en project.ext.biblia (comunes a la saga).
-import { L } from "../_comun/idioma";
-import { guardar } from "../_comun/guardar";
-import { Cuestionario, aMarkdown, avance } from "../_comun/preguntas";
-import type { Respuestas } from "../_comun/preguntas";
+import { L } from "../../../src/comun/idioma";
+import { guardar } from "../../../src/comun/guardar";
+import { Cuestionario, aMarkdown, avance } from "../../../src/comun/preguntas";
+import type { Respuestas } from "../../../src/comun/preguntas";
 import { confirmAsk } from "../../../src/dialog";
 import type { ToolHost, ToolPlugin } from "../types";
 import { AREAS } from "./datos";
+import { Icon } from "../../../src/ui/Icon";
 
 export interface Entrada { id: string; area: string; titulo: string; texto: string }
 export interface Biblia { resp: Respuestas; entradas: Entrada[] }
@@ -24,7 +25,7 @@ export function bibliaMd(titulo: string, b: Biblia): string {
 
 function Panel({ host }: { host: ToolHost }) {
   const b: Biblia = { ...VACIA, ...host.project.ext?.biblia };
-  const poner = (x: Partial<Biblia>) => host.setProject((p) => ({ ...p, ext: { ...p.ext, biblia: { ...VACIA, ...p.ext?.biblia, ...x } } }));
+  const poner = (x: Partial<Biblia>) => host.setDatos((d) => ({ ...VACIA, ...d, ...x }));
   const areas = AREAS(), av = avance(areas, b.resp);
   const cambiar = (id: string, x: Partial<Entrada>) => poner({ entradas: b.entradas.map((e) => (e.id === id ? { ...e, ...x } : e)) });
   return (
@@ -42,7 +43,7 @@ function Panel({ host }: { host: ToolHost }) {
             <div key={e.id} className="entrada">
               <div className="row">
                 <input className="grow" aria-label={L("Título de la entrada", "Entry title")} placeholder={L("Título (una ciudad, un dios, una ley…)", "Title (a city, a god, a law…)")} value={e.titulo} onChange={(x) => cambiar(e.id, { titulo: x.target.value })} />
-                <button aria-label={L("Quitar entrada", "Remove entry")} title={L("Quitar entrada", "Remove entry")} onClick={async () => { if (await confirmAsk(L(`¿Quitar «${e.titulo || "sin título"}»?`, `Remove “${e.titulo || "untitled"}”?`))) poner({ entradas: b.entradas.filter((y) => y.id !== e.id) }); }}>×</button>
+                <button className="icon" aria-label={L("Quitar entrada", "Remove entry")} title={L("Quitar entrada", "Remove entry")} onClick={async () => { if (await confirmAsk(L(`¿Quitar «${e.titulo || "sin título"}»?`, `Remove “${e.titulo || "untitled"}”?`))) poner({ entradas: b.entradas.filter((y) => y.id !== e.id) }); }}><Icon name="close" /></button>
               </div>
               <textarea rows={3} aria-label={L("Descripción", "Description")} value={e.texto} onChange={(x) => cambiar(e.id, { texto: x.target.value })} />
             </div>
@@ -54,4 +55,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const bibliaMundo: ToolPlugin = { id: "biblia-mundo", name: "Biblia del mundo", Panel };
+export default { Panel } satisfies ToolPlugin;

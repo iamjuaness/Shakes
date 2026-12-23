@@ -6,11 +6,11 @@ import { Extension, useEditorState, type Editor } from "@tiptap/react";
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { bookOf, books, formatoDe, scenes, update, type Formato, type Node } from "../../../src/tree";
-import { guardar } from "../_comun/guardar";
-import { guionPdf } from "./pdf";
+import { guardar } from "../../../src/comun/guardar";
+import { guionPdf } from "../../../src/guion/pdf";
 import { choose } from "../../../src/dialog";
 import type { ToolHost, ToolPlugin } from "../types";
-import { MAYUS, ciclo, completar, detectar, elem, elementos, encabezado, encabezadoOk, fg, fountain, nombreElem, paginas, papelPara, personajes, reparto, siguiente, type Elem } from "./guion";
+import { MAYUS, ciclo, completar, detectar, elem, elementos, encabezado, encabezadoOk, fg, fountain, nombreElem, paginas, papelPara, personajes, reparto, siguiente, type Elem } from "../../../src/guion/guion";
 
 const L = (h: ToolHost, es: string, en: string) => (h.lang === "en" ? en : es);
 const enGuion = (h: ToolHost) => !!h.current && bookOf(h.project.book, h.current.id)?.kind === "script";
@@ -62,7 +62,7 @@ function titular(h: ToolHost, texto: string) {
   const id = h.current?.id;
   const t = texto.trim().toUpperCase();
   if (!id || !t) return;
-  h.setProject((p) => ({ ...p, book: update(p.book, id, (n) => (/^(Escena|Scene) \d+$/.test(n.title) || n.title === n.title.toUpperCase() ? { ...n, title: t } : n)) }));
+  h.setTexto((p) => ({ ...p, book: update(p.book, id, (n) => (/^(Escena|Scene) \d+$/.test(n.title) || n.title === n.title.toUpperCase() ? { ...n, title: t } : n)) }));
 }
 
 const formato = (host: () => ToolHost) =>
@@ -137,7 +137,7 @@ function Barra({ editor, host }: { editor: Editor; host: ToolHost }) {
 // Desglose: escenas con su encabezado, quién habla y páginas; reparto con en cuántas escenas aparece cada uno.
 function Panel({ host }: { host: ToolHost }) {
   const obra = guionDe(host);
-  if (!obra) return <p className="empty">{L(host, "Este proyecto no tiene guion. Crea uno con Archivo ▾ → Nuevo → Guion.", "This project has no script. Create one with File ▾ → New → Script.")}</p>;
+  if (!obra) return <p className="empty">{L(host, "Este proyecto no tiene guion. Crea uno con Archivo › Nuevo › Guion.", "This project has no script. Create one with File › New › Script.")}</p>;
   const ss = scenes(obra);
   const total = ss.reduce((n, s) => n + paginas(s.scene.content), 0);
   const cuenta = new Map<string, number>();
@@ -152,7 +152,7 @@ function Panel({ host }: { host: ToolHost }) {
             <tr key={scene.id} onClick={() => host.openScene(scene.id)}>
               <td>{i + 1}</td>
               <td>{encabezado(scene.content) ?? scene.title}
-                {fg(obra.meta?.formato) === "film" && !encabezadoOk(encabezado(scene.content) ?? "") && <div className="warn">⚠ {L(host, "Falta un encabezado completo: INT./EXT. LUGAR - DÍA/NOCHE", "Missing a full heading: INT./EXT. PLACE - DAY/NIGHT")}</div>}
+                {fg(obra.meta?.formato) === "film" && !encabezadoOk(encabezado(scene.content) ?? "") && <div className="warn">{L(host, "Falta un encabezado completo: INT./EXT. LUGAR - DÍA/NOCHE", "Missing a full heading: INT./EXT. PLACE - DAY/NIGHT")}</div>}
                 {path && <div className="muted">{path}</div>}</td>
               <td>{reparto(scene.content).join(", ") || "—"}</td>
               <td>{paginas(scene.content).toFixed(1)}</td>
@@ -179,9 +179,7 @@ async function exportar(h: ToolHost, pdf: boolean) {
   listo(await guardar(`${obra.title}.pdf`, guionPdf(obra, papeles[i], h.bookLang) as BlobPart, "application/pdf"));
 }
 
-export const guion: ToolPlugin = {
-  id: "guion",
-  name: "Guion",
+export default {
   extensions: (host) => [formato(host)],
   Overlay: Barra,
   Panel,
@@ -189,4 +187,4 @@ export const guion: ToolPlugin = {
     { label: "Guion (Fountain)…", exporta: true, run: (h) => exportar(h, false) },
     { label: "Guion (PDF)…", exporta: true, run: (h) => exportar(h, true) },
   ],
-};
+} satisfies ToolPlugin;

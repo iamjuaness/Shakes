@@ -5,10 +5,12 @@ import type { Comentario, Revision } from "./revision";
 import { leerParaRevisar } from "./importing";
 import { newNode, scenes, snapshot, update } from "./tree";
 import type { Node, Project } from "./tree";
+import { anclarLibro, quitarAncla, sinAncla } from "./anclas";
+import { CambiosRegistrados } from "./CambiosRegistrados";
 import { getLang, t } from "./i18n";
 import { ICONO, TIPOS, aComentarios, htmlLectores, leerRespuesta, resumen } from "./beta";
 import type { ComentarioBeta } from "./beta";
-import { guardar } from "../plugins/herramientas/_comun/guardar";
+import { guardar } from "./comun/guardar";
 
 // Varios archivos a la vez (las respuestas de todos los lectores).
 const elegirVarios = (accept: string) => new Promise<File[]>((res) => {
@@ -22,7 +24,7 @@ const elegirVarios = (accept: string) => new Promise<File[]>((res) => {
 const MAX = 150; // cambios a la vista por capítulo: los siguientes salen al resolver estos
 
 // `obra`: el libro que se reparte a los lectores beta (en una saga, el actual).
-export function RevisionPanel({ project, obra, setProject, onOpen, onTexto, children }: { children?: ReactNode; project: Project; obra: Node; setProject: (f: (p: Project) => Project) => void; onOpen: (id: string) => void; onTexto: () => void }) {
+export function RevisionPanel({ project, obra, setProject, onOpen, children }: { children?: ReactNode; project: Project; obra: Node; setProject: (f: (p: Project) => Project) => void; onOpen: (id: string) => void }) {
   const r: Revision | undefined = project.ext?.revision;
   const comentarios: Comentario[] = project.ext?.comentarios ?? [];
   const [version, setVersion] = useState("");
@@ -32,9 +34,11 @@ export function RevisionPanel({ project, obra, setProject, onOpen, onTexto, chil
   const [aviso, setAviso] = useState("");
   const capitulos = scenes(project.book).map((s) => ({ ...s.scene, nombre: s.path ? `${s.path} › ${s.scene.title}` : s.scene.title }));
   const ext = (p: Project, patch: Record<string, unknown>) => ({ ...p, ext: { ...p.ext, ...patch } });
+  // A comment from a file has only its quote. The app looks for it one time and puts the anchor in the text (COM-01).
+  const conComentarios = (p: Project, mas: Comentario[]) => ({ ...ext(p, { comentarios: [...(p.ext?.comentarios ?? []), ...mas] }), book: anclarLibro(p.book, mas) });
 
   // Antes de empezar se guarda una versión: siempre se puede volver.
-  const empezar = (sesion: Revision, mas: Comentario[] = []) => setProject((p) => ext(snapshot(p, t("rev.snap"), true), { revision: sesion, comentarios: [...(p.ext?.comentarios ?? []), ...mas] }));
+  const empezar = (sesion: Revision, mas: Comentario[] = []) => setProject((p) => conComentarios(ext(snapshot(p, t("rev.snap"), true), { revision: sesion }), mas));
   function conVersion() {
     const v = project.versions.find((x) => x.id === version) ?? project.versions[0];
     if (v) empezar(abrirRevision(project.book, v.book, v.label, false));
@@ -59,7 +63,6 @@ export function RevisionPanel({ project, obra, setProject, onOpen, onTexto, chil
       const x = decidir(sesion, piezasDe(sesion, cap.id, actual.content ?? ""), acepta, id);
       return ext({ ...p, book: update(p.book, cap.id, (n) => ({ ...n, content: x.mio })) }, { revision: { ...sesion, otro: { ...sesion.otro, [cap.id]: x.otro } } });
     });
-    onTexto();
   }
   const quitarNuevo = (i: number, anadir: boolean) => setProject((p) => {
     const sesion: Revision = p.ext!.revision, n = sesion.nuevos[i];
@@ -70,9 +73,8 @@ export function RevisionPanel({ project, obra, setProject, onOpen, onTexto, chil
 
   const pendientes = r ? capitulos.map((c) => ({ c, lista: cambios(piezasDe(r, c.id, c.content ?? "")) })).filter((x) => x.lista.length) : [];
   const total = pendientes.reduce((n, x) => n + x.lista.length, 0);
-  // Huérfano: el texto citado ya no está en su capítulo. Se conserva y se avisa; nunca se borra solo.
-  const textoDe = (id: string) => (capitulos.find((x) => x.id === id)?.content ?? "").replace(/<[^>]+>/g, "");
-  const huerfano = (c: Comentario) => !!c.cita && !textoDe(c.cap).includes(c.cita.trim());
+  // Sin ancla: el texto marcado ya no está en su capítulo. Se conserva y se avisa; nunca se borra solo.
+  const huerfano = (c: Comentario) => sinAncla(c, capitulos.find((x) => x.id === c.cap)?.content);
   const visibles = comentarios.filter((c) => (hechos || !c.hecho) && (!lector || c.autor === lector));
   const autores = [...new Set(comentarios.map((c) => c.autor).filter(Boolean))];
   const beta = comentarios as ComentarioBeta[];
@@ -95,14 +97,15 @@ export function RevisionPanel({ project, obra, setProject, onOpen, onTexto, chil
       nuevos = [...nuevos, ...mas];
       de.push(`${r.lector} (${mas.length})`);
     }
-    if (nuevos.length) setProject((p) => ext(p, { comentarios: [...(p.ext?.comentarios ?? []), ...nuevos] }));
+    if (nuevos.length) setProject((p) => conComentarios(p, nuevos));
     setAviso([de.length ? t("beta.cargadas", { n: nuevos.length, de: de.join(", ") }) : "", malos.length ? t("beta.malos", { f: malos.join(", ") }) : ""].filter(Boolean).join(" "));
   }
   const comentario = (id: string, f: (c: Comentario) => Comentario | null) => setProject((p) => ext(p, { comentarios: (p.ext?.comentarios ?? []).flatMap((c: Comentario) => (c.id === id ? f(c) ?? [] : c)) }));
+  const borrar = (c: Comentario) => { comentario(c.id, () => null); setProject((p) => ({ ...p, book: update(p.book, c.cap, (n) => (n.content ? { ...n, content: quitarAncla(n.content, c.id) } : n)) })); };
 
   return (
     <div className="panel revision">
-      <h3>{t("rev.titulo")}</h3>
+      <h2>{t("rev.titulo")}</h2>
       {!r ? (
         <>
           <p className="muted">{t("rev.ayuda")}</p>
@@ -127,7 +130,7 @@ export function RevisionPanel({ project, obra, setProject, onOpen, onTexto, chil
             <span className="spacer" />
             <button onClick={() => setProject((p) => { const { revision: _, ...resto } = p.ext ?? {}; return { ...p, ext: resto }; })}>{t("rev.terminar")}</button>
           </div>
-          {!total && !r.nuevos.length && <p className="mq-ok">✓ {t("rev.nada")}</p>}
+          {!total && !r.nuevos.length && <p className="ok">{t("rev.nada")}</p>}
           {r.nuevos.map((n, i) => (
             <div key={i} className="cambio">
               <p>{t("rev.capNuevo", { n: n.titulo })}</p>
@@ -146,7 +149,7 @@ export function RevisionPanel({ project, obra, setProject, onOpen, onTexto, chil
                 <div key={x.id} className="cambio">
                   <p>…{x.previo}{x.antes && <del>{x.antes}</del>}{x.antes && x.despues ? " " : ""}{x.despues && <ins>{x.despues}</ins>}{x.siguiente}…</p>
                   <div className="row">
-                    <button onClick={() => resolver(c, true, x.id)}>✓ {t("rev.aceptar")}</button>
+                    <button onClick={() => resolver(c, true, x.id)}>{t("rev.aceptar")}</button>
                     <button onClick={() => resolver(c, false, x.id)}>✕ {t("rev.rechazar")}</button>
                   </div>
                 </div>
@@ -157,9 +160,11 @@ export function RevisionPanel({ project, obra, setProject, onOpen, onTexto, chil
         </>
       )}
 
+      <CambiosRegistrados project={project} setProject={setProject} onOpen={onOpen} />
+
       {children}
 
-      <h3>{t("beta.titulo")}</h3>
+      <h2>{t("beta.titulo")}</h2>
       <p className="muted">{t("beta.ayuda")}</p>
       <div className="row">
         <button className="on" onClick={copiaLectores}>{t("beta.crear")}</button>
@@ -175,7 +180,7 @@ export function RevisionPanel({ project, obra, setProject, onOpen, onTexto, chil
         </table>
       )}
 
-      <h3>{t("com.titulo")}</h3>
+      <h2>{t("com.titulo")}</h2>
       {autores.length > 1 && <label className="fld">{t("beta.filtro")} <select value={lector} onChange={(e) => setLector(e.target.value)}>
         <option value="">{t("beta.todos")}</option>{autores.map((a) => <option key={a} value={a}>{a}</option>)}
       </select></label>}
@@ -190,7 +195,7 @@ export function RevisionPanel({ project, obra, setProject, onOpen, onTexto, chil
           <div className="row">
             <button onClick={() => comentario(c.id, (x) => ({ ...x, hecho: !x.hecho }))}>{c.hecho ? t("com.reabrir") : t("com.hecho")}</button>
             {capitulos.some((x) => x.id === c.cap) && <button onClick={() => onOpen(c.cap)}>{t("rev.abrir")}</button>}
-            <button onClick={() => comentario(c.id, () => null)}>{t("com.borrar")}</button>
+            <button onClick={() => borrar(c)}>{t("com.borrar")}</button>
           </div>
         </div>
       ))}

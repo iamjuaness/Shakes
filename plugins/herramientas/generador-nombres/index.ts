@@ -1,12 +1,10 @@
 import { choose } from "../../../src/dialog";
 import type { ToolPlugin } from "../types";
-import { EPOCAS, culturasDe, generar, type Genero } from "../_comun/nombres";
+import { EPOCAS, culturasDe, generar, type Genero } from "../../../src/comun/nombres";
 
 // Elegir época, cultura y género; luego un nombre, que crea su ficha de personaje. Para un personaje completo
 // (con edad, oficio, defecto, arco…) está el Taller creativo.
-export const generadorNombres: ToolPlugin = {
-  id: "generador-nombres",
-  name: "Generador de nombres",
+export default {
   actions: [{
     label: "Generar nombres…",
     async run(host) {
@@ -30,4 +28,4 @@ export const generadorNombres: ToolPlugin = {
       }
     },
   }],
-};
+} satisfies ToolPlugin;

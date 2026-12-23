@@ -4,8 +4,17 @@
 // Welcome y los plugins funcionan igual en el navegador y en escritorio. Los handles se guardan en IndexedDB como
 // datos ({__tauri, path}) y `revivir` los reconstruye al leerlos.
 import { invoke } from "@tauri-apps/api/core";
+import { anotar } from "./diagnostico";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { exists, mkdir, readDir, readFile, readTextFile, stat, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { exists, mkdir, readDir, readFile, readTextFile, remove, stat } from "@tauri-apps/plugin-fs";
+
+// Antes de cerrar la ventana se espera a que el proyecto quede guardado, con un tope para no quedarse sin cerrar.
+// Se vigila desde el arranque y no desde App: Tauri conserva el oyente de una página recargada, y sin otro nuevo la ventana no se cerraría.
+let antesDeCerrar: (() => Promise<unknown>) | null = null;
+export const alCerrarVentana = (f: typeof antesDeCerrar) => { antesDeCerrar = f; };
+export const vigilarCierre = async () => (await import("@tauri-apps/api/window")).getCurrentWindow().onCloseRequested(async () => {
+  await Promise.race([Promise.resolve(antesDeCerrar?.()).catch((e) => anotar("ventana.cerrar", e)), new Promise((r) => setTimeout(r, 5000))]);
+});
 
 export const enTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 const nombre = (p: string) => p.split(/[\\/]/).pop() ?? p;
@@ -24,21 +33,14 @@ class ArchivoNativo {
     const lastModified = await stat(p).then((i) => i.mtime?.getTime(), () => undefined); // para detectar cambios externos
     return { name, lastModified, text: () => readTextFile(p), arrayBuffer: async () => (await readFile(p)).buffer };
   }
-  // Acumula lo escrito y lo vuelca al cerrar (texto o bytes, como un FileSystemWritableFileStream).
+  // Acumula lo escrito y lo vuelca al cerrar (texto o bytes, como un FileSystemWritableFileStream). El comando propio escribe un temporal
+  // y lo renombra: si algo falla, el archivo anterior sigue entero.
   async createWritable() {
-    const partes: unknown[] = [];
+    const partes: BlobPart[] = [];
     const p = this.path;
     return {
-      write: async (d: unknown) => { partes.push(d); },
-      close: async () => {
-        // Texto: comando propio que escribe un temporal y lo renombra, para no dejar el archivo a medias.
-        if (partes.every((x) => typeof x === "string")) return invoke("escribir_atomico", { path: p, texto: partes.join("") });
-        const bufs = await Promise.all(partes.map((x) => new Blob([x as BlobPart]).arrayBuffer()));
-        const out = new Uint8Array(bufs.reduce((n, b) => n + b.byteLength, 0));
-        let i = 0;
-        for (const b of bufs) { out.set(new Uint8Array(b), i); i += b.byteLength; }
-        return writeFile(p, out);
-      },
+      write: async (d: BlobPart) => { partes.push(d); },
+      close: async () => invoke("escribir_atomico", new Uint8Array(await new Blob(partes).arrayBuffer()), { headers: { path: encodeURIComponent(p) } }),
     };
   }
   async queryPermission() { return "granted"; } // el alcance lo da el diálogo (y persisted-scope lo recuerda)
@@ -59,9 +61,10 @@ class CarpetaNativa {
   }
   async getFileHandle(n: string, o?: { create?: boolean }) {
     const p = unir(this.path, n);
-    if (!(await exists(p))) { if (!o?.create) throw noExiste(n); await writeTextFile(p, ""); }
+    if (!o?.create && !(await exists(p))) throw noExiste(n); // al crear no se deja un archivo vacío: nace al escribirlo
     return new ArchivoNativo(p);
   }
+  async removeEntry(n: string) { await remove(unir(this.path, n)); }
   async *values() {
     for (const e of await readDir(this.path)) yield e.isDirectory ? new CarpetaNativa(unir(this.path, e.name)) : new ArchivoNativo(unir(this.path, e.name));
   }
@@ -75,6 +78,17 @@ export const carpetaDe = (h: { path?: string } | null | undefined): CarpetaNativ
   const p = h?.path?.replace(/[\\/][^\\/]*$/, "");
   return p ? new CarpetaNativa(p) : null;
 };
+
+// El historial de versiones junto a un proyecto abierto en escritorio: `<nombre>.shks-historial`. null en el navegador.
+// El usuario solo eligió el .shks: el comando propio da acceso a ese otro archivo y a ninguno más.
+export async function historialDe(h: any): Promise<{ leer(): Promise<Uint8Array | null>; escribir(b: Uint8Array): Promise<unknown> } | null> {
+  if (h?.__tauri !== "file") return null;
+  const path: string = await invoke("permitir_historial", { path: h.path });
+  return {
+    leer: async () => ((await exists(path)) ? readFile(path) : null),
+    escribir: (b) => invoke("escribir_atomico", b, { headers: { path: encodeURIComponent(path) } }),
+  };
+}
 
 // Handles guardados como datos (IndexedDB no clona métodos) -> objetos vivos. Recorre arrays y objetos hasta 2 niveles.
 export function revivir<T>(v: T, prof = 0): T {

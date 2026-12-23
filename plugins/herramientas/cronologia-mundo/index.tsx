@@ -1,18 +1,19 @@
 // Cronología del mundo: la historia de fondo (siglos, eras, guerras, nacimientos) separada de la línea de la novela,
 // que solo ordena capítulos. Datos en project.ext.cronologia.
 import { useState } from "react";
-import { L } from "../_comun/idioma";
-import { guardar } from "../_comun/guardar";
+import { L } from "../../../src/comun/idioma";
+import { guardar } from "../../../src/comun/guardar";
 import { confirmAsk } from "../../../src/dialog";
 import type { ToolHost, ToolPlugin } from "../types";
 import { VACIA, aMarkdown, fecha, porEra } from "./logica";
 import type { Crono, Era, Hecho } from "./logica";
+import { Icon } from "../../../src/ui/Icon";
 
 const entero = (s: string) => { const n = Math.trunc(Number(s)); return Number.isFinite(n) ? n : 0; };
 
 function Panel({ host }: { host: ToolHost }) {
   const c: Crono = { ...VACIA, ...host.project.ext?.cronologia };
-  const poner = (x: Partial<Crono>) => host.setProject((p) => ({ ...p, ext: { ...p.ext, cronologia: { ...VACIA, ...p.ext?.cronologia, ...x } } }));
+  const poner = (x: Partial<Crono>) => host.setDatos((d) => ({ ...VACIA, ...d, ...x }));
   const [año, setAño] = useState("");
   const [titulo, setTitulo] = useState("");
   const [eras, verEras] = useState(c.eras.length === 0);
@@ -26,7 +27,7 @@ function Panel({ host }: { host: ToolHost }) {
   const nombre = (id: string) => host.cards.find((x) => x.id === id)?.name;
   return (
     <div className="panel crono">
-      <p className="muted">{L("La historia de tu mundo antes y durante la novela: eras, guerras, fundaciones, nacimientos. La pestaña Línea ordena capítulos; esto ordena el mundo.", "Your world's history before and during the novel: eras, wars, foundings, births. The Timeline tab orders chapters; this orders the world.")}</p>
+      <p className="muted">{L("La historia de tu mundo antes y durante la novela: eras, guerras, fundaciones, nacimientos. La página «Cronología» junta esto con tus escenas.", "Your world's history before and during the novel: eras, wars, foundings, births. The page “Chronology” puts it together with your scenes.")}</p>
       <div className="row">
         <label>{L("Años negativos:", "Negative years:")} <input className="goal" style={{ width: 90 }} placeholder={L("a. C.", "BC")} value={c.antes} onChange={(e) => poner({ antes: e.target.value })} /></label>
         <label>{L("Positivos:", "Positive:")} <input className="goal" style={{ width: 90 }} placeholder={L("d. C.", "AD")} value={c.despues} onChange={(e) => poner({ despues: e.target.value })} /></label>
@@ -42,7 +43,7 @@ function Panel({ host }: { host: ToolHost }) {
             <input className="grow" aria-label={L("Nombre de la era", "Era name")} value={e.nombre} onChange={(x) => era(e.id, { nombre: x.target.value })} />
             <input type="number" className="goal" aria-label={L("Desde el año", "From year")} title={L("Desde", "From")} value={e.desde} onChange={(x) => era(e.id, { desde: entero(x.target.value) })} />
             <input type="number" className="goal" aria-label={L("Hasta el año", "To year")} title={L("Hasta", "To")} placeholder="…" value={e.hasta ?? ""} onChange={(x) => era(e.id, { hasta: x.target.value === "" ? undefined : entero(x.target.value) })} />
-            <button aria-label={L("Quitar era", "Remove era")} onClick={() => poner({ eras: c.eras.filter((y) => y.id !== e.id) })}>×</button>
+            <button className="icon" aria-label={L("Quitar era", "Remove era")} onClick={() => poner({ eras: c.eras.filter((y) => y.id !== e.id) })}><Icon name="close" /></button>
           </div>
         ))}
         <button onClick={() => poner({ eras: [...c.eras, { id: crypto.randomUUID(), nombre: L("Era nueva", "New era"), desde: c.eras.length ? Math.max(...c.eras.map((x) => x.hasta ?? x.desde)) + 1 : 0 }] })}>+ {L("Era", "Era")}</button>
@@ -63,7 +64,7 @@ function Panel({ host }: { host: ToolHost }) {
                 <div className="row">
                   <input type="number" className="goal" aria-label={L("Año", "Year")} title={fecha(h.año, c)} value={h.año} onChange={(x) => hecho(h.id, { año: entero(x.target.value) })} />
                   <input className="grow" aria-label={L("Hecho", "Event")} value={h.titulo} onChange={(x) => hecho(h.id, { titulo: x.target.value })} />
-                  <button aria-label={L("Quitar hecho", "Remove event")} onClick={async () => { if (await confirmAsk(L(`¿Quitar «${h.titulo}»?`, `Remove “${h.titulo}”?`))) poner({ hechos: c.hechos.filter((y) => y.id !== h.id) }); }}>×</button>
+                  <button className="icon" aria-label={L("Quitar hecho", "Remove event")} onClick={async () => { if (await confirmAsk(L(`¿Quitar «${h.titulo}»?`, `Remove “${h.titulo}”?`))) poner({ hechos: c.hechos.filter((y) => y.id !== h.id) }); }}><Icon name="close" /></button>
                 </div>
                 <textarea rows={1} aria-label={L("Detalles", "Details")} placeholder={L("Detalles, causas, consecuencias…", "Details, causes, consequences…")} value={h.texto} onChange={(x) => hecho(h.id, { texto: x.target.value })} />
                 <div className="row chips">
@@ -84,4 +85,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const cronologiaMundo: ToolPlugin = { id: "cronologia-mundo", name: "Cronología del mundo", Panel };
+export default { Panel } satisfies ToolPlugin;

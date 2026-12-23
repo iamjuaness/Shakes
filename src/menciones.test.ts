@@ -17,4 +17,11 @@ const r = menciones(esc("<p>Ana llegó.</p>"), cards, d2);
 assert.deepEqual(r.map((x) => [x.card.id, x.ambigua]), [["a", false]], "confirmada sale sin ambigüedad; descartada no sale");
 assert.equal(clave("e1", "a"), "e1|a");
 assert.deepEqual(menciones(esc("<p>Nadie.</p>"), cards), []);
+// REN-02: the same chapter, cards and decisions give the same array; a change in one of them does not.
+{
+  const e = esc("<p>Marco y Ana.</p>"), a = menciones(e, cards);
+  assert.equal(menciones(e, cards), a);
+  assert.equal(menciones(e, [cards[2]]).length, 1);
+  assert.deepEqual(menciones(e, cards, d2).map((x) => x.card.id), ["a", "c"]);
+}
 console.log("menciones ok");

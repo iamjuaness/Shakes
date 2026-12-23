@@ -1,5 +1,6 @@
-// Publicación (PUB-01 perfiles de salida, PUB-02 control previo). Todo puro, sin imports de ejecución, para probarlo con node.
+// Publicación (PUB-01 perfiles de salida, PUB-02 control previo). Todo puro, para probarlo con node.
 // Test: node src/publicacion.test.ts
+import { textoDe } from "./texto.ts";
 import type { Formato, Node } from "./tree.ts";
 
 export type Salida = "pdf" | "docx" | "epub" | "md" | "html" | "fountain";
@@ -42,7 +43,7 @@ export const quitarPerfil = (ps: Perfil[], id: string): Perfil[] => ps.filter((p
 export type Gravedad = "error" | "aviso";
 export interface Problema { id: string; gravedad: Gravedad; mensaje: string; nodoId?: string }
 
-const texto = (html = "") => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").trim();
+const texto = (html?: string) => textoDe(html).trim();
 
 // Problemas que conviene ver ANTES de exportar. Los de gravedad «error» producirían un archivo roto o vacío.
 export function controlPrevio(obra: Node, salida: Salida, en = false): Problema[] {

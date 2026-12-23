@@ -1,7 +1,7 @@
 // Letras propias: dibujar el signo de cada sonido y escribir texto con ellos.
 import { useRef, useState } from "react";
 import { confirmAsk } from "../../../src/dialog";
-import { guardar } from "../_comun/guardar";
+import { guardar } from "../../../src/comun/guardar";
 import { Idioma, alfabetoSvg, enSonidos, glifo, sonidos } from "./logica";
 
 export function Signo({ d, tam = 40, titulo }: { d: string; tam?: number; titulo?: string }) {

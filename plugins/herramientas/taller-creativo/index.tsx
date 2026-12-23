@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { choose } from "../../../src/dialog";
 import { totalWords, update, type Card } from "../../../src/tree";
 import type { ToolHost, ToolPlugin } from "../types";
-import { CULTURAS, EPOCAS, culturasDe, type Epoca, type Genero } from "../_comun/nombres";
+import { CULTURAS, EPOCAS, culturasDe, type Epoca, type Genero } from "../../../src/comun/nombres";
 import { GENEROS, ROLES, type GeneroHistoria, type Rol } from "./datos";
 import { atasco, culturasPara, idea, lugar, objeto, personaje, rolSugerido, type Ctx, type Idea, type Personaje } from "./crear";
 
@@ -38,7 +38,7 @@ function Campos({ card, h }: { card: Card; h: ToolHost }) {
 
 function Panel({ host: h }: { host: ToolHost }) {
   const a = ajustes(h);
-  const guardar = (p: Partial<Ajustes>) => h.setProject((pr) => ({ ...pr, ext: { ...pr.ext, taller: { ...DEF, ...pr.ext?.taller, ...p } } }));
+  const guardar = (p: Partial<Ajustes>) => h.setDatos((d) => ({ ...DEF, ...d, ...p }));
   const [tab, setTab] = useState<"pj" | "lugar" | "objeto" | "ideas" | "atasco">("pj");
   const [rol, setRol] = useState<Rol>(() => rolSugerido(h.cards));
   const [gen, setGen] = useState<Genero>("x");
@@ -52,13 +52,13 @@ function Panel({ host: h }: { host: ToolHost }) {
   const aSinopsis = (t: string) => {
     const cur = h.current;
     if (!cur) return h.notify(L(h, "Abre un capítulo o escena para añadirlo a su sinopsis.", "Open a chapter or scene to add it to its synopsis."));
-    h.setProject((p) => ({ ...p, book: update(p.book, cur.id, (n) => ({ ...n, summary: [n.summary, t].filter(Boolean).join("\n") })) }));
+    h.setTexto((p) => ({ ...p, book: update(p.book, cur.id, (n) => ({ ...n, summary: [n.summary, t].filter(Boolean).join("\n") })) }));
     h.notify(L(h, `Añadido a la sinopsis de «${cur.title}»`, `Added to the synopsis of “${cur.title}”`));
   };
   const empezar = (min: number) => {
     sprint = { fin: Date.now() + min * 60_000, desde: totalWords(h.project.book) };
     clearTimeout(aviso);
-    const notify = h.notify, fin = L(h, "⏱ Sprint terminado. Mira cuánto has escrito en el contador de hoy.", "⏱ Sprint over. Check today's word count.");
+    const notify = h.notify, fin = L(h, "Sprint terminado. Mira cuánto has escrito en el contador de hoy.", "Sprint over. Check today's word count.");
     aviso = setTimeout(() => { sprint = null; notify(fin); }, min * 60_000);
     tic((x) => x + 1);
   };
@@ -80,13 +80,13 @@ function Panel({ host: h }: { host: ToolHost }) {
         </select></label>
         <span className="muted">{L(h, `${culturasPara(ctx(h)).length} culturas para los nombres`, `${culturasPara(ctx(h)).length} cultures for names`)}</span>
       </div>
-      <div className="row tc-tabs">{B("pj", "Personaje", "Character")}{B("lugar", "Lugar", "Place")}{B("objeto", "Objeto", "Object")}{B("ideas", "Ideas", "Ideas")}{B("atasco", "Estoy atascado", "I'm stuck")}</div>
+      <div className="seg tc-tabs">{B("pj", "Personaje", "Character")}{B("lugar", "Lugar", "Place")}{B("objeto", "Objeto", "Object")}{B("ideas", "Ideas", "Ideas")}{B("atasco", "Estoy atascado", "I'm stuck")}</div>
 
       {tab === "pj" && <>
         <div className="row">
           <label>{L(h, "Papel", "Role")}<select value={rol} onChange={(e) => setRol(e.target.value as Rol)}>{ROLES.map(([id, t]) => <option key={id} value={id}>{lado(t, h)}</option>)}</select></label>
           <label>{L(h, "Género", "Gender")}<select value={gen} onChange={(e) => setGen(e.target.value as Genero)}><option value="x">{L(h, "Cualquiera", "Any")}</option><option value="f">{L(h, "Mujer", "Woman")}</option><option value="m">{L(h, "Hombre", "Man")}</option></select></label>
-          <button className="on" onClick={() => setPj(personaje(ctx(h), rol, gen))}>{pj ? L(h, "↻ Otro", "↻ Another") : L(h, "Crear personaje", "Create character")}</button>
+          <button className="on" onClick={() => setPj(personaje(ctx(h), rol, gen))}>{pj ? L(h, "Otro", "Another") : L(h, "Crear personaje", "Create character")}</button>
         </div>
         <p className="muted">{L(h, "Sale de tu historia: nombre de la cultura y época elegidas, oficio de ese mundo, herida, mentira y arco, y su relación con tu protagonista.", "Built from your story: a name from the chosen culture and era, a job from that world, wound, lie and arc, and how they relate to your protagonist.")}</p>
         {pj && <>
@@ -97,7 +97,7 @@ function Panel({ host: h }: { host: ToolHost }) {
       </>}
 
       {(tab === "lugar" || tab === "objeto") && <>
-        <div className="row"><button className="on" onClick={() => setCosa(tab === "lugar" ? lugar(ctx(h)) : objeto(ctx(h)))}>{cosa ? L(h, "↻ Otro", "↻ Another") : tab === "lugar" ? L(h, "Crear lugar", "Create place") : L(h, "Crear objeto", "Create object")}</button></div>
+        <div className="row"><button className="on" onClick={() => setCosa(tab === "lugar" ? lugar(ctx(h)) : objeto(ctx(h)))}>{cosa ? L(h, "Otro", "Another") : tab === "lugar" ? L(h, "Crear lugar", "Create place") : L(h, "Crear objeto", "Create object")}</button></div>
         {cosa && cosa.type === (tab === "lugar" ? "place" : "object") && <>
           <div className="tc-ficha"><h3>{cosa.name}</h3><p className="tc-notas">{cosa.notes}</p></div>
           <div className="row"><button className="on" onClick={() => { crear(cosa); setCosa(null); }}>{L(h, "Guardar ficha", "Save card")}</button></div>
@@ -106,13 +106,13 @@ function Panel({ host: h }: { host: ToolHost }) {
 
       {tab === "ideas" && <>
         <div className="row">{IDEAS.map(([k, es, en]) => <button key={k} onClick={() => setIdeas((l) => [idea(ctx(h), k), ...l].slice(0, 8))}>{L(h, es, en)}</button>)}</div>
-        <p className="muted">{L(h, "Usan tus personajes. «→ Sinopsis» la guarda en la sinopsis del capítulo o escena abierta.", "They use your characters. “→ Synopsis” saves it in the open chapter's or scene's synopsis.")}</p>
-        <ul className="tc-ideas">{ideas.map((t, i) => <li key={i + t}><span>{t}</span><button onClick={() => aSinopsis(t)}>{L(h, "→ Sinopsis", "→ Synopsis")}</button></li>)}</ul>
+        <p className="muted">{L(h, "Usan tus personajes. «A la sinopsis» la guarda en la sinopsis del capítulo o escena abierta.", "They use your characters. “To the synopsis” saves it in the open chapter's or scene's synopsis.")}</p>
+        <ul className="tc-ideas">{ideas.map((t, i) => <li key={i + t}><span>{t}</span><button onClick={() => aSinopsis(t)}>{L(h, "A la sinopsis", "To the synopsis")}</button></li>)}</ul>
       </>}
 
       {tab === "atasco" && <>
         <p className="muted">{L(h, "Tres empujones para seguir ahora mismo. No hace falta que salga bien: hace falta que salga.", "Three nudges to keep going right now. It doesn't have to be good: it has to be written.")}</p>
-        <ul className="tc-ideas">{empujes.map((t, i) => <li key={i + t}><span>{t}</span><button onClick={() => aSinopsis(t)}>{L(h, "→ Sinopsis", "→ Synopsis")}</button></li>)}</ul>
+        <ul className="tc-ideas">{empujes.map((t, i) => <li key={i + t}><span>{t}</span><button onClick={() => aSinopsis(t)}>{L(h, "A la sinopsis", "To the synopsis")}</button></li>)}</ul>
         <div className="row"><button onClick={() => setEmpujes(atasco(ctx(h)))}>{L(h, "↻ Otros", "↻ Others")}</button></div>
         <h4>{L(h, "Sprint", "Sprint")}</h4>
         {sprint ? (
@@ -125,16 +125,14 @@ function Panel({ host: h }: { host: ToolHost }) {
   );
 }
 
-const CSS = `.taller .row{flex-wrap:wrap;gap:8px;align-items:center}.taller label{display:flex;flex-direction:column;font-size:12px;gap:2px}
+const CSS = `.taller .row{flex-wrap:wrap;gap:8px;align-items:center}.taller label{display:flex;flex-direction:column;font-size:var(--text-s);gap:2px}
 .tc-historia{padding:10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}.tc-tabs{margin:12px 0}
 .tc-ficha{border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin:12px 0;background:var(--surface)}.tc-ficha h3{margin:0 0 8px}
 .tc-ficha dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin:0}.tc-ficha dt{font-size:11px;color:var(--muted)}.tc-ficha dd{margin:0}
 .tc-notas{white-space:pre-line;margin:10px 0 0}.tc-preguntas{color:var(--muted);font-style:italic}
 .tc-ideas{list-style:none;padding:0}.tc-ideas li{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}`;
 
-export const tallerCreativo: ToolPlugin = {
-  id: "taller-creativo",
-  name: "Taller creativo",
+export default {
   Panel,
   actions: [
     {
@@ -153,4 +151,4 @@ export const tallerCreativo: ToolPlugin = {
       },
     },
   ],
-};
+} satisfies ToolPlugin;

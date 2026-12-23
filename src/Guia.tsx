@@ -5,29 +5,29 @@ import type { Node, Project } from "./tree";
 import { saveSettings } from "./settings";
 import { t } from "./i18n";
 import type { Key } from "./i18n";
+import { Icon } from "./ui/Icon";
 
 export function Guia({ project, obra, onIr }: { project: Project; obra: Node; onIr: (tab: string) => void }) {
   const lista = pasos(project, obra), toca = siguiente(lista);
   return (
     <div className="panel guia">
-      <h3>{t("guia.titulo", { t: obra.title })}</h3>
       {toca ? (
         <div className="guia-toca">
-          <p><strong>{t("guia.siguiente")}: {t(`guia.${toca.id}`)}</strong></p>
+          <span className="muted">{t("guia.siguiente")}</span>
+          <h2>{t(`guia.${toca.id}`)}</h2>
           <p>{t(`guia.${toca.id}.d`)}</p>
           <button className="on" onClick={() => onIr(toca.tab)}>{t("guia.ir")}</button>
         </div>
-      ) : <p className="mq-ok">✓ {t("guia.todo")}</p>}
+      ) : <div className="guia-toca"><h2>{t("guia.todo")}</h2></div>}
       <ol>
         {lista.map((x) => (
           <li key={x.id} className={x.hecho ? "hecho" : ""}>
-            <button onClick={() => onIr(x.tab)}>{x.hecho ? "✓ " : ""}{t(`guia.${x.id}`)}</button>
+            <Icon name={x.hecho ? "check" : "forward"} /><button onClick={() => onIr(x.tab)}>{t(`guia.${x.id}`)}{x.hecho && <span className="sr"> ({t("guia.hecho")})</span>}</button>
             <progress value={x.n} max={x.de} aria-label={t(`guia.${x.id}`)} />
             <span className="muted">{x.n} / {x.de}</span>
           </li>
         ))}
       </ol>
-      <button onClick={() => saveSettings({ tour: false })}>{t("tour.ver")}</button>
     </div>
   );
 }
@@ -36,10 +36,10 @@ export function Guia({ project, obra, onIr }: { project: Project; obra: Node; on
 // y explica qué se puede hacer ahí y cómo, en pasos.
 const TODAS = [
   ["hola", null, "book"], ["archivo", ".filemenu"], ["guia", "[data-tab=guide]"], ["modos", ".modos"],
-  ["arbol", ".sidebar", "book"], ["hoja", ".main", "book"], ["cinta", ".ribbon", "book"],
+  ["arbol", ".sidebar", "book"], ["hoja", ".main", "book"], ["cinta", ".projmenu"],
   ["planificar", ".subtabs", "cards"], ["escribir", ".subtabs", "book"], ["editar", ".subtabs", "style"], ["publicar", ".subtabs", "layout"],
-  ["buscar", "[data-tab=search]", "book"], ["herramientas", ".actbar"], ["paleta", ".buscar-accion"],
-  ["vista", ".ribbon .rgroup:last-child"], ["estado", ".statusbar"], ["final", "[data-tab=guide]"],
+  ["buscar", "[data-tab=search]", "book"], ["herramientas", ".menu.herramientas"], ["paleta", ".buscar-accion"],
+  ["vista", ".viewmenu"], ["estado", ".statusbar"], ["final", "[data-tab=guide]"],
 ] as const satisfies readonly (readonly [string, string | null, string?])[];
 // Interfaz sencilla: solo lo que hay en pantalla, y cómo llegar al resto.
 const SENCILLO = [
@@ -65,7 +65,7 @@ export function Recorrido({ onTab, sencillo }: { onTab: (tab: string) => void; s
   const fin = () => saveSettings({ tour: true });
   const ultima = i === PARADAS.length - 1;
   return (
-    <div className={`tour ${selector === ".actbar" ? "izq" : ""}`} role="dialog" aria-label={t("tour.titulo")} onKeyDown={(e) => e.key === "Escape" && fin()}>
+    <div className="tour" role="dialog" aria-label={t("tour.titulo")} onKeyDown={(e) => e.key === "Escape" && fin()}>
       <p><strong>{t(`tour.${id}` as Key)}</strong> <span className="muted">{i + 1} / {PARADAS.length}</span></p>
       <progress value={i + 1} max={PARADAS.length} aria-hidden />
       <p>{t(`tour.${id}.d` as Key, { n: PARADAS.length })}</p>

@@ -2,11 +2,10 @@
 import { Node, Project, firstScene, newNode, snapshot, totalWords } from "./tree";
 import { choose, confirmAsk } from "./dialog";
 import { reducir } from "./imagen";
-import { bytesDe } from "./export"; // no `fetch(data:)`: la CSP del escritorio lo bloquea
 import { t } from "./i18n";
 import { Aviso, Documento, Est, estructura, leerDocumento } from "./importar";
 import { leerProyecto } from "./core/format/archivo";
-import { elegir } from "../plugins/herramientas/_comun/guardar";
+import { elegir } from "./comun/guardar";
 
 export type ImportKind = "md" | "docx";
 interface Destino { project: Project; setProject: (f: (p: Project) => Project) => void; openScene: (id: string) => void; notify: (msg: string) => void }
@@ -48,6 +47,7 @@ async function leer(f: File): Promise<Documento> {
     const src = b.bloque?.match(/^<img src="(data:image\/[^"]+)"/)?.[1];
     if (!src) continue;
     try {
+      const { bytesDe } = await import("./export"); // no `fetch(data:)`: la CSP del escritorio lo bloquea
       const r = await reducir(new Blob([bytesDe(src) as BlobPart]), 1600);
       b.bloque = b.bloque!.replace(src, r.url).replace(/data-w="\d+" data-h="\d+"/, `data-w="${r.w}" data-h="${r.h}"`);
     } catch { b.bloque = ""; malas++; }

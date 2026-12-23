@@ -1,24 +1,16 @@
-// Plugins de la app. `catalog` lista todos los manifiestos JSON de estas carpetas (se instalan desde la pestaña Plugins).
-// Casi todas las herramientas son externas: su plugin.json lleva "main" (JS compilado con npm run plugins) y se cargan como
-// extensiones (src/extTools.ts). `TOOLS` son las que irían compiladas en la app (ninguna: la ortografía es del núcleo, src/spell.ts).
-import { Plugin, parsePlugin } from "../src/plugins";
-import type { ToolPlugin } from "./herramientas/types";
+// Plugins de la app. Dos clases: las herramientas (código, una carpeta cada una) y los paquetes (JSON de temas y estructuras, sin código).
+// The app has all the manifests from the start. The code of a tool is a file of its own, and it loads when the tool is on (PLU-01).
+import { parsePlugin, type Plugin } from "../src/plugins";
+import type { Manifiesto, ToolPlugin } from "./herramientas/types";
 
-// El JS de las herramientas externas viaja en el catálogo para poder instalarlas sin conexión.
-const codes = import.meta.glob("./**/*.js", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
-export const catalog: Plugin[] = Object.entries(import.meta.glob("./**/*.json", { eager: true, import: "default" }))
-  .map(([path, raw]) => {
-    const p = parsePlugin(raw);
-    const code = typeof p !== "string" && p.main ? codes[path.replace(/[^/]+$/, p.main)] : undefined;
-    return typeof p !== "string" && code ? { ...p, code } : p;
-  })
-  .filter((p): p is Plugin => typeof p !== "string");
+export const catalog: Plugin[] = Object.values(import.meta.glob("./{temas,estructuras}/**/*.json", { eager: true, import: "default" }))
+  .map(parsePlugin).filter((p): p is Plugin => typeof p !== "string");
 
-export const TOOLS: ToolPlugin[] = [];
-// Plugins que dejaron de existir (su función pasó al núcleo o se quitaron): se borran de las instalaciones antiguas.
-export const RETIRED = ["ortografia-es", "ortografia-en", "importar", "exportar-extra", "manuscrito-editorial", "lectura-voz"];
+export const fichas: Manifiesto[] = Object.values(import.meta.glob<Manifiesto>("./herramientas/*/manifiesto.ts", { eager: true, import: "default" }));
+const codigo = import.meta.glob<ToolPlugin>("./herramientas/*/index.{ts,tsx}", { import: "default" });
+export const cargarCodigo = (id: string): Promise<ToolPlugin> => (codigo[`./herramientas/${id}/index.tsx`] ?? codigo[`./herramientas/${id}/index.ts`])();
 
-// Se instalan solos la primera vez que se abre Shakes; el resto lo elige el usuario en la pestaña Plugins.
+// Se encienden solos la primera vez que se abre Shakes; el resto lo elige el usuario en la pestaña Herramientas.
 export const ESSENTIAL = ["fichas-auto", "dialogo-auto", "repeticiones", "notas-margen", "estructura-vogler", "taller-creativo", "mesa-edicion"];
-// Esenciales añadidos después: se instalan una vez también en las instalaciones existentes (luego el usuario manda).
+// Esenciales añadidos después: se encienden una vez también en las instalaciones existentes (luego el usuario manda).
 export const ESSENTIAL_NEW = ["taller-creativo", "mesa-edicion"];

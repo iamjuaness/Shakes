@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { scenes } from "../../../src/tree";
+import { htmlFinal, scenes } from "../../../src/tree";
 import { findRefs } from "../fichas-auto/detect";
-import { plain } from "../_comun/texto";
+import { plain } from "../../../src/comun/texto";
 import type { ToolHost, ToolPlugin } from "../types";
 import { Arco, HITOS, Hito, HitoId, TipoArco, VALOR, revisar } from "./logica";
 
@@ -27,11 +27,11 @@ function Panel({ host }: { host: ToolHost }) {
   const list = scenes(host.project.book);
   const chars = host.cards.filter((c) => c.type === "character");
   const c = chars.find((x) => x.id === sel) ?? chars[0];
-  const presencia = useMemo(() => list.map(({ scene }) => findRefs(plain(scene.content), chars).filter((r) => r.id === c?.id).length), [host.project.book, host.cards, c?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const presencia = useMemo(() => list.map(({ scene }) => findRefs(plain(htmlFinal(scene.content)), chars).filter((r) => r.id === c?.id).length), [host.project.book, host.cards, c?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!c || !list.length) return <p className="empty">{L("Necesitas capítulos o escenas y fichas de personaje.", "You need chapters or scenes and character cards.")}</p>;
 
   const arco: Arco = host.project.ext?.arcos?.[c.id] ?? { tipo: "positivo", hitos: {} };
-  const guardar = (a: Arco) => host.setProject((p) => ({ ...p, ext: { ...p.ext, arcos: { ...p.ext?.arcos, [c.id]: a } } }));
+  const guardar = (a: Arco) => host.setDatos((d) => ({ ...d, [c.id]: a }));
   const poner = (id: HitoId, h: Partial<Hito>) => guardar({ ...arco, hitos: { ...arco.hitos, [id]: { ...arco.hitos[id], ...h } } });
   const r = revisar(arco, list.map((s) => s.scene.id), presencia);
   const nombre = (id: HitoId) => NOMBRES[id][es ? 0 : 1];
@@ -125,4 +125,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const arcosPersonaje: ToolPlugin = { id: "arcos-personaje", name: "Arcos de personaje", Panel };
+export default { Panel } satisfies ToolPlugin;

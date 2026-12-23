@@ -1,0 +1,60 @@
+/* Start screen: the same frame and paper as the rest of the application. */
+.welcome { height: 100vh; height: 100dvh; display: grid; grid-template-columns: 15rem minmax(0, 1fr); }
+.welcome .wside { display: flex; flex-direction: column; gap: 1px; padding: var(--s5) var(--s3) var(--s4); background: var(--panel); border-right: 1px solid var(--line); overflow: auto; }
+.welcome .wside .brand { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s2) var(--s5); font: 500 var(--text-3xl) / 1 var(--font-title); }
+.welcome .wside .brand img { width: 2.286rem; height: 2.286rem; }
+.welcome .wside button { justify-content: flex-start; gap: var(--s3); min-height: calc(var(--control) + var(--s1)); padding: 0 var(--s2); border: 0; background: none; text-align: left; }
+.welcome .wside button .ic { color: var(--muted); }
+.welcome .wside button:hover { background: var(--hover); }
+.welcome .wside button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.welcome .wside button.on .ic { color: inherit; }
+.welcome .wmain { overflow: auto; display: flex; flex-direction: column; gap: var(--s6); padding: var(--s6) calc(var(--page-pad) * 1.5) var(--s6); }
+.welcome .wmain > * { width: 100%; max-width: 84rem; flex: none; }
+.welcome .wmain h1 { font-size: var(--text-3xl); }
+.welcome .wmain h2 { margin-bottom: var(--s4); }
+.welcome .mas-link { display: flex; justify-content: flex-end; margin-top: var(--s3); }
+.welcome .link { font-weight: 600; font-size: var(--text-m); }
+/* A kind of work looks like a book in cloth binding: one flat colour, a title and a line. */
+.welcome .plantillas { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--s5) var(--s4); }
+.welcome .plantillas button { flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: var(--s1); min-height: 0; padding: 0; border: 0; background: none; color: var(--text); text-align: left; }
+.welcome .plantillas strong { font-weight: 600; }
+.welcome .plantillas small { color: var(--muted); font-size: var(--text-s); line-height: 1.4; }
+.welcome .thumb { position: relative; width: 100%; max-width: 8.571rem; aspect-ratio: 3 / 4; margin-bottom: var(--s2); display: grid; place-items: center; border-radius: 2px 4px 4px 2px; color: var(--cover-ink); background: hsl(var(--h) var(--cover-s) var(--cover-l)); box-shadow: inset 7px 0 0 rgb(from var(--cover-ink) r g b / 12%); transition: transform var(--slow) var(--ease), box-shadow var(--slow) var(--ease); }
+.welcome .thumb .letra { font: 500 3.4rem/1 var(--font-title); }
+.welcome .thumb::after { content: ""; position: absolute; left: 20%; right: 12%; bottom: 14%; border-top: 1px solid currentColor; opacity: 0.5; }
+.welcome .thumb.blank { color: var(--accent); background: var(--surface); box-shadow: inset 0 0 0 1px var(--control-line); }
+.welcome .thumb.blank::after { display: none; }
+.welcome .thumb.blank .ic { width: 2rem; height: 2rem; }
+.welcome .plantillas button:hover .thumb { transform: translateY(-3px); }
+.welcome .plantillas button:focus-visible { outline-offset: var(--s2); }
+.welcome label.idioma { display: flex; align-items: center; gap: var(--s3); }
+.welcome .vacio { padding: var(--s4) 0; }
+.welcome .seg { margin-bottom: var(--s1); }
+.welcome .con-volver { display: flex; align-items: center; gap: var(--s2); }
+.welcome .recientes { list-style: none; margin: 0; padding: 0; }
+.welcome .recientes li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.welcome .recientes li.cab { justify-content: space-between; padding: var(--s2) 3rem var(--s2) 3.4rem; font-size: var(--text-s); color: var(--muted); }
+.welcome .recientes li > button:first-child { flex: 1; min-width: 0; justify-content: flex-start; gap: var(--s4); padding: var(--s2); border: 0; border-radius: 0; background: none; text-align: left; }
+.welcome .recientes li:not(.cab):hover { background: var(--hover); }
+.welcome .recientes .nom { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.welcome .recientes .nom strong { font-weight: 600; }
+.welcome .recientes .nom small, .welcome .recientes .fecha { color: var(--muted); font-size: var(--text-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.welcome .recientes .ico { flex: none; width: 2rem; color: var(--muted); display: grid; place-items: center; }
+.welcome .recientes .ico.doc { height: 2.4rem; border-radius: 1px 3px 3px 1px; background: var(--accent-soft); color: var(--accent); font: 500 var(--text-xl) var(--font-title); }
+.welcome .recientes .x { opacity: 0; }
+.welcome .recientes li:is(:hover, :focus-within) .x { opacity: 1; }
+.welcome .sueltos .borrar { flex: none; margin-right: var(--s2); }
+.welcome .abrir { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: var(--s6); align-items: start; }
+.welcome .lugares { display: flex; flex-direction: column; gap: 1px; }
+.welcome .lugares button { justify-content: flex-start; gap: var(--s3); border: 0; background: none; text-align: left; }
+.welcome .lugares button:hover { background: var(--hover); }
+.welcome .lugares button.on { background: var(--accent-soft); color: var(--accent); }
+@media (max-width: 760px) {
+  .welcome { grid-template-columns: 1fr; height: auto; min-height: 100vh; align-content: start; }
+  .welcome .wside { flex-direction: row; flex-wrap: wrap; padding: var(--s2); border-right: 0; border-bottom: 1px solid var(--line); }
+  .welcome .wside .brand { flex: 1 0 100%; padding: var(--s2); font-size: var(--text-2xl); }
+  .welcome .wside .spacer { display: none; }
+  .welcome .wmain { padding: var(--s5) var(--s4); }
+  .welcome .abrir { grid-template-columns: 1fr; }
+  .welcome .recientes .x { opacity: 1; }
+}

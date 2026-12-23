@@ -3,10 +3,11 @@ import { namesOf, scenes, snapshot, update } from "../../../src/tree";
 import type { Project } from "../../../src/tree";
 import { confirmAsk } from "../../../src/dialog";
 import type { ToolHost, ToolPlugin } from "../types";
-import { L } from "../_comun/idioma";
+import { L } from "../../../src/comun/idioma";
 import { aplicar, bloques, categorias, corregirSeguras, informe, pasadas, revisarLibro } from "./analisis";
 import type { Categoria, Hallazgo } from "./analisis";
 import { voces } from "./narracion";
+import { Icon } from "../../../src/ui/Icon";
 
 interface Datos { ignorados?: string[]; hechos?: string[]; notas?: Record<string, string> }
 const POR_PAGINA = 30;
@@ -14,7 +15,7 @@ type Vista = "informe" | "correcciones" | "voces" | "plan";
 
 function Panel({ host }: { host: ToolHost }) {
   const datos: Datos = host.project.ext?.edicion ?? {};
-  const guardar = (d: Partial<Datos>) => host.setProject((p) => ({ ...p, ext: { ...p.ext, edicion: { ...p.ext?.edicion, ...d } } }));
+  const guardar = (d: Partial<Datos>) => host.setDatos((e) => ({ ...e, ...d }));
   const [vista, setVista] = useState<Vista>("informe");
   const [cat, setCat] = useState<Categoria | "">("");
   const [cap, setCap] = useState("");
@@ -31,11 +32,11 @@ function Panel({ host }: { host: ToolHost }) {
   const CATS = categorias();
 
   const cambiar = (pr: Project, nodo: string, f: (html: string) => string): Project => ({ ...pr, book: update(pr.book, nodo, (n) => ({ ...n, content: f(n.content ?? "") })) });
-  const corregir = (h: Hallazgo, rep: string) => host.setProject((pr) => cambiar(pr, h.nodo, (html) => aplicar(html, h.bloque, h.from, h.to, rep)));
+  const corregir = (h: Hallazgo, rep: string) => host.setTexto((pr) => cambiar(pr, h.nodo, (html) => aplicar(html, h.bloque, h.from, h.to, rep)));
   async function todas() {
     const nodos = [...new Set(seguras.map((h) => h.nodo))];
     if (!(await confirmAsk(L(`Se aplicarán todas las correcciones ortotipográficas seguras de ${nodos.length} capítulo(s). Antes se guarda una copia en Versiones. ¿Continuar?`, `All safe typography fixes in ${nodos.length} chapter(s) will be applied. A copy is saved in Versions first. Continue?`)))) return;
-    host.setProject((pr) => nodos.reduce((acc, id) => cambiar(acc, id, (html) => corregirSeguras(html, host.bookLang).html), snapshot(pr, L("Antes de corregir", "Before fixing"), true)));
+    host.setTexto((pr) => nodos.reduce((acc, id) => cambiar(acc, id, (html) => corregirSeguras(html, host.bookLang).html), snapshot(pr, L("Antes de corregir", "Before fixing"), true)));
     host.notify(L("Correcciones aplicadas. La copia anterior está en Versiones.", "Fixes applied. The previous copy is in Versions."));
   }
   const filtrar = (c: Categoria | "", id = "") => { setCat(c); setCap(id); setPag(0); setVista("correcciones"); };
@@ -106,7 +107,7 @@ function Panel({ host }: { host: ToolHost }) {
               </div>
             </div>
           ))}
-          {paginas > 1 && <div className="row"><button disabled={!p} aria-label={L("Anteriores", "Previous")} onClick={() => setPag(p - 1)}>◀</button><span>{p + 1} / {paginas}</span><button disabled={p === paginas - 1} aria-label={L("Siguientes", "Next")} onClick={() => setPag(p + 1)}>▶</button></div>}
+          {paginas > 1 && <div className="row"><button className="icon" disabled={!p} aria-label={L("Anteriores", "Previous")} onClick={() => setPag(p - 1)}><Icon name="back" /></button><span>{p + 1} / {paginas}</span><button className="icon" disabled={p === paginas - 1} aria-label={L("Siguientes", "Next")} onClick={() => setPag(p + 1)}><Icon name="forward" /></button></div>}
           {!!datos.ignorados?.length && <button onClick={() => guardar({ ignorados: [] })}>{L(`Volver a mostrar los ${datos.ignorados.length} ignorados`, `Show the ${datos.ignorados.length} ignored again`)}</button>}
         </>
       )}
@@ -122,7 +123,7 @@ function Panel({ host }: { host: ToolHost }) {
               </table>
             </div>
           )}
-          {habla.parecidas.map(([a, b]) => <p key={a + b} className="warn">⚠ {L(`${a} y ${b} hablan casi igual: frases del mismo largo y las mismas palabras.`, `${a} and ${b} sound alike: same sentence length and the same words.`)}</p>)}
+          {habla.parecidas.map(([a, b]) => <p key={a + b} className="warn">{L(`${a} y ${b} hablan casi igual: frases del mismo largo y las mismas palabras.`, `${a} and ${b} sound alike: same sentence length and the same words.`)}</p>)}
           {!!habla.sinAtribuir && <p className="muted">{L(`${habla.sinAtribuir} intervenciones sin atribuir.`, `${habla.sinAtribuir} lines not attributed.`)}</p>}
         </>
       )}
@@ -151,7 +152,7 @@ function Panel({ host }: { host: ToolHost }) {
                       {x.puntos.map((pt, i) => (
                         <label className="check" key={pt}><input type="checkbox" checked={hecho(nota, i)} onChange={(e) => marcar(nota, i, e.target.checked)} />{pt}</label>
                       ))}
-                      {IR[x.id] && <button onClick={IR[x.id][1]}>{IR[x.id][0]} →</button>}
+                      {IR[x.id] && <button onClick={IR[x.id][1]}>{IR[x.id][0]}</button>}
                       <label className="campo">{L("Tus notas de esta pasada", "Your notes for this pass")}
                         <textarea rows={3} placeholder={L("Lo que quieres cambiar, dudas, ideas…", "What to change, doubts, ideas…")} value={datos.notas?.[nota] ?? ""} onChange={(e) => guardar({ notas: { ...datos.notas, [nota]: e.target.value } })} />
                       </label>
@@ -167,4 +168,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const mesaEdicion: ToolPlugin = { id: "mesa-edicion", name: "Mesa de edición", Panel };
+export default { Panel } satisfies ToolPlugin;

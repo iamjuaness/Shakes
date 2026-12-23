@@ -1,11 +1,9 @@
-import { L } from "../_comun/idioma.ts";
-import { mentions } from "../../../src/tree";
+import { L } from "../../../src/comun/idioma.ts";
+import { idTipo, leerTipos, mentions, valoresDe } from "../../../src/tree";
 import type { ToolPlugin } from "../types";
 import { cardToMd, nombreArchivo } from "./obsidian";
 
-export const obsidianSync: ToolPlugin = {
-  id: "obsidian-sync",
-  name: "Sincronizar con Obsidian",
+export default {
   actions: [{
     label: "Fichas a Obsidian (carpeta)…",
     exporta: true,
@@ -14,13 +12,14 @@ export const obsidianSync: ToolPlugin = {
       if (!pick) return host.notify(L("⚠ Este navegador no permite elegir carpetas.", "⚠ This browser can't pick folders."));
       try {
         const dir = await pick({ mode: "readwrite" });
+        const tipos = leerTipos(host.project.ext);
         for (const c of host.cards) {
           const f = await (await dir.getFileHandle(nombreArchivo(c.name), { create: true })).createWritable();
-          await f.write(cardToMd(c, host.cards, mentions(host.project.book, c.name, c.alias).map((m) => m.scene.title)));
+          await f.write(cardToMd(c, host.cards, mentions(host.project.book, c.name, c.alias).map((m) => m.scene.title), valoresDe(c, tipos, host.cards), tipos.find((x) => x.id === c.tipo && idTipo(c, tipos) === c.tipo)?.nombre));
           await f.close();
         }
         host.notify(L(`${host.cards.length} fichas escritas en «${dir.name}»`, `${host.cards.length} cards written to “${dir.name}”`));
       } catch { /* el usuario canceló */ }
     },
   }],
-};
+} satisfies ToolPlugin;

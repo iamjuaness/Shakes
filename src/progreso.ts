@@ -5,12 +5,24 @@ import type { DayLog, Node, Project } from "./tree.ts";
 
 export const MODOS = [
   { id: "planificar", tabs: ["cards", "map", "cork", "timeline", "historia"] },
-  { id: "escribir", tabs: ["book", "search", "versions"] },
+  { id: "escribir", tabs: ["book", "versions"] },
   { id: "editar", tabs: ["style", "review", "mesa-edicion"] },
   { id: "publicar", tabs: ["layout", "kit-publicacion", "envios", "serial", "proceso"] },
 ] as const;
 export type Modo = (typeof MODOS)[number]["id"];
-export const modoDe = (tab: string): Modo | undefined => MODOS.find((m) => (m.tabs as readonly string[]).includes(tab))?.id;
+// The tools by purpose. Each group belongs to a mode, so an open tool shows where it is.
+export const GRUPOS: readonly { id: string; modo: Modo; tools: readonly string[] }[] = [
+  { id: "personajes", modo: "planificar", tools: ["generador-personajes", "entrevista-personaje", "arcos-personaje", "arbol-genealogico", "generador-nombres"] },
+  { id: "mundo", modo: "planificar", tools: ["biblia-mundo", "cronologia-mundo", "mapa-lugares", "generador-lugares", "idiomas", "magia"] },
+  { id: "trama", modo: "planificar", tools: ["calendario", "taller-creativo", "resumen-escenas"] },
+  { id: "texto", modo: "escribir", tools: ["borrador", "guion", "chat-stories", "emociones"] },
+  { id: "revision", modo: "editar", tools: ["mesa-edicion"] },
+  { id: "publicacion", modo: "publicar", tools: ["kit-publicacion", "envios", "serial", "proceso"] },
+];
+export const grupoDe = (tool: string) => GRUPOS.find((g) => g.tools.includes(tool));
+export const modoDe = (tab: string): Modo | undefined => MODOS.find((m) => (m.tabs as readonly string[]).includes(tab))?.id ?? grupoDe(tab)?.modo;
+// Las pestañas de la interfaz sencilla: lo justo para escribir una historia. El resto sigue a mano con Ctrl+K o «Todas las herramientas».
+export const ESENCIALES = ["book", "cards", "cork", "style"];
 
 export type PasoId = "datos" | "personajes" | "estructura" | "escribir" | "revisar" | "maquetar" | "publicar";
 export interface Paso { id: PasoId; tab: string; hecho: boolean; n: number; de: number } // n de de: avance, para mostrarlo

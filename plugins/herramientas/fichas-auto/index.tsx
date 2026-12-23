@@ -1,11 +1,12 @@
-import { L } from "../_comun/idioma";
+import { L } from "../../../src/comun/idioma";
 import { useEffect, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { CARD_TYPES } from "../../../src/tree";
 import type { Card, CardType } from "../../../src/tree";
 import type { ToolHost, ToolPlugin } from "../types";
 import type { Candidate } from "./detect.ts";
-import { FichasAuto, SuggestState, bus, refresh } from "./extension.ts";
+import { FichasAuto, SuggestState, bus, nombres, refresh } from "./extension.ts";
+import { Icon } from "../../../src/ui/Icon";
 
 const TYPES: CardType[] = CARD_TYPES;
 const on = <T,>(type: string, f: (d: T) => void) => {
@@ -49,12 +50,12 @@ function Overlay({ editor, host }: { editor: Editor; host: ToolHost }) {
           <span>{L("¿Ficha para", "Card for")} «<b>{cand.name}</b>»?</span>
           <select aria-label={L("Tipo", "Type")} value={type} onMouseDown={(e) => e.stopPropagation()} onChange={(e) => setType(e.target.value as CardType)}>{TYPES.map((k) => <option key={k} value={k}>{host.t(`type.${k}`)}</option>)}</select>
           <button className="on" onClick={() => { host.addCard({ id: crypto.randomUUID(), type, name: cand.name, notes: cand.notes }); close(); }}>{L("Crear", "Create")}</button>
-          <button aria-label={L("Ahora no", "Not now")} onClick={close}>×</button>
+          <button className="icon" aria-label={L("Ahora no", "Not now")} onClick={close}><Icon name="close" /></button>
         </div>
       )}
       {card && (
         <aside className="fa-panel" aria-label={L(`Ficha de ${card.name}`, `Card of ${card.name}`)}>
-          <div className="row"><b style={{ flex: 1 }}>{L("Ficha", "Card")}</b><button aria-label={L("Cerrar ficha", "Close card")} onClick={() => setOpenId(null)}>×</button></div>
+          <div className="row"><b style={{ flex: 1 }}>{L("Ficha", "Card")}</b><button className="icon" aria-label={L("Cerrar ficha", "Close card")} onClick={() => setOpenId(null)}><Icon name="close" /></button></div>
           <input aria-label={L("Nombre", "Name")} value={card.name} onChange={(e) => host.patchCard(card.id, { name: e.target.value })} />
           <select aria-label={L("Tipo", "Type")} value={card.type} onChange={(e) => host.patchCard(card.id, { type: e.target.value as CardType })}>{TYPES.map((k) => <option key={k} value={k}>{host.t(`type.${k}`)}</option>)}</select>
           <textarea aria-label={L("Notas", "Notes")} value={card.notes} onChange={(e) => host.patchCard(card.id, { notes: e.target.value })} />
@@ -66,10 +67,8 @@ function Overlay({ editor, host }: { editor: Editor; host: ToolHost }) {
   );
 }
 
-export const fichasAuto: ToolPlugin = {
-  id: "fichas-auto",
-  name: "Fichas automáticas",
-  extensions: (host) => [FichasAuto.configure({ getCards: () => host().cards })],
+export default {
+  extensions: (host) => [nombres(() => host().cards), FichasAuto.configure({ getCards: () => host().cards })],
   refresh: (editor) => refresh(editor.view),
   Overlay,
-};
+} satisfies ToolPlugin;

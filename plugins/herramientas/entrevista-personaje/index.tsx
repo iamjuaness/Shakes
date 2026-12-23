@@ -1,9 +1,9 @@
 // Entrevista de personaje: preguntas a fondo para cada ficha de personaje (pasado, deseos, miedos, voz, relaciones,
 // secretos). Las respuestas viven en project.ext.entrevista[idFicha] y se pueden pasar a las notas de la ficha.
 import { useState } from "react";
-import { L } from "../_comun/idioma";
-import { Cuestionario, aMarkdown, avance } from "../_comun/preguntas";
-import type { Grupo, Respuestas } from "../_comun/preguntas";
+import { L } from "../../../src/comun/idioma";
+import { Cuestionario, aMarkdown, avance } from "../../../src/comun/preguntas";
+import type { Grupo, Respuestas } from "../../../src/comun/preguntas";
 import type { ToolHost, ToolPlugin } from "../types";
 
 export const BLOQUES = (): Grupo[] => [
@@ -54,7 +54,7 @@ function Panel({ host }: { host: ToolHost }) {
   const ficha = personajes.find((c) => c.id === sel) ?? personajes[0];
   if (!ficha) return <div className="panel"><p className="empty">{L("Crea antes una ficha de personaje (pestaña Fichas) para entrevistarlo.", "Create a character card first (Cards tab) to interview them.")}</p></div>;
   const resp: Respuestas = host.project.ext?.entrevista?.[ficha.id] ?? {};
-  const poner = (k: string, v: string) => host.setProject((p) => ({ ...p, ext: { ...p.ext, entrevista: { ...p.ext?.entrevista, [ficha.id]: { ...p.ext?.entrevista?.[ficha.id], [k]: v } } } }));
+  const poner = (k: string, v: string) => host.setDatos((d) => ({ ...d, [ficha.id]: { ...d?.[ficha.id], [k]: v } }));
   const bloques = BLOQUES(), av = avance(bloques, resp);
   const aNotas = () => {
     const md = aMarkdown(bloques, resp, 3);
@@ -82,4 +82,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const entrevistaPersonaje: ToolPlugin = { id: "entrevista-personaje", name: "Entrevista de personaje", Panel };
+export default { Panel } satisfies ToolPlugin;

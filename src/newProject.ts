@@ -16,7 +16,7 @@ export async function createProject(title: string, parent: any, tipo: Tipo = "bo
   const project: Project = newProject(tipo, title.trim(), tpl, lang, formato);
   const handle = await dir.getFileHandle(file, { create: true });
   const w = await handle.createWritable();
-  await w.write(serializar(project, 1, true));
+  await w.write(await serializar(project, 1, true));
   await w.close();
   return { project, handle };
 }

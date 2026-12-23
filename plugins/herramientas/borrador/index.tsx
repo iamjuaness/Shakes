@@ -1,7 +1,8 @@
-import { L, enIngles } from "../_comun/idioma";
+import { L, enIngles } from "../../../src/comun/idioma";
 import { useState } from "react";
 import { addChild, books, esObra, find, update, type Node } from "../../../src/tree";
 import type { ToolHost, ToolPlugin } from "../types";
+import { Icon } from "../../../src/ui/Icon";
 
 interface Beat { id: string; name: string; text: string }
 interface Esc { id: string; title: string; goal: string; conflict: string; outcome: string; beat?: string; done?: boolean }
@@ -45,7 +46,7 @@ function Area({ v, set, ph, rows = 2 }: { v: string; set: (s: string) => void; p
 
 function Panel({ host }: { host: ToolHost }) {
   const d: Datos = { ...VACIO, ...host.project.ext?.borrador };
-  const save = (n: Partial<Datos>) => host.setProject((p) => ({ ...p, ext: { ...p.ext, borrador: { ...VACIO, ...p.ext?.borrador, ...n } } }));
+  const save = (n: Partial<Datos>) => host.setDatos((d) => ({ ...VACIO, ...d, ...n }));
   const [idea, setIdea] = useState("");
   const [pista, setPista] = useState(0);
   const setBeat = (b: Beat, patch: Partial<Beat>) => save({ beats: d.beats.map((x) => (x.id === b.id ? { ...x, ...patch } : x)) });
@@ -54,7 +55,7 @@ function Panel({ host }: { host: ToolHost }) {
   const aEscena = (e: Esc) => {
     const r = agregarEscena(host.project.book, host.scope.id, e);
     if (!r) return host.notify(L("No se pudo añadir al manuscrito aquí", "Could not add it to the manuscript here"));
-    host.setProject((p) => ({ ...p, book: r }));
+    host.setTexto((p) => ({ ...p, book: r }));
     setEsc(e, { done: true });
     host.notify(L(`«${e.title || "sin título"}» añadida al manuscrito`, `“${e.title || "untitled"}” added to the manuscript`));
   };
@@ -70,14 +71,14 @@ function Panel({ host }: { host: ToolHost }) {
       <h3>2 · {L("Lluvia de ideas", "Brainstorm")}</h3>
       <p className="muted">{preguntas()[pista]} <button className="linklike" onClick={() => setPista((pista + 1) % preguntas().length)}>{L("otra pregunta", "another question")}</button></p>
       <div className="row">
-        <input className="grow" value={idea} placeholder={L("Escribe una idea suelta y pulsa Enter", "Type a loose idea and press Enter")} onChange={(e) => setIdea(e.target.value)}
+        <input className="grow" value={idea} placeholder={L("Escribe una idea suelta y pulsa Enter", "Type a loose idea and press Enter")} aria-label={L("Idea suelta", "Loose idea")} onChange={(e) => setIdea(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && idea.trim()) { save({ ideas: [...d.ideas, { id: id(), text: idea.trim() }] }); setIdea(""); } }} />
       </div>
       {d.ideas.map((i) => (
         <div key={i.id} className="row">
           <span style={{ flex: 1 }}>{i.text}</span>
-          <button title={L("Convertir en escena del tablero", "Turn into a scene on the board")} onClick={() => save({ ideas: d.ideas.filter((x) => x.id !== i.id), escenas: [...d.escenas, { id: id(), title: i.text, goal: "", conflict: "", outcome: "" }] })}>{L("→ Escena", "→ Scene")}</button>
-          <button aria-label={L("Quitar idea", "Remove idea")} onClick={() => save({ ideas: d.ideas.filter((x) => x.id !== i.id) })}>×</button>
+          <button title={L("Convertir en escena del tablero", "Turn into a scene on the board")} onClick={() => save({ ideas: d.ideas.filter((x) => x.id !== i.id), escenas: [...d.escenas, { id: id(), title: i.text, goal: "", conflict: "", outcome: "" }] })}>{L("Pasar a escena", "Make a scene")}</button>
+          <button className="icon" aria-label={L("Quitar idea", "Remove idea")} onClick={() => save({ ideas: d.ideas.filter((x) => x.id !== i.id) })}><Icon name="close" /></button>
         </div>
       ))}
 
@@ -93,10 +94,10 @@ function Panel({ host }: { host: ToolHost }) {
         <div key={b.id} style={{ marginBottom: 8 }}>
           <div className="row" style={{ marginBottom: 4 }}>
             <input className="grow" value={b.name} aria-label={L("Nombre del beat", "Beat name")} onChange={(e) => setBeat(b, { name: e.target.value })} style={{ fontWeight: 650 }} />
-            <button aria-label={L("Subir", "Move up")} onClick={() => save({ beats: mover(d.beats, i, -1) })}>↑</button>
-            <button aria-label={L("Bajar", "Move down")} onClick={() => save({ beats: mover(d.beats, i, 1) })}>↓</button>
-            <button title={L("Crear escena en el tablero a partir de este beat", "Create a scene on the board from this beat")} onClick={() => save({ escenas: [...d.escenas, { id: id(), title: b.name, goal: b.text, conflict: "", outcome: "", beat: b.id }] })}>{L("→ Escena", "→ Scene")}</button>
-            <button aria-label={L("Quitar beat", "Remove beat")} onClick={() => save({ beats: d.beats.filter((x) => x.id !== b.id) })}>×</button>
+            <button className="icon" aria-label={L("Subir", "Move up")} onClick={() => save({ beats: mover(d.beats, i, -1) })}><Icon name="up" /></button>
+            <button className="icon" aria-label={L("Bajar", "Move down")} onClick={() => save({ beats: mover(d.beats, i, 1) })}><Icon name="down" /></button>
+            <button title={L("Crear escena en el tablero a partir de este beat", "Create a scene on the board from this beat")} onClick={() => save({ escenas: [...d.escenas, { id: id(), title: b.name, goal: b.text, conflict: "", outcome: "", beat: b.id }] })}>{L("Pasar a escena", "Make a scene")}</button>
+            <button className="icon" aria-label={L("Quitar beat", "Remove beat")} onClick={() => save({ beats: d.beats.filter((x) => x.id !== b.id) })}><Icon name="close" /></button>
           </div>
           <Area v={b.text} set={(text) => setBeat(b, { text })} ph={L("¿Qué ocurre aquí?", "What happens here?")} />
         </div>
@@ -111,10 +112,10 @@ function Panel({ host }: { host: ToolHost }) {
             <div className="row" style={{ marginBottom: 4 }}>
               <input className="grow" value={e.title} placeholder={L("Título de la escena", "Scene title")} aria-label={L("Título de la escena", "Scene title")} onChange={(ev) => setEsc(e, { title: ev.target.value })} style={{ fontWeight: 650 }} />
               {beat && <span className="chip">{beat.name}</span>}
-              <button aria-label={L("Subir", "Move up")} onClick={() => save({ escenas: mover(d.escenas, i, -1) })}>↑</button>
-              <button aria-label={L("Bajar", "Move down")} onClick={() => save({ escenas: mover(d.escenas, i, 1) })}>↓</button>
+              <button className="icon" aria-label={L("Subir", "Move up")} onClick={() => save({ escenas: mover(d.escenas, i, -1) })}><Icon name="up" /></button>
+              <button className="icon" aria-label={L("Bajar", "Move down")} onClick={() => save({ escenas: mover(d.escenas, i, 1) })}><Icon name="down" /></button>
               <button disabled={e.done} title={L("Crea el capítulo (o la escena, en un guion) en el manuscrito con esta sinopsis", "Creates the chapter (or scene, in a script) in the manuscript with this synopsis")} onClick={() => aEscena(e)}>{e.done ? L("Creada", "Created") : L("Al manuscrito", "To manuscript")}</button>
-              <button aria-label={L("Quitar escena", "Remove scene")} onClick={() => save({ escenas: d.escenas.filter((x) => x.id !== e.id) })}>×</button>
+              <button className="icon" aria-label={L("Quitar escena", "Remove scene")} onClick={() => save({ escenas: d.escenas.filter((x) => x.id !== e.id) })}><Icon name="close" /></button>
             </div>
             <Area v={e.goal} set={(goal) => setEsc(e, { goal })} ph={L("Objetivo: ¿qué quiere el personaje en esta escena?", "Goal: what does the character want in this scene?")} />
             <Area v={e.conflict} set={(conflict) => setEsc(e, { conflict })} ph={L("Conflicto: ¿qué se lo impide?", "Conflict: what stands in the way?")} />
@@ -126,4 +127,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const borrador: ToolPlugin = { id: "borrador", name: "Borrador de historia", Panel };
+export default { Panel } satisfies ToolPlugin;

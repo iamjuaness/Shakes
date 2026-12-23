@@ -1,8 +1,8 @@
-import { L } from "../_comun/idioma";
+import { L } from "../../../src/comun/idioma";
 import { totalWords } from "../../../src/tree";
 import { confirmAsk } from "../../../src/dialog";
-import { Campo } from "../_comun/formulario";
-import { guardar } from "../_comun/guardar";
+import { Campo } from "../../../src/comun/formulario";
+import { guardar } from "../../../src/comun/guardar";
 import type { ToolHost, ToolPlugin } from "../types";
 import { TAREAS, campos, carta, contar, dossierMd, tareaVisible } from "./dossier";
 import type { Dossier } from "./dossier";
@@ -10,7 +10,7 @@ import type { Dossier } from "./dossier";
 function Panel({ host }: { host: ToolHost }) {
   const id = host.scope.id;
   const d: Dossier = host.project.ext?.publicacion?.[id] ?? {};
-  const set = (x: Partial<Dossier>) => host.setProject((p) => ({ ...p, ext: { ...p.ext, publicacion: { ...p.ext?.publicacion, [id]: { ...p.ext?.publicacion?.[id], ...x } } } }));
+  const set = (x: Partial<Dossier>) => host.setDatos((d) => ({ ...d, [id]: { ...d?.[id], ...x } }));
   const titulo = host.scope.title, autor = host.scope.meta?.author ?? "";
   return (
     <div className="panel">
@@ -33,4 +33,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const kitPublicacion: ToolPlugin = { id: "kit-publicacion", name: "Kit de publicación", Panel };
+export default { Panel } satisfies ToolPlugin;

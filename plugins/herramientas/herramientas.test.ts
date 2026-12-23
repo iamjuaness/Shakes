@@ -1,17 +1,16 @@
 // Ejecutar: node plugins/herramientas/herramientas.test.ts  (lógica pura de las herramientas; fichas-auto tiene su propio test)
 import assert from "node:assert/strict";
 import { tipografia } from "./dialogo-auto/tipografia.ts";
-import { lint } from "./linter-estilo/reglas.ts";
-import { fallos, palabrasDe } from "./ortografia/revisar.ts";
+import { lint } from "../../src/comun/linter.ts";
+import { fallos, palabrasDe } from "../../src/comun/revisar.ts";
 import { muletillas, repeticiones } from "./repeticiones/reglas.ts";
-import { inconsistencias } from "./inconsistencias/reglas.ts";
 import { PASO, colocar, familia } from "./arbol-genealogico/familia.ts";
 import { docxBloques, estructura, mdBloques } from "../../src/importar.ts";
 import { toFountain, toLatex } from "../../src/formatos.ts";
 import { aplicar, bloques, corregirSeguras, informe, revisarLibro } from "./mesa-edicion/analisis.ts";
 import { carta, dossierMd } from "./kit-publicacion/dossier.ts";
 import { revisarEscena, separar, voces } from "./mesa-edicion/narracion.ts";
-import { generar } from "./_comun/nombres.ts";
+import { generar } from "../../src/comun/nombres.ts";
 import { cardToMd, nombreArchivo } from "./obsidian-sync/obsidian.ts";
 import { resumir } from "./resumen-escenas/resumen.ts";
 import { csv, limite, resumen as resumenEnvios, vencidos } from "./envios/envios.ts";
@@ -70,11 +69,6 @@ assert.deepEqual(repeticiones("Vio a Marcos. Luego Marcos rió.").map((x) => x.p
 assert.deepEqual(repeticiones("la puerta cruje", "otra puerta cerrada").map((x) => x.palabra), ["puerta"], "entre párrafos");
 assert.deepEqual(repeticiones("era un hombre que era alto y estaba cerca").map((x) => x.palabra), [], "auxiliares ignorados");
 assert.deepEqual(muletillas("Es, o sea, básicamente un problema.").map((m) => m.frase), ["o sea", "básicamente"]);
-
-// inconsistencias
-const cards = [{ id: "1", name: "Elena", notes: "Ojos azules. Tiene 30 años." }];
-const sc = [{ id: "s", title: "Uno", text: "Elena abrió sus ojos verdes. Más tarde Elena, de 30 años, rió." }];
-assert.deepEqual(inconsistencias(cards, sc).map((i) => [i.attr, i.escena]), [["ojos", "verdes"]]);
 
 // genealogía
 const f = familia([{ from: "a", to: "b", label: "padre de" }, { from: "c", to: "b", label: "madre de" }, { from: "d", to: "b", label: "hijo de" }, { from: "a", to: "c", label: "esposo de" }]);
@@ -141,6 +135,10 @@ assert.deepEqual(generar("Marciana", 3), []);
 assert.equal(nombreArchivo("A/B: C"), "A-B- C.md");
 const md2 = cardToMd({ id: "1", type: "character", name: "Elena", notes: "Hola", links: [{ to: "2", label: "hermana de" }] }, [{ id: "2", type: "character", name: "Rosa", notes: "" } as any], ["Esc 1"]);
 assert.ok(md2.includes("hermana de: [[Rosa]]") && md2.includes("- Esc 1") && md2.startsWith("---"));
+{ // the tags and the fields of the user (FIC-01)
+  const rosa = { id: "2", type: "character", name: "Rosa", notes: "" }, md = cardToMd({ id: "1", type: "object", name: "Bola", notes: "", etiquetas: ["magia negra", 'a"b'] }, [rosa], [], [["Coste", "Una vela"], ["Maestra", "Rosa"], ["Uso", "Uno.\nDos."]], "Hechizo: fuego");
+  assert.equal(md, '---\ntipo: "Hechizo: fuego"\nfuente: Shakes\ntags:\n  - "magia-negra"\n  - "a\\"b"\n---\n\n# Bola\n\n**Coste:** Una vela\n\n**Maestra:** [[Rosa]]\n\n### Uso\nUno.\nDos.\n');
+}
 
 // resumen
 assert.equal(resumir("Uno. Dos. Tres."), "Uno. Dos.");
@@ -148,7 +146,7 @@ assert.ok(resumir("x".repeat(500)).length <= 200);
 console.log("herramientas ok");
 
 // ---- sustitutos ----
-import { sinonimos, usarTesauro } from "./_comun/sinonimos.ts";
+import { sinonimos, usarTesauro } from "../../src/comun/sinonimos.ts";
 import { readFileSync } from "node:fs";
 {
   const s = (w: string) => sinonimos(w);
@@ -209,7 +207,7 @@ import { readFileSync } from "node:fs";
 
 // guion
 {
-  const g = await import("./guion/guion.ts");
+  const g = await import("../../src/guion/guion.ts");
   assert.equal(g.detectar("int. casa de ana - noche", "action"), "heading");
   assert.equal(g.detectar("CORTE A:", "action"), "transition");
   assert.equal(g.detectar("MAÑANA:", "action"), "action", "una palabra acabada en A: no es transición");
@@ -227,11 +225,11 @@ import { readFileSync } from "node:fs";
   assert.ok(fo.includes("Title: Faro") && fo.includes("# Acto 1") && fo.includes("INT. FARO - NOCHE\n\nAna sube."), "encabezado y acción");
   assert.ok(fo.includes("@ANA (V.O.)\n(susurra)\nNo mires & calla.") || fo.includes("ANA (V.O.)\n(susurra)\nNo mires & calla."), "personaje, acotación y diálogo seguidos");
   assert.ok(fo.includes("CORTE A:"), "transición");
-  { const { guionPdf } = await import("./guion/pdf.ts"); const t = new TextDecoder("latin1").decode(guionPdf(obra)); assert.ok(t.includes(String.raw`(\(susurra\)) Tj`) && t.includes("(No mires & calla.) Tj"), "PDF: acotación con paréntesis escapados"); }
+  { const { guionPdf } = await import("../../src/guion/pdf.ts"); const t = new TextDecoder("latin1").decode(guionPdf(obra)); assert.ok(t.includes(String.raw`(\(susurra\)) Tj`) && t.includes("(No mires & calla.) Tj"), "PDF: acotación con paréntesis escapados"); }
   console.log("guion ok");
 }
 {
-  const g = await import("./guion/guion.ts");
+  const g = await import("../../src/guion/guion.ts");
   assert.equal(g.detectar("fundido a negro", "action"), "transition");
   assert.equal(g.detectar("Corte a:", "action"), "transition");
   assert.ok(g.encabezadoOk("INT. CASA DE ANA - NOCHE") && g.encabezadoOk("EXT. PLAYA – DÍA"));
@@ -243,7 +241,7 @@ import { readFileSync } from "node:fs";
   assert.deepEqual(g.personajes(obra, ["Marta"]), ["LUIS", "ANA", "MARTA"]);
   assert.equal(g.papelPara("en-US"), "letter");
   assert.equal(g.papelPara("es-MX"), "A4");
-  const { guionPdf } = await import("./guion/pdf.ts");
+  const { guionPdf } = await import("../../src/guion/pdf.ts");
   const txt = (o: any, p?: any) => new TextDecoder("latin1").decode(guionPdf(o, p));
   const pdf = txt({ ...obra, children: [{ id: "3", kind: "scene", title: "c", children: [], content: '<p data-sp="heading">int. casa - día</p><p>Se oye un <strong>DISPARO</strong><span>.</span></p>' }] }, "A4");
   assert.ok(pdf.startsWith("%PDF-1.4") && pdf.includes("/BaseFont /Courier ") && pdf.includes("/MediaBox [0 0 595.28 841.89]"), "PDF, Courier y A4");
@@ -259,19 +257,19 @@ import { readFileSync } from "node:fs";
 }
 
 {
-  const { enEspanol } = await import("./_comun/texto.ts");
+  const { enEspanol } = await import("../../src/comun/texto.ts");
   assert.ok(enEspanol({ bookLang: "es" }) && enEspanol({ bookLang: "es-MX" }) && enEspanol({}), "español o host antiguo sin idioma");
   assert.ok(!enEspanol({ bookLang: "en" }) && !enEspanol({ bookLang: "eu" }) && !enEspanol({ bookLang: "et" }), "otros idiomas no");
   console.log("idioma ok");
 }
 {
-  const g = await import("./guion/guion.ts");
+  const g = await import("../../src/guion/guion.ts");
   const o: any = { id: "o", kind: "script", title: "T", children: [{ id: "1", kind: "scene", title: "a", children: [], content: '<p data-sp="character">ANA SUBE LA ESCALERA. SE OYE UN TRUENO.</p><p data-sp="character">DR. LÓPEZ</p>' }] };
   assert.deepEqual(g.personajes(o), ["DR. LÓPEZ"], "una frase no es un personaje; DR. LÓPEZ sí");
   console.log("personajes ok");
 }
 {
-  const g = await import("./guion/guion.ts");
+  const g = await import("../../src/guion/guion.ts");
   assert.deepEqual(g.elementos("comic"), ["action", "character", "dialogue", "caption", "sfx", "heading"]);
   assert.equal(g.ciclo("sfx", 1, "comic"), "heading");
   assert.equal(g.detectar("Viñeta 3", "action", "comic"), "heading");
@@ -281,14 +279,14 @@ import { readFileSync } from "node:fs";
   assert.equal(g.siguiente("dialogue", "comic"), "character", "cómic: tras un globo, otro personaje");
   assert.equal(g.nombreElem("action", "theatre"), "Acotación");
   assert.equal(g.nombreElem("heading", "comic", true), "Panel");
-  const { guionPdf } = await import("./guion/pdf.ts");
+  const { guionPdf } = await import("../../src/guion/pdf.ts");
   const c: any = { id: "c", kind: "script", title: "C", meta: { formato: "comic" }, children: [{ id: "p", kind: "scene", title: "P", children: [], content: '<p data-sp="heading">Viñeta 1</p><p data-sp="sfx">bum</p><p data-sp="caption">Mientras tanto</p>' }] };
   const t = new TextDecoder("latin1").decode(guionPdf(c));
   assert.ok(t.includes("/F2 12 Tf (BUM) Tj") && t.includes("/F3 12 Tf (Mientras tanto) Tj"), "onomatopeya en negrita y mayúsculas; cartela en cursiva");
   console.log("formatos de guion ok");
 }
 {
-  const N = await import("./_comun/nombres.ts");
+  const N = await import("../../src/comun/nombres.ts");
   let k = 0; const r = () => ((k = (k * 9301 + 49297) % 233280) / 233280); // aleatorio con semilla
   assert.ok(N.CULTURAS.length >= 60, "muchas culturas");
   for (const c of N.CULTURAS) {
@@ -347,19 +345,7 @@ import { readFileSync } from "node:fs";
   console.log("taller ok");
 }
 
-// cada herramienta del catálogo tiene icono para la barra derecha
-{
-  const { readdirSync, existsSync, readFileSync } = await import("node:fs");
-  const { TOOL_ICONS } = await import("../../src/toolIcons.ts");
-  const dir = new URL(".", import.meta.url);
-  for (const d of readdirSync(dir)) {
-    const m = new URL(`${d}/plugin.json`, dir);
-    if (existsSync(m)) assert.ok(TOOL_ICONS[JSON.parse(readFileSync(m, "utf8")).tool], `${d}: sin icono`);
-  }
-  console.log("iconos ok");
-}
-
-// arcos de personaje y tramas
+// arcos de personaje
 {
   const arco = await import("./arcos-personaje/logica.ts");
   const orden = ["a", "b", "c", "d", "e", "f", "g"];
@@ -370,19 +356,7 @@ import { readFileSync } from "node:fs";
   assert.deepEqual(r.ausencias, [[2, 4]], "antes de aparecer no es ausencia; un solo capítulo tampoco");
   assert.equal(arco.revisar({ tipo: "plano", hitos: {} }, orden, orden.map(() => 0)).nunca, true);
   assert.deepEqual(arco.revisar({ tipo: "plano", hitos: {} }, orden, [1, 0, 0, 0, 0, 0, 0]).ausencias, [[1, 6]], "desaparecer hasta el final avisa");
-
-  const tr = await import("./tramas/logica.ts");
-  let d: import("./tramas/logica.ts").Datos = { plots: [{ id: "p", name: "P", color: "red" }, { id: "q", name: "Q", color: "blue" }], map: { a: ["p", "q"], f: ["p"] } };
-  assert.deepEqual(tr.revisar(tr.marcas(d, "p", orden), 7), [{ tipo: "hueco", de: 1, a: 4 }, { tipo: "sinResolver" }], "los datos de la versión anterior siguen valiendo");
-  assert.deepEqual(tr.revisar(tr.marcas(d, "q", orden), 7), [{ tipo: "sinResolver" }, { tipo: "abandonada", de: 0 }]);
-  d = { ...d, notas: { [tr.clave("a", "p")]: { fase: "resolucion", texto: "fin" } } };
-  assert.ok(tr.revisar(tr.marcas(d, "p", orden), 7).some((a) => a.tipo === "tras"));
-  assert.equal(tr.alternar(d, "a", "p").notas![tr.clave("a", "p")], undefined, "quitar el punto quita su nota");
-  assert.deepEqual(tr.alternar(d, "b", "q").map.b, ["q"]);
-  const sin = tr.borrar(d, "p");
-  assert.deepEqual([sin.plots.length, sin.map.a, sin.map.f, Object.keys(sin.notas!)], [1, ["q"], [], []]);
-  assert.deepEqual(tr.revisar([], 7), [{ tipo: "vacia" }]);
-  console.log("arcos y tramas ok");
+  console.log("arcos ok");
 }
 
 // creador de idiomas y sistemas de magia
@@ -464,6 +438,11 @@ import { readFileSync } from "node:fs";
 {
   const html = '<p>Dijo <strong>hola</strong> &amp; "adiós"...</p><ul><li><p>uno</p></li></ul><p>a<br>b</p>';
   assert.deepEqual(bloques(html).map((b) => b.texto), ['Dijo hola & "adiós"...', "uno", "a\nb"]);
+  { // the deleted text of a revision is not in the block, and a correction does not touch it (REV-01)
+    const rev = '<p>el <del data-r="1">viejo</del><ins data-r="2">antigo</ins> faro</p>';
+    assert.deepEqual(bloques(rev).map((b) => b.texto), ["el antigo faro"]);
+    assert.equal(aplicar(rev, 0, 3, 9, "antiguo"), '<p>el <del data-r="1">viejo</del><ins data-r="2">antiguo</ins> faro</p>');
+  }
   assert.equal(aplicar(html, 0, 5, 9, "chao"), html.replace("hola", "chao"), "conserva el formato");
   assert.equal(aplicar("<p>ab <em>cd</em> ef</p>", 0, 1, 7, "X"), "<p>aX<em></em>f</p>", "tramo que cruza marcas");
   assert.equal(aplicar("<p>a &lt; b</p>", 0, 0, 1, "<c>"), "<p>&lt;c&gt; &lt; b</p>", "se escapa lo que entra");

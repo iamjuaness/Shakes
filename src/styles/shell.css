@@ -1,0 +1,122 @@
+/* The frame: top bar, tree, tabs of the mode, status bar. It uses --panel; the page uses --bg. */
+.app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.body { flex: 1; display: flex; min-height: 0; position: relative; }
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+.saltar { position: absolute; left: var(--s2); top: -4rem; z-index: var(--z-skip); padding: var(--s2) var(--s3); background: var(--accent); color: var(--on-accent); border-radius: var(--radius); }
+.saltar:focus { top: var(--s2); }
+
+/* ---------- Top bar ---------- */
+.topbar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); min-height: calc(var(--control) + var(--s4)); padding: 0 var(--s3); background: var(--panel); border-bottom: 1px solid var(--line); }
+.topbar .marca { width: 1.571rem; height: 1.571rem; margin: 0 var(--s1) 0 0; }
+.topbar .modos { align-self: stretch; margin: 0 var(--s2); padding-left: var(--s2); border-left: 1px solid var(--line); }
+.topbar .modos [role="tab"] { min-height: 100%; }
+.buscar-accion { width: min(17rem, 24vw); justify-content: flex-start; color: var(--muted); font-weight: 400; background: var(--bg); }
+.buscar-accion span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar { position: relative; }
+.menu.herramientas { position: static; } /* the menu is wide: it takes its place from the bar */
+.menu.herramientas > div { left: 0; right: 0; margin-inline: auto; width: min(56rem, 96vw); display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--s4); padding: var(--s4); align-items: start; }
+.menu.herramientas section { display: flex; flex-direction: column; min-width: 0; }
+.menu.herramientas .grupo { padding-top: 0; }
+.menu.herramientas .ic { color: var(--muted); }
+.menu.herramientas .pie { grid-column: 1 / -1; padding-top: var(--s2); border-top: 1px solid var(--line); }
+.menu > div button.on { background: var(--accent-soft); color: var(--accent); border: 0; }
+
+/* ---------- Tabs of the mode ---------- */
+.subtabs { flex: none; gap: var(--s1); padding: 0 var(--s4) 0 calc(var(--page-pad) - var(--s3)); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+
+/* ---------- Tree ---------- */
+.sidebar { width: var(--sidebar-w, 280px); flex: none; display: flex; flex-direction: column; min-height: 0; overflow: auto; background: var(--panel); border-right: 1px solid var(--line); }
+.sidebar footer { margin-top: auto; padding: var(--s3) var(--s4); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s2); font-size: var(--text-s); color: var(--muted); }
+.papelera { margin-top: auto; padding: var(--s2) var(--s4); border-top: 1px solid var(--line); font-size: var(--text-m); }
+.papelera + footer { margin-top: 0; }
+.papelera summary { color: var(--muted); }
+.papelera ul { list-style: none; margin: var(--s2) 0; padding: 0; max-height: 30vh; overflow: auto; }
+.papelera li { display: flex; align-items: center; gap: var(--s2); padding: 2px 0; }
+.papelera li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree { padding: var(--s3) var(--s2); }
+.tree ul { margin-left: var(--s4); }
+.tree > button { width: 100%; margin-bottom: var(--s2); }
+.tree h3 { margin: var(--s4) var(--s2) var(--s1); font-size: var(--text-s); color: var(--muted); }
+.tree section ul { margin-left: 0; }
+.item { width: 100%; border: 0; background: none; color: inherit; text-align: left; justify-content: flex-start; display: flex; align-items: center; gap: var(--s1); min-height: calc(var(--control) - 2px); padding: 0 var(--s2); border-radius: var(--radius); font-size: var(--text-m); cursor: pointer; user-select: none; }
+.item:hover { background: var(--hover); }
+.item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.item:focus-visible { outline-offset: -2px; }
+.item.book, .item.saga, .item.universe { font: 600 var(--text-xl) / 1.3 var(--font-title); }
+.item.part { font-weight: 600; }
+.item.escena { color: var(--muted); font-size: var(--text-s); }
+.item .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .muted { font: 400 var(--text-s) var(--font-ui); }
+.caret { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); }
+button.caret::before { content: ""; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform var(--fast) var(--ease); }
+button.caret.open::before { transform: rotate(45deg); }
+.item .actions { display: none; font: 400 var(--text-s) / 1 var(--font-ui); }
+.item:hover .actions, .item.active .actions, .item:focus-within .actions { display: flex; }
+.item .actions button { min-width: 1.714rem; min-height: 1.714rem; padding: 0 var(--s1); border: 0; background: none; color: var(--muted); }
+.item .actions button:hover { background: var(--hover); color: var(--text); }
+.item .actions button.txt { font-size: var(--text-s); }
+
+/* ---------- Status bar ---------- */
+.statusbar { flex: none; margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); min-height: calc(var(--control) + 2px); padding: 0 var(--s4); border-top: 1px solid var(--line); font-size: var(--text-s); color: var(--muted); font-variant-numeric: tabular-nums; }
+.statusbar button { min-height: 1.714rem; padding: 0 var(--s2); font-size: var(--text-s); }
+.statusbar .estado { display: inline-flex; align-items: center; gap: var(--s2); }
+.statusbar .estado .ic { width: 1rem; height: 1rem; }
+.statusbar .estado.ok .ic { color: var(--success); }
+.statusbar .warn, .statusbar .ok { font-weight: 600; }
+.statusbar .estado.ok { font-weight: 400; color: inherit; }
+.conflicto { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); background: var(--warning-soft); border-top: 1px solid var(--warning); }
+.updatebar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); background: var(--info-soft); border-bottom: 1px solid var(--line); font-size: var(--text-m); }
+.updatenotes { max-height: 30vh; overflow: auto; background: var(--panel); border-bottom: 1px solid var(--line); }
+
+/* ---------- Command palette ---------- */
+dialog.modal.paleta-modal { width: min(42rem, 94vw); margin-top: 10vh; }
+.dialog.paleta { gap: 0; padding: 0; }
+.dialog.paleta input { min-height: calc(var(--control) * 1.6); padding: 0 var(--s5); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; font-size: var(--text-xl); }
+.dialog.paleta input:focus { outline: 2px solid transparent; border-color: var(--accent); }
+.paleta ul { list-style: none; margin: 0; padding: var(--s2); max-height: 56vh; overflow: auto; }
+.paleta li { display: flex; align-items: center; gap: var(--s4); min-height: var(--control); padding: 0 var(--s3); border-radius: var(--radius); font-size: var(--text-m); cursor: pointer; }
+.paleta li[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
+.paleta li kbd { margin-left: auto; }
+.paleta li span { margin-left: auto; color: var(--muted); font-size: var(--text-s); white-space: nowrap; }
+.paleta li kbd + span { margin-left: 0; }
+.paleta .empty { padding: var(--s5); }
+.dialog.paleta .pie { padding: var(--s2) var(--s5); border-top: 1px solid var(--line); font-size: var(--text-s); color: var(--muted); }
+
+/* ---------- Tour ---------- */
+.tour { position: fixed; right: var(--s5); bottom: 4rem; z-index: var(--z-tour); width: min(27rem, 92vw); max-height: calc(100vh - 7rem); overflow: auto; padding: var(--s4) var(--s5) var(--s5); background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius-l); box-shadow: var(--shadow); }
+.tour p { margin-bottom: var(--s2); }
+.tour strong { font: 500 var(--text-xl) / 1.3 var(--font-title); }
+.tour progress { margin-bottom: var(--s3); }
+.tour-foco { outline: 3px solid var(--accent); outline-offset: -3px; }
+.tour-como { margin: 0 0 var(--s4); padding-left: var(--s5); font-size: var(--text-m); color: var(--muted); }
+.tour-como li { margin: var(--s1) 0; }
+.tour .row { display: flex; gap: var(--s2); }
+
+/* ---------- Concentration: only the page. The status bar comes back if it has something to say. ---------- */
+.app.sin-arbol .sidebar, .app.focus :is(.topbar, .sidebar, .subtabs, .findpane, .contexto, .statusbar.callada, .notas-lat-tab, .scene-meta, .meta-escena, .page-head .actions) { display: none; }
+.salir-foco { position: fixed; top: var(--s3); right: var(--s4); z-index: var(--z-float); color: var(--muted); background: var(--bg); }
+
+/* ---------- Small windows ---------- */
+@media (max-width: 1180px) {
+  .buscar-accion { flex: none; width: var(--control); padding: 0; justify-content: center; border-color: transparent; background: none; }
+  .buscar-accion :is(span, kbd) { display: none; }
+}
+@media (max-width: 1000px) {
+  /* The modes go to a row of their own. */
+  .topbar { padding-block: var(--s1); gap: 0 var(--s1); }
+  .topbar .modos { order: 1; flex: 1 0 100%; margin: 0; padding: 0; border: 0; overflow-x: auto; scrollbar-width: none; }
+  .topbar .modos [role="tab"] { min-height: var(--control); }
+  /* The side panels open over the page, so that the column of text keeps its width. */
+  .findpane, .contexto { position: absolute; inset: 0 0 0 auto; z-index: var(--z-drawer); box-shadow: var(--shadow); max-width: 92vw; }
+  .sidebar { width: min(var(--sidebar-w, 280px), 15rem); }
+}
+@media (max-width: 760px) {
+  .app .sidebar { position: absolute; inset: 0 auto 0 0; z-index: var(--z-drawer); width: min(20rem, 88vw); display: none; box-shadow: var(--shadow); }
+  .app.cajon .sidebar { display: flex; }
+  .velo { position: absolute; inset: 0; z-index: calc(var(--z-drawer) - 1); background: var(--scrim); }
+  .menu > div { position: fixed; inset: auto var(--s2) auto var(--s2); top: auto; min-width: 0; width: auto; }
+  .subtabs { padding: 0 var(--s2); }
+  .statusbar .extra { display: none; }
+}
+@media (min-width: 761px) { .velo { display: none; } }

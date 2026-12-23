@@ -8,14 +8,20 @@ const L = "\\p{L}\\d";
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-// Apariciones de nombres de fichas en un texto (palabra completa; gana el nombre más largo).
-export function findRefs(text: string, cards: Named[]): Ref[] {
+// The pattern of a list of cards. The editor asks for each paragraph with the same list, thus the last one stays.
+let last: { cards: Named[]; re: RegExp | null; byName: Map<string, string> } | undefined;
+function patternOf(cards: Named[]) {
+  if (last?.cards === cards) return last;
   const names = cards.flatMap((c) => forms(c).map((n) => ({ n, id: c.id }))).sort((a, b) => b.n.length - a.n.length);
-  if (!names.length) return [];
-  const re = new RegExp(`(?<![${L}])(${names.map((c) => esc(c.n)).join("|")})(?![${L}])`, "giu");
   const byName = new Map<string, string>();
   for (const c of names) if (!byName.has(c.n.toLowerCase())) byName.set(c.n.toLowerCase(), c.id); // el nombre de una ficha gana al apodo repetido de otra
-  return [...text.matchAll(re)].map((m) => ({ from: m.index!, to: m.index! + m[0].length, id: byName.get(m[0].toLowerCase())! }));
+  return (last = { cards, byName, re: names.length ? new RegExp(`(?<![${L}])(${names.map((c) => esc(c.n)).join("|")})(?![${L}])`, "giu") : null });
+}
+
+// Apariciones de nombres de fichas en un texto (palabra completa; gana el nombre más largo).
+export function findRefs(text: string, cards: Named[]): Ref[] {
+  const { re, byName } = patternOf(cards);
+  return re ? [...text.matchAll(re)].map((m) => ({ from: m.index!, to: m.index! + m[0].length, id: byName.get(m[0].toLowerCase())! })) : [];
 }
 
 // Fichas cuyo nombre (o alguna de sus palabras) empieza por lo que se está escribiendo. Solo con ≥2 letras.

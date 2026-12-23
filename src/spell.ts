@@ -2,9 +2,10 @@
 // Diccionarios Hunspell de los paquetes dictionary-<código> (wooorm/dictionaries): español e inglés van dentro de la app;
 // los demás se bajan de jsDelivr la primera vez y se guardan en IndexedDB (después funciona sin conexión).
 // El diccionario se compila y consulta en un Web Worker (spellWorker.ts): la interfaz no se congela.
-import { decorar } from "../plugins/herramientas/_comun/decorar";
-import { fallos, palabrasDe } from "../plugins/herramientas/ortografia/revisar";
+import { decorar } from "./comun/decorar";
+import { fallos, palabrasDe } from "./comun/revisar";
 import { idbGet, idbSet } from "./store";
+import { anotar } from "./diagnostico";
 import { namesOf, type Card } from "./tree";
 import { t } from "./i18n";
 import { SPELL_LANGS, langName } from "./lenguas";
@@ -20,11 +21,11 @@ const texto = (u: string) => fetch(u).then((r) => { if (!r.ok) throw new Error(S
 export async function diccionario(code: string): Promise<string[]> { // [aff, dic]; el plugin de idiomas lo usa como base
   if (LOCAL[code]) return Promise.all(LOCAL[code].map(texto));
   const key = "dic:" + code;
-  const hit = await idbGet<string[]>(key).catch(() => undefined);
+  const hit = await idbGet<string[]>(key).catch((e) => anotar("diccionario.leer", e));
   if (hit) return hit;
   const base = `https://cdn.jsdelivr.net/npm/dictionary-${code.toLowerCase()}/index.`;
   const r = await Promise.all([texto(base + "aff"), texto(base + "dic")]);
-  idbSet(key, r).catch(() => {}); // sin almacenamiento: se vuelve a bajar la próxima vez
+  idbSet(key, r).catch((e) => anotar("diccionario.guardar", e)); // sin almacenamiento: se vuelve a bajar la próxima vez
   return r;
 }
 
@@ -83,26 +84,42 @@ export function corrector(code: string): Promise<Remoto> {
 // Palabras que el usuario añade al diccionario, por idioma (solo en este equipo).
 const clave = (lang: string) => "shakes-diccionario-" + lang;
 const propias = (lang: string): string[] => { try { return JSON.parse(localStorage.getItem(clave(lang)) ?? "[]"); } catch { return []; } };
-const aprender = (lang: string, w: string) => { try { localStorage.setItem(clave(lang), JSON.stringify([...new Set([...propias(lang), w.toLowerCase()])])); } catch { /* sin almacenamiento: solo vale esta sesión */ } };
+const aprender = (lang: string, ...ws: string[]) => { try { localStorage.setItem(clave(lang), JSON.stringify([...new Set([...propias(lang), ...ws.map((w) => w.toLowerCase())])])); } catch { /* sin almacenamiento: solo vale esta sesión */ } };
 
-// Extensión del editor: subraya en rojo lo que el diccionario de `lang` no conoce (nombres y apodos de fichas nunca).
-export function ortografia(lang: string, cards: () => Card[], onError: (msg: string) => void) {
-  let sp: Remoto | null = null;
-  let extra = new Set(propias(lang));
+const PREFIJO = clave("");
+// Todas las palabras propias, por idioma: van en la copia completa del proyecto. Al abrirla se suman a las de este equipo.
+export function leerDiccionario(): Record<string, string[]> {
+  try { return Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith(PREFIJO)).map((k) => [k.slice(PREFIJO.length), propias(k.slice(PREFIJO.length))])); } catch { return {}; }
+}
+export const sumarDiccionario = (d: Record<string, string[]>) => { for (const [lang, ws] of Object.entries(d)) if (ws.length) aprender(lang, ...ws); };
+
+// Extensión del editor: subraya en rojo lo que el diccionario de `idioma()` no conoce (nombres y apodos de fichas nunca).
+// `idioma()` null: corrector apagado. Al encenderlo o apagarlo, `recalcular(view, "ortografia")`: el editor sigue siendo el mismo.
+export function ortografia(idioma: () => string | null, cards: () => Card[], onError: (msg: string) => void) {
+  let lang: string | null = null, sp: Remoto | null = null, extra = new Set<string>();
+  let refrescar: (() => void) | null = null; // cuando el worker contesta con errores nuevos, se redibuja el editor
   let fichas: unknown = null, deFichas = new Set<string>(); // se recalcula solo si cambian las fichas
-  const listo = corrector(lang).then((s) => { sp = s; }, () => onError(t("sp.fail", { l: langName(lang) })));
-  // Cuando el worker contesta con errores nuevos, se redibuja el editor.
-  const suscribir = (f: () => void) => { let off = false; listo.then(() => { if (!off) sp?.oyentes.add(f); }); return () => { off = true; sp?.oyentes.delete(f); }; };
+  function seguir() {
+    const nuevo = idioma();
+    if (nuevo === lang) return;
+    if (refrescar) sp?.oyentes.delete(refrescar);
+    lang = nuevo; sp = null;
+    if (!nuevo) return;
+    extra = new Set(propias(nuevo));
+    corrector(nuevo).then((s) => { if (lang !== nuevo) return; sp = s; if (refrescar) { s.oyentes.add(refrescar); refrescar(); } }, () => { if (lang === nuevo) onError(t("sp.fail", { l: langName(nuevo) })); });
+  }
+  const suscribir = (f: () => void) => { refrescar = f; sp?.oyentes.add(f); return () => { sp?.oyentes.delete(f); if (refrescar === f) refrescar = null; }; };
   return decorar("ortografia", (text) => {
+    seguir();
     if (!sp) return [];
-    const cs = cards();
+    const dicLang = lang!, cs = cards();
     if (fichas !== cs) { fichas = cs; deFichas = palabrasDe(cs.flatMap((c) => namesOf(c))); }
     const dic = sp;
     const conocidas = deFichas.size ? new Set([...deFichas, ...extra]) : extra;
     return fallos(text, dic, conocidas).map((f) => ({
       from: f.from, to: f.to, class: "ortografia", title: t("sp.title"),
       lazy: () => dic.suggest(f.word),
-      accion: { label: t("sp.add", { w: f.word }), run: () => { aprender(lang, f.word); extra = new Set(propias(lang)); } },
+      accion: { label: t("sp.add", { w: f.word }), run: () => { aprender(dicLang, f.word); extra = new Set(propias(dicLang)); } },
     }));
-  }, listo, suscribir);
+  }, undefined, suscribir);
 }

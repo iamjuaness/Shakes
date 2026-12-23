@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Card } from "../../../src/tree";
 import type { ToolHost, ToolPlugin } from "../types";
-import { CULTURAS, EPOCAS, culturasDe, type Epoca, type Genero } from "../_comun/nombres";
+import { CULTURAS, EPOCAS, culturasDe, type Epoca, type Genero } from "../../../src/comun/nombres";
 import { GENEROS, ROLES, type GeneroHistoria, type Rol } from "../taller-creativo/datos";
 import type { Ctx } from "../taller-creativo/crear";
 import { crearGrupo, generar, type Grupo, type Pedido } from "./personajes";
@@ -19,7 +19,7 @@ const CAMPOS: [Campo, string, string][] = [["name", "Nombre", "Name"], ["age", "
 
 function Panel({ host: h }: { host: ToolHost }) {
   const a = ajustes(h);
-  const guardarAj = (p: Partial<Ajustes>) => h.setProject((pr) => ({ ...pr, ext: { ...pr.ext, personajes: { ...pr.ext?.personajes, ...p } } }));
+  const guardarAj = (p: Partial<Ajustes>) => h.setDatos((d) => ({ ...d, ...p }));
   const [p, setP] = useState<{ rol: Rol | ""; sexo: Genero; min: string; max: string; oficio: string; nombre: string }>({ rol: "", sexo: "x", min: "", max: "", oficio: "", nombre: "" });
   const [card, setCard] = useState<Card | null>(null);
   const [bloq, setBloq] = useState<Set<Campo>>(new Set());
@@ -37,7 +37,7 @@ function Panel({ host: h }: { host: ToolHost }) {
   return (
     <div className="panel personajes">
       <style>{CSS}</style>
-      <p className="muted">{L(h, "Todo es opcional: lo que dejes vacío lo decide el azar. Marca 🔒 un campo para conservarlo al sortear de nuevo.", "Everything is optional: whatever you leave empty is chosen at random. Tick 🔒 on a field to keep it when you roll again.")}</p>
+      <p className="muted">{L(h, "Todo es opcional: lo que dejes vacío lo decide el azar. Marca «Fijar» en un campo para conservarlo al sortear de nuevo.", "Everything is optional: whatever you leave empty is chosen at random. Tick 🔒 on a field to keep it when you roll again.")}</p>
       <div className="row">
         <label>{L(h, "Género de la historia", "Story genre")}<select value={a.genero} onChange={(e) => guardarAj({ genero: e.target.value as GeneroHistoria })}>{GENEROS.map(([id, t]) => <option key={id} value={id}>{lado(t, h)}</option>)}</select></label>
         <label>{L(h, "Época", "Era")}<select value={a.epoca} onChange={(e) => guardarAj({ epoca: e.target.value as Epoca, cultura: "" })}>{EPOCAS.map(([id, es, en]) => <option key={id} value={id}>{h.lang === "en" ? en : es}</option>)}</select></label>
@@ -54,7 +54,7 @@ function Panel({ host: h }: { host: ToolHost }) {
       {card && <div className="pg-ficha">
         {CAMPOS.filter(([k]) => card[k]).map(([k, es, en]) => (
           <div key={k} className="pg-fila">
-            <label className="pg-lock" title={L(h, "Conservar al sortear", "Keep when rolling")}><input type="checkbox" checked={bloq.has(k)} onChange={() => setBloq((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; })} />🔒</label>
+            <label className="pg-lock" title={L(h, "Conservar al sortear", "Keep when rolling")}><input type="checkbox" checked={bloq.has(k)} onChange={() => setBloq((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; })} />{L(h, "Fijar", "Keep")}</label>
             <span className="pg-k">{L(h, es, en)}</span><span className="pg-v">{card[k]}</span>
           </div>
         ))}
@@ -77,4 +77,4 @@ const CSS = `.personajes .row{flex-wrap:wrap;gap:8px;align-items:flex-end;margin
 .pg-ficha{border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;margin:12px 0}.pg-fila{display:grid;grid-template-columns:44px 130px 1fr;gap:6px;padding:3px 0;border-bottom:1px solid var(--line)}
 .pg-lock{flex-direction:row!important;align-items:center;gap:2px!important}.pg-k{color:var(--muted);font-size:12px}.pg-v{white-space:pre-line}.pg-grupo{padding-left:18px}.pg-grupo li{margin:6px 0}`;
 
-export const generadorPersonajes: ToolPlugin = { id: "generador-personajes", name: "Generador de personajes infinitos", Panel };
+export default { Panel } satisfies ToolPlugin;

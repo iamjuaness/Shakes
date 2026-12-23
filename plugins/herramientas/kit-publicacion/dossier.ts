@@ -1,5 +1,5 @@
 // Puro: el dossier de publicación en Markdown y la carta de presentación a partir de lo que rellena el autor.
-import { enIngles } from "../_comun/idioma.ts";
+import { enIngles } from "../../../src/comun/idioma.ts";
 export interface Dossier { genero?: string; publico?: string; logline?: string; sinopsisCorta?: string; sinopsisLarga?: string; contraportada?: string; bio?: string; comparables?: string; claves?: string; categorias?: string; destinatario?: string; carta?: string; hechos?: string[] }
 type CampoDossier = { id: Exclude<keyof Dossier, "hechos" | "carta">; nombre: string; filas: number; ayuda: string; max?: number };
 // nombre y ayuda en inglés, por campo

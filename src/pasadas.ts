@@ -1,8 +1,8 @@
 // Revisión editorial por pasadas (EDT-02, EDT-03). Cada regla tiene versión: si la regla cambia, sube su versión y lo ignorado
 // con la anterior se vuelve a mostrar. Lo propio del proyecto vive en `project.ext.editorial`. Test: node src/pasadas.test.ts
-import { lint } from "../plugins/herramientas/linter-estilo/reglas.ts";
-import { paras } from "../plugins/herramientas/_comun/texto.ts";
-import { countWords, scenes } from "./tree.ts";
+import { lint } from "./comun/linter.ts";
+import { paras } from "./comun/texto.ts";
+import { countWords, htmlFinal, scenes } from "./tree.ts";
 import type { Node } from "./tree.ts";
 
 export const PASADAS = ["estructura", "ritmo", "estilo", "correccion"] as const; // de lo grande a lo pequeño
@@ -59,7 +59,7 @@ export function pasar(obra: Node, pasada: Pasada, cfg: Editorial, o: { lang?: st
   if (pasada === "estructura") {
     const pedidos = new Set(lista.map((c) => c.id)), vistos = new Set<string>();
     const largos = todos.map((c) => countWords(c.content)).filter(Boolean).sort((a, b) => a - b), mediana = largos[largos.length >> 1] ?? 0;
-    for (const c of todos) for (const p of paras(c.content)) if (p.length > 120) { if (!vistos.has(p)) vistos.add(p); else if (pedidos.has(c.id)) add("ED-REPETIDO", c.id, p.slice(0, 160)); }
+    for (const c of todos) for (const p of paras(htmlFinal(c.content))) if (p.length > 120) { if (!vistos.has(p)) vistos.add(p); else if (pedidos.has(c.id)) add("ED-REPETIDO", c.id, p.slice(0, 160)); }
     for (const c of lista) {
       const n = countWords(c.content);
       if (!n) add("ED-VACIO", c.id, "");
@@ -69,7 +69,7 @@ export function pasar(obra: Node, pasada: Pasada, cfg: Editorial, o: { lang?: st
   }
   const deLint = new Map([...activas.values()].filter((r) => r.lint).map((r) => [r.lint!, r.id]));
   const grafias = activas.has("ED-GRAFIA") ? cfg.grafias.map((g) => ({ g, re: new RegExp(`(?<![\\p{L}\\p{N}])${literal(g.de)}(?![\\p{L}\\p{N}])`, "giu") })) : [];
-  for (const c of lista) for (const p of paras(c.content)) {
+  for (const c of lista) for (const p of paras(htmlFinal(c.content))) {
     if (deLint.size) for (const t of lint(p)) { const id = deLint.get(t.tipo); if (id) add(id, c.id, p.slice(t.from, t.to).slice(0, 200), o.en ? "" : t.msg, t.sug); }
     for (const { g, re } of grafias) for (const m of p.matchAll(re)) if (m[0] !== g.a) add("ED-GRAFIA", c.id, m[0], "", [g.a]);
   }

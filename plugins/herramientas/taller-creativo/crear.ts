@@ -2,7 +2,7 @@
 // Todo sale de la historia: género, época y cultura del proyecto, y los personajes que ya existen ({A}, {B}).
 // Test: node plugins/herramientas/herramientas.test.ts
 import type { Card } from "../../../src/tree.ts";
-import { EPOCAS, culturasDe, cultura, nombreCompleto, type Cultura, type Epoca, type Genero } from "../_comun/nombres.ts";
+import { EPOCAS, culturasDe, cultura, nombreCompleto, type Cultura, type Epoca, type Genero } from "../../../src/comun/nombres.ts";
 import * as D from "./datos.ts";
 
 export interface Ctx { genero: D.GeneroHistoria; epoca: Epoca; cultura?: string; en: boolean; cards: Card[]; premisa?: string; rnd?: () => number }

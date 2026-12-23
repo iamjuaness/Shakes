@@ -1,0 +1,168 @@
+/* The page where you write. Nothing here has a box: only paper, ink and the marks of the revision. */
+.editor-row { flex: 1; min-height: 0; position: relative; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); grid-auto-columns: auto; }
+.editor-row > .editor { grid-area: 1 / 1; }
+.editor-row > .fa-panel, .editor-row > .sp-bar { grid-row: 1; }
+.editor { overflow: auto; padding: var(--s6) var(--s5) 0; }
+/* The space under the text belongs to the text: a click there puts the cursor at the end, and «Typewriter» can centre the last line. */
+.editor .ProseMirror {
+  max-width: var(--editor-width, 700px); min-height: 40vh; margin: 0 auto; padding-bottom: 45vh; outline: none;
+  font-family: var(--font-prose); font-size: var(--editor-size, 19px); line-height: var(--editor-lh, 1.75); letter-spacing: var(--editor-ls, 0);
+}
+.editor .ProseMirror p { margin: 0 0 0.9em; }
+.editor .ProseMirror :is(h1, h2, h3) { font-family: var(--font-prose); line-height: 1.25; margin: 1.4em 0 0.5em; }
+.editor .ProseMirror h1 { font-size: 1.6em; }
+.editor .ProseMirror h2 { font-size: 1.3em; }
+.editor .ProseMirror h3 { font-size: 1.1em; }
+.editor .ProseMirror blockquote { margin: 1em 0; padding-left: 1em; border-left: 2px solid var(--line); font-style: italic; }
+/* Poetry: verses with <br>, stanzas as paragraphs. */
+.fmt-poetry .ProseMirror p { margin: 0 0 1.4em; }
+/* A change of scene inside a chapter: it looks the same on screen and in the exported book. */
+.editor .ProseMirror hr { border: 0; margin: 1.6em 0; text-align: center; color: var(--muted); }
+.editor .ProseMirror hr::after { content: "* * *"; letter-spacing: 0.4em; }
+.editor .ProseMirror hr[data-salto] { border-top: 1px dashed var(--control-line); }
+.editor .ProseMirror hr[data-salto]::after { content: none; }
+/* A source of the text (INV-05). The page of sources gives it its form. */
+.editor .ProseMirror cite[data-f]::after { content: "[" attr(data-f) "]"; font-style: normal; font-size: 0.8em; color: var(--muted); }
+.editor .ProseMirror :is(hr, img, span[data-pie]).ProseMirror-selectednode { outline: 2px solid var(--accent); }
+.editor .ProseMirror { counter-reset: nota; }
+.editor .ProseMirror span[data-pie] { counter-increment: nota; cursor: pointer; }
+.editor .ProseMirror span[data-pie]::after { content: counter(nota); vertical-align: super; font-size: 0.65em; color: var(--accent); padding: 0 1px; }
+.editor .ProseMirror img { display: block; margin: 1em auto; max-width: 100%; height: auto; cursor: pointer; }
+.editor .ProseMirror table { width: 100%; margin: 1em 0; table-layout: fixed; }
+.editor .ProseMirror :is(td, th) { border: 1px solid var(--line); padding: 0.25em 0.5em; vertical-align: top; font-size: inherit; color: inherit; }
+.editor .ProseMirror :is(td, th) p { margin: 0; }
+.editor .ProseMirror .selectedCell { background: var(--accent-soft); }
+
+/* ---------- Head of the chapter: on the page, so it scrolls away with the text ---------- */
+.scene-head { max-width: var(--editor-width, 700px); margin: 0 auto var(--s5); display: flex; flex-direction: column; gap: var(--s2); }
+.scene-head h1 { font-size: var(--text-3xl); }
+.scene-head .crumbs { margin: 0; }
+.scene-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); font-size: var(--text-s); }
+.scene-meta .estado-escena { min-height: 1.857rem; border-color: transparent; border-radius: var(--radius); background: var(--hover); font-size: var(--text-s); }
+.scene-meta .estado-escena.st-draft { background: var(--warning-soft); color: var(--warning); }
+.scene-meta .estado-escena.st-revised { background: var(--info-soft); color: var(--info); }
+.scene-meta .estado-escena.st-final { background: var(--success-soft); color: var(--success); }
+.scene-meta .estado-escena option { background: var(--surface); color: var(--text); }
+.mentions { display: contents; }
+.mentions .muted { font-size: var(--text-s); margin-left: var(--s2); }
+.meta-escena { font-size: var(--text-m); }
+.meta-escena summary { color: var(--muted); font-size: var(--text-s); }
+.meta-escena[open] { padding-bottom: var(--s4); border-bottom: 1px solid var(--line); }
+.meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--s3) var(--s4); padding: var(--s3) 0 0; }
+.meta-grid .fld { flex-direction: column; align-items: stretch; gap: var(--s1); }
+.meta-grid fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.meta-grid .ancho { grid-column: 1 / -1; }
+.meta-grid .chk { display: flex; gap: var(--s2); align-items: center; padding: 2px 0; color: var(--text); }
+
+/* ---------- Format bar ---------- */
+.format { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 1px; padding: var(--s1) var(--s4); background: var(--bg); transition: opacity var(--slow) var(--ease); }
+.format button { min-width: var(--control); min-height: max(24px, var(--control) - 2px); padding: 0 var(--s1); border: 0; background: none; color: var(--muted); }
+.format button:hover { background: var(--hover); color: var(--text); }
+.format button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.format b { font: 700 var(--text-l) var(--font-title); }
+.format i { font: italic 500 var(--text-l) var(--font-title); }
+.format .menu > summary { color: var(--muted); }
+.format .menu > div { left: auto; right: 0; }
+.format .sep { width: 1px; height: 1.143rem; background: var(--line); margin: 0 var(--s2); }
+.app.focus .format { opacity: 0; }
+.app.focus .format:is(:hover, :focus-within) { opacity: 1; }
+
+/* ---------- Marks of the revision ---------- */
+.ficha-ref { border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); cursor: pointer; }
+.ficha-ref:hover { background: var(--accent-soft); }
+.nota { background: var(--mark-note); border-bottom: 1px dotted var(--mark-adverb); }
+.editor .comentario { background: var(--accent-soft); border-bottom: 2px solid var(--accent); }
+/* Recorded changes. The line says what changed, also without colour: under the new text, through the deleted text. */
+.editor ins[data-r] { background: var(--mark-added); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.editor del[data-r] { background: var(--mark-deleted); text-decoration: line-through; }
+.editor span[data-rf] { border-bottom: 1px dashed var(--info); }
+.editor .ProseMirror [data-rp] { position: relative; }
+.editor .ProseMirror [data-rp]::before { content: "¶"; position: absolute; left: -1.2em; font-style: normal; font-size: 0.8em; color: var(--success); }
+.editor .ProseMirror [data-rp*="del:"]::before { color: var(--danger); text-decoration: line-through; }
+.editor .ProseMirror :is(hr, img, table)[data-rp*="ins:"] { outline: 2px solid var(--mark-added); outline-offset: 2px; }
+.editor .ProseMirror :is(hr, img, table)[data-rp*="del:"] { opacity: 0.45; outline: 2px solid var(--mark-deleted); outline-offset: 2px; }
+.repe { background: var(--mark-repeat); border-radius: 3px; }
+.muleti { background: var(--mark-filler); border-radius: 3px; }
+.lint-larga { background: var(--mark-long); }
+.lint-tipografia { background: var(--mark-type); border-radius: 2px; }
+.lint-adverbio, .lint-pasiva, .lint-gramatica, .lint-inicio, .lint-vago, .ortografia { text-decoration: underline wavy var(--danger); text-underline-offset: 3px; }
+.lint-adverbio { text-decoration-color: var(--mark-adverb); }
+.lint-pasiva { text-decoration-color: var(--mark-passive); }
+.lint-inicio { text-decoration: underline dotted var(--mark-opening); }
+.lint-vago { text-decoration: underline dashed var(--mark-vague); }
+.findpane mark, .editor .hallado { background: var(--mark-find); color: var(--mark-find-text); border-radius: 2px; }
+.editor .hallado.activo { background: var(--accent); color: var(--on-accent); }
+/* The other marks are decorations: when the menu «Resaltar» turns them off, they are not in the text. */
+.app.sin-comentarios .editor .nota { background: none; border-color: transparent; }
+/* Focus on the paragraph: the others lose strength while you write. */
+.app.foco-parrafo .editor .ProseMirror-focused > :not(.actual) { opacity: 0.3; transition: opacity var(--slow) var(--ease); }
+
+/* ---------- What the tools put next to the page ---------- */
+.sug { cursor: pointer; }
+.sug-menu { position: fixed; z-index: var(--z-menu); min-width: 11rem; max-width: 20rem; display: flex; flex-direction: column; gap: 1px; }
+.sug-menu p { margin: 0 var(--s1) var(--s1); font-size: var(--text-s); color: var(--muted); }
+.sug-menu button { justify-content: flex-start; border: 0; background: none; text-align: left; }
+.sug-menu button:hover, .sug-menu button:focus-visible { background: var(--accent-soft); color: var(--accent); }
+.sug-menu button.quitar { color: var(--muted); }
+.fa-suggest { position: fixed; z-index: var(--z-menu); list-style: none; margin: 0; min-width: 13rem; }
+.fa-suggest li { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s1) var(--s2); border-radius: var(--radius-s); cursor: pointer; font-size: var(--text-m); }
+.fa-suggest li.on { background: var(--accent-soft); color: var(--accent); }
+.fa-suggest li.hint { cursor: default; margin: 0; font-size: var(--text-s); color: var(--muted); }
+.fa-toast { position: absolute; right: var(--s4); bottom: var(--s4); z-index: var(--z-float); display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow); font-size: var(--text-m); }
+.fa-panel textarea { flex: 1; min-height: 8rem; }
+.nota-btn { position: fixed; z-index: var(--z-menu); box-shadow: var(--shadow); }
+.nota-item { display: flex; flex-direction: column; gap: 2px; }
+/* «Only forward» sits in a strip under the text. It never covers it. */
+.solo-avanzar { grid-area: 2 / 1 / 3 / -1; display: flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s4); font-size: var(--text-m); }
+.solo-avanzar { justify-self: start; }
+.solo-avanzar button { min-height: 1.714rem; }
+.solo-avanzar button[aria-pressed="false"] { border-color: transparent; background: none; color: var(--muted); }
+.app.focus .solo-avanzar { opacity: 0.6; }
+.notas-lat-tab { position: absolute; top: var(--s2); right: var(--s4); }
+.notas-lat { max-width: 40vw; }
+.notas-lat-head { display: flex; gap: var(--s2); align-items: center; }
+.notas-lat-head b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notas-lat-texto { white-space: pre-wrap; font-size: var(--text-m); line-height: 1.55; }
+.notas-lat-texto :is(p, ul, ol, blockquote) { margin: 0 0 0.6em; }
+.notas-lat-texto .h { font-weight: 600; margin-top: 0.9em; }
+.notas-lat-texto .h1 { font-size: 1.3em; }
+.notas-lat-texto .h2 { font-size: 1.15em; }
+.notas-lat-texto :is(ul, ol) { padding-left: 1.3em; }
+.notas-lat-texto blockquote { padding-left: var(--s2); border-left: 2px solid var(--line); color: var(--muted); }
+.notas-lat-texto :is(pre, code) { background: var(--surface); border-radius: var(--radius-s); }
+.notas-lat-texto pre { padding: var(--s2); overflow: auto; white-space: pre; }
+.notas-lat-texto code { padding: 0 var(--s1); }
+.notas-lat-texto hr { border: 0; border-top: 1px solid var(--line); }
+
+/* ---------- Continuous and split views ---------- */
+.continua { flex: 1; overflow: auto; min-height: 0; }
+.continua section { max-width: calc(var(--editor-width, 700px) + var(--s5) * 2); margin: 0 auto; }
+.continua h2 { padding: var(--s5) var(--s5) 0; }
+.continua h2 button { min-height: 0; padding: 0; border: 0; background: none; font: 500 var(--text-2xl) / 1.2 var(--font-title); text-align: left; }
+.continua h2 button:hover { color: var(--accent); }
+.continua .editor-row { display: block; }
+.continua .editor { overflow: visible; padding: var(--s2) var(--s5) var(--s6); }
+.continua .editor .ProseMirror { min-height: 0; padding-bottom: 0; }
+.continua .format { visibility: hidden; }
+.continua section:focus-within .format { visibility: visible; position: sticky; top: 0; z-index: var(--z-sticky); }
+.continua .previa { white-space: pre-line; padding: var(--s2) var(--s5) var(--s6); font: var(--editor-size, 19px) / var(--editor-lh, 1.75) var(--font-prose); color: var(--muted); min-height: 200px; cursor: text; }
+.partida { flex: 1; display: flex; min-height: 0; }
+.partida > div { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.partida > div + div { border-left: 1px solid var(--line); }
+.partida .editor { padding: var(--s5) var(--s4) 0; }
+.partida > div > select { align-self: center; margin: var(--s2) var(--s4) 0; max-width: 90%; }
+@media (max-width: 800px) {
+  .partida { flex-direction: column; }
+  .partida > div + div { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 760px) {
+  .editor { padding: var(--s4) var(--s4) 0; }
+  .format { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+  .format > * { flex: none; }
+  .editor-row > .fa-panel { position: absolute; inset: 0 0 0 auto; z-index: var(--z-drawer); max-width: 92vw; box-shadow: var(--shadow); }
+  /* The strips of the tools go one under the other. */
+  .editor-row { grid-template-rows: minmax(0, 1fr) auto auto; }
+  .pomodoro { justify-self: stretch; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .solo-avanzar { grid-row: 3; }
+  .notas-lat-tab { position: static; grid-area: 3 / 1 / 4 / -1; justify-self: end; margin: 0 var(--s4) var(--s1); }
+}

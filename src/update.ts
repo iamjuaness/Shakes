@@ -1,7 +1,8 @@
 // Actualizaciones: consulta la última release de GitHub y la compara con la versión instalada. Sin dependencias de React.
 // Test: node src/update.test.ts
-import { REPO } from "./remote.ts";
+import { anotar } from "./diagnostico.ts";
 
+const REPO = "iamjuaness/Shakes";
 export interface Update { version: string; notes: string; page: string; asset?: string }
 
 const num = (v: string) => v.replace(/^v/i, "").split("-")[0].split(".").map((x) => parseInt(x, 10) || 0);
@@ -39,11 +40,11 @@ export async function openUpdate(u: Update, confirmar?: () => Promise<boolean>) 
     try {
       const firmada = await (await import("@tauri-apps/plugin-updater")).check();
       if (firmada) { if (await confirmar()) await firmada.downloadAndInstall(); return; }
-    } catch { /* actualizador sin activar o sin latest.json: descarga a mano */ }
+    } catch (e) { anotar("actualizar.instalar", e); /* actualizador sin activar o sin latest.json: descarga a mano */ }
   }
   const url = u.asset ?? u.page;
   try {
     if ("__TAURI_INTERNALS__" in window) return await (await import("@tauri-apps/plugin-opener")).openUrl(url);
-  } catch { /* cae al respaldo */ }
+  } catch (e) { anotar("actualizar.abrir", e); /* cae al respaldo */ }
   window.open(url, "_blank", "noopener");
 }

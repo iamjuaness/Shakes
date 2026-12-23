@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { componer } from "./maqueta/componer.ts";
 import { ajustesDe, preajuste } from "./maqueta/ajustes.ts";
 import { leerFuente } from "./maqueta/fuentes.ts";
-import { guionPdf } from "../plugins/herramientas/guion/pdf.ts";
+import { guionPdf } from "./guion/pdf.ts";
 import { printHtml, toDocxFiles, toEpubFiles } from "./export.ts";
 import { toFountain, toLatex } from "./formatos.ts";
 import { perfilesPara } from "./publicacion.ts";

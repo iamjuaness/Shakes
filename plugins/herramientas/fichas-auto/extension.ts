@@ -1,8 +1,8 @@
 // Extensión TipTap de «Fichas automáticas»: resalta nombres de fichas, sugiere mientras se escribe y detecta nombres nuevos.
 import { Extension } from "@tiptap/react";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { decorar, recalcular } from "../../../src/comun/decorar";
 import { Named, candidates, findRefs, fold, prefixAt, suggest } from "./detect.ts";
 
 export interface SuggestState { items: Named[]; from: number; to: number; i: number; x: number; y: number }
@@ -10,10 +10,11 @@ export interface SuggestState { items: Named[]; from: number; to: number; i: num
 export const bus = new EventTarget();
 const emit = (type: string, detail: unknown) => bus.dispatchEvent(new CustomEvent(type, { detail }));
 
-const key = new PluginKey<DecorationSet>("fichasAuto");
 const asked = new Set<string>(); // nombres ya ofrecidos en esta sesión: no se vuelve a preguntar
 export const rejectName = (name: string) => asked.add(fold(name));
-export const refresh = (view: EditorView) => view.dispatch(view.state.tr.setMeta(key, true));
+export const refresh = (view: EditorView) => recalcular(view, "fichas");
+// The names of the cards, underlined. Only the paragraphs that changed are calculated again (REN-05).
+export const nombres = (getCards: () => Named[]) => decorar("fichas", (text) => findRefs(text, getCards()).map((r) => ({ from: r.from, to: r.to, class: "ficha-ref", attrs: { "data-ficha": r.id } })));
 
 export const FichasAuto = Extension.create<{ getCards: () => Named[] }>({
   name: "fichasAuto",
@@ -23,22 +24,8 @@ export const FichasAuto = Extension.create<{ getCards: () => Named[] }>({
     let sug: SuggestState | null = null;
     const show = (s: SuggestState | null) => { sug = s; emit("suggest", s); };
 
-    const build = (doc: Parameters<typeof DecorationSet.create>[0]) => {
-      const decos: Decoration[] = [];
-      doc.descendants((node, pos) => {
-        if (!node.isTextblock) return true;
-        const text = node.textBetween(0, node.content.size, undefined, "￼");
-        for (const r of findRefs(text, getCards())) decos.push(Decoration.inline(pos + 1 + r.from, pos + 1 + r.to, { class: "ficha-ref", "data-ficha": r.id }));
-        return false;
-      });
-      return DecorationSet.create(doc, decos);
-    };
-
     return [new Plugin({
-      key,
-      state: { init: (_, s) => build(s.doc), apply: (tr, old) => (tr.docChanged || tr.getMeta(key) ? build(tr.doc) : old) },
       props: {
-        decorations: (s) => key.getState(s),
         handleClick: (_v, _p, e) => {
           const id = (e.target as HTMLElement).closest?.("[data-ficha]")?.getAttribute("data-ficha");
           if (id) emit("open", id);

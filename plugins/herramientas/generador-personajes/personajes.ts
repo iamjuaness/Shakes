@@ -5,7 +5,7 @@ import { enlazar } from "../../../src/relations.ts";
 import type { Card } from "../../../src/tree.ts";
 import { personaje, oficioEs, type Ctx } from "../taller-creativo/crear.ts";
 import type { Rol } from "../taller-creativo/datos.ts";
-import type { Genero } from "../_comun/nombres.ts";
+import type { Genero } from "../../../src/comun/nombres.ts";
 
 type Rnd = () => number;
 export interface Pedido { rol?: Rol; sexo?: Genero; edadMin?: number; edadMax?: number; oficio?: string; nombre?: string }
