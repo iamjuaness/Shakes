@@ -7,12 +7,10 @@ import { elegirImagen } from "./imagen";
 export function BookMeta({ node, onChange }: { node: Node; onChange: (m: Meta) => void }) {
   const m = node.meta ?? {};
   const set = (p: Partial<Meta>) => onChange({ ...m, ...p });
-  const kind = t(`kind.${node.kind}`);
   // ≤900 px: el .shks guarda la portada dentro (la de imprenta, en alta, se elige en Maquetar › Cubierta).
   const pick = () => elegirImagen(900).then((r) => r && set({ cover: r.url, cw: r.w, ch: r.h }), () => { /* imagen ilegible: no se cambia nada */ });
   return (
     <div className="panel bookmeta">
-      <h3>{t("bm.title", { k: kind, t: node.title })}</h3>
       {esObra(node.kind) && (
         <label>{t("bm.formato")}
           <select value={m.formato ?? (node.kind === "script" ? "film" : "novel")} onChange={(e) => set({ formato: e.target.value as Formato })}>
@@ -28,7 +26,6 @@ export function BookMeta({ node, onChange }: { node: Node; onChange: (m: Meta) =
         <button onClick={pick}>{m.cover ? t("bm.change") : t("bm.pick")}</button>
         {m.cover && <button onClick={() => set({ cover: undefined, cw: undefined, ch: undefined })}>{t("bm.remove")}</button>}
       </div>
-      <p className="muted">{t("bm.hint")}</p>
     </div>
   );
 }

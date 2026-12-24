@@ -2,7 +2,7 @@
 // Rejilla de líneas fija (las páginas enfrentadas cuadran), párrafos justificados por ajuste total (se reparte el
 // blanco mirando el párrafo entero), guiones, viudas y huérfanas, aperturas de capítulo, cabeceras, folios e índice.
 import { parseBlocks, vineta } from "../export.ts";
-import { conTexto, esContenedor, esObra, countWords } from "../tree.ts";
+import { conTexto, esContenedor, esObra, countWords, obraFinal } from "../tree.ts";
 import type { Node } from "../tree.ts";
 import type { Block, Run } from "../export.ts";
 import { cortes } from "./silabas.ts";
@@ -26,7 +26,8 @@ interface Pieza { t: Trozo[]; w: number; fin: "espacio" | "guion" | "junto" | "s
 export interface Linea { textos: { x: number; s: string; f: Estilo; size: number; dy?: number }[]; notas?: Linea[][]; reglas?: { x: number; w: number; dy: number }[] }
 
 // `cortar`: puntos de guion del idioma de la obra (cargarGuiones); sin él solo se parten palabras en español.
-export function componer(obra: Node, a: Ajustes, familia: Familia, lang = "es", cortar?: Cortar): Maqueta {
+export function componer(original: Node, a: Ajustes, familia: Familia, lang = "es", cortar?: Cortar): Maqueta {
+  const obra = obraFinal(original);
   const en = /^en/i.test(lang), es = /^es/i.test(lang);
   const L = rotulos(lang);
   const W = a.ancho * PT, H = a.alto * PT;

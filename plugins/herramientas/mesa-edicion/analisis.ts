@@ -2,12 +2,12 @@
 // Test: node plugins/herramientas/herramientas.test.ts
 import { scenes } from "../../../src/tree.ts";
 import type { Node } from "../../../src/tree.ts";
-import { lint } from "../linter-estilo/reglas.ts";
+import { lint } from "../../../src/comun/linter.ts";
 import { muletillas, repeticiones } from "../repeticiones/reglas.ts";
 import { EN, ES, otros, repetidas } from "./reglas.ts";
 import type { Categoria, Regla } from "./reglas.ts";
 import { idiomaDe, revisarEscena } from "./narracion.ts";
-import { L, enIngles } from "../_comun/idioma.ts";
+import { L, enIngles } from "../../../src/comun/idioma.ts";
 export type { Categoria } from "./reglas.ts";
 
 // ---------- Texto <-> HTML ----------
@@ -19,11 +19,13 @@ const trocear = (html: string) => html.split(/(<[^>]+>)/);
 
 export function bloques(html = ""): Bloque[] {
   const out: Bloque[] = [];
-  let escena = 0;
+  let escena = 0, tachado = false; // tachado: text that the revision deleted (REV-01). It is not in the final text.
   let b: Bloque = { texto: "", partes: [], escena };
   const cerrar = () => { if (b.texto.trim()) out.push(b); b = { texto: "", partes: [], escena }; };
   trocear(html).forEach((t, tok) => {
-    if (t.startsWith("<")) {
+    if (/^<\/?del\b/i.test(t)) tachado = / data-r="/.test(t);
+    else if (tachado) return;
+    else if (t.startsWith("<")) {
       if (/^<hr\b/i.test(t)) { cerrar(); b.escena = ++escena; return; }
       if (/^<\/?(p|h[1-6]|li|blockquote|ul|ol|div|pre|table|tr|td|th)\b/i.test(t)) cerrar();
       else if (/^<br\b/i.test(t)) { b.partes.push({ tok: -1, ini: b.texto.length, len: 1 }); b.texto += "\n"; }

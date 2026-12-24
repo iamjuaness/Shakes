@@ -1,6 +1,6 @@
 // Puro: palabras repetidas cerca (con sustitutos) y muletillas. Test: node plugins/herramientas/herramientas.test.ts
-import { fold, sinonimos } from "../_comun/sinonimos.ts";
-import type { Contexto } from "../_comun/sinonimos.ts";
+import { fold, sinonimos } from "../../../src/comun/sinonimos.ts";
+import type { Contexto } from "../../../src/comun/sinonimos.ts";
 export { muletillas } from "./muletillas.ts";
 export type { Muleti } from "./muletillas.ts";
 export { fold };

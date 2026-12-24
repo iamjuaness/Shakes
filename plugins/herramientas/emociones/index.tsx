@@ -1,7 +1,7 @@
 // Emociones y sentidos: «mostrar, no contar». Señales físicas, gestos y sensaciones de cada emoción, y palabras por
 // sentido. Clic en una señal = se copia para pegarla en el texto. Solo consulta: no guarda nada en el proyecto.
 import { useState } from "react";
-import { L, enIngles } from "../_comun/idioma";
+import { L, enIngles } from "../../../src/comun/idioma";
 import type { ToolHost, ToolPlugin } from "../types";
 import { EMOCIONES, SENTIDOS } from "./datos";
 
@@ -38,4 +38,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const emociones: ToolPlugin = { id: "emociones", name: "Emociones y sentidos", Panel };
+export default { Panel } satisfies ToolPlugin;

@@ -32,6 +32,15 @@ assert.ok(cambios(f)[0].despues.includes("[n>]"));
 // tablas que la otra versión no trae
 assert.equal(cambios(comparar("<p>a</p><table><tbody><tr><td><p>1</p></td></tr></tbody></table>", "<p>a</p>", /^<(img|table)/)).length, 0);
 
+// The marks of the own version (comments, ids of the cuts) are not a change, and they stay in the text that does not change
+{
+  const mia = '<p>Era <span data-c="k">de noche</span> en el <strong>faro</strong>.</p><hr data-escena="s2"><p><span data-c="z">Fin.</span></p>', limpia = "<p>Era de noche en el <strong>faro</strong>.</p><hr><p>Fin.</p>", otra = limpia.replace("faro", "puerto");
+  assert.equal(cambios(comparar(mia, limpia)).length, 0);
+  assert.equal(cambios(comparar(limpia, mia, undefined, "despues")).length, 0);
+  assert.equal(montar(comparar(mia, otra), () => true), mia.replace("faro", "puerto"));
+  assert.equal(montar(comparar(otra, mia, undefined, "despues"), () => false), mia.replace("faro", "puerto"), "rechazar un cambio contra una versión no pierde las anclas");
+}
+
 // sesión: el lector devuelve el libro; los capítulos se emparejan por título
 let mio = sampleBook();
 mio = addChild(mio, mio.id)[0];

@@ -1,49 +1,17 @@
-import { Fragment, useMemo, useState } from "react";
-import { CARD_TYPES, CHAR_LONG, CHAR_SHORT, Card, CardType, Node, Project, Style, analyze, chronological, countWords, dialogueShare, diffVersions, esObra, mentions, plainText, scenes, today, totalWords, writtenOn } from "./tree";
-import { ask, choose, confirmAsk } from "./dialog";
-import { opciones } from "./relations";
-import type { Acontecimiento } from "./relato";
+import { useMemo, useState } from "react";
+import { Card, CardType, Node, Project, Style, analyze, countWords, dialogueShare, diffVersions, esObra, find, prosa, scenes, today, totalWords, writtenOn } from "./tree";
+import type { Crono } from "./cronologia";
+import { confirmAsk } from "./dialog";
+import { textoFecha } from "./fecha";
+import { datosDe } from "./tramos";
+import { Icon } from "./ui/Icon";
+import { Empty } from "./ui/States";
+import { cambios, comparar } from "./revision";
 import { getLang, t } from "./i18n";
 import { cuota, mejorRacha, racha, sumarDias } from "./progreso";
 import type { Metas } from "./progreso";
 import { curve, layout } from "./mapLayout";
-import { BotonesZoom, COLORES, PERSONA, useLienzo } from "../plugins/herramientas/_comun/lienzo";
-
-// ---------- Línea de tiempo ----------
-export function Timeline({ book, eventos = [], onSelect, onDate }: { book: Node; eventos?: Acontecimiento[]; onSelect: (id: string) => void; onDate: (id: string, date: string) => void }) {
-  const [chrono, setChrono] = useState(false);
-  const list = scenes(book);
-  const shown = chrono ? chronological(list) : list;
-  // Los acontecimientos con fecha se intercalan en el orden cronológico: antes de la primera escena posterior a ellos.
-  const pendientes = chrono ? eventos.filter((e) => e.fecha).sort((a, b) => (a.fecha! < b.fecha! ? -1 : a.fecha! > b.fecha! ? 1 : 0)) : [];
-  const hasta = (fecha?: string) => { const n = pendientes.findIndex((e) => !!fecha && e.fecha! > fecha); return pendientes.splice(0, n < 0 ? pendientes.length : n); };
-  const suceso = (e: Acontecimiento) => {
-    const escena = list.find((s) => s.scene.id === e.escenaId)?.scene;
-    return <li key={e.id} className="tl-evento"><div className="tl-row"><b>◆ {e.titulo}</b><span className="muted">{e.fecha}</span></div>{escena && <button className="link" onClick={() => onSelect(escena.id)}>{escena.title}</button>}</li>;
-  };
-  return (
-    <div className="panel">
-      <div className="row">
-        <button className={!chrono ? "on" : ""} onClick={() => setChrono(false)}>{t("tl.narr")}</button>
-        <button className={chrono ? "on" : ""} onClick={() => setChrono(true)}>{t("tl.chrono")}</button>
-        <span className="muted">{t("tl.hint")}</span>
-      </div>
-      <ol className="timeline">
-        {shown.map(({ scene, path }) => (
-          <Fragment key={scene.id}>{hasta(scene.date).map(suceso)}
-          <li onClick={() => onSelect(scene.id)}>
-            <div className="tl-row">
-              <b>{scene.title}</b>
-              <input type="date" aria-label={t("tl.dateOf", { t: scene.title })} value={scene.date ?? ""} onClick={(e) => e.stopPropagation()} onChange={(e) => onDate(scene.id, e.target.value)} />
-            </div>
-            <span className="muted">{path} · {t("words.n", { n: countWords(scene.content) })}</span>
-          </li></Fragment>
-        ))}
-        {hasta().map(suceso)}
-      </ol>
-    </div>
-  );
-}
+import { BotonesZoom, COLORES, PERSONA, useLienzo } from "./comun/lienzo";
 
 // ---------- Mapa de conexiones entre fichas (orden automático, zoom, nodos arrastrables, relaciones curvas con flecha) ----------
 interface Drag { id: string; ox: number; oy: number; px: number; py: number; x: number; y: number }
@@ -82,7 +50,7 @@ export function RelationMap({ cards, onSelect, onMove, onReorder }: { cards: Car
   const fit = { x: (Math.max(...xs) + Math.min(...xs) - w) / 2, y: (Math.max(...ys) + Math.min(...ys) - h) / 2, w, h };
   const lienzo = useLienzo(fit, !!cards.length);
   const pt = lienzo.point, svg = lienzo.svg;
-  if (!cards.length) return <p className="empty">{t("map.empty")}</p>;
+  if (!cards.length) return <Empty icon="tools" title={t("map.vacio.t")} text={t("map.empty")} />;
   return (
     <>
       <div className="row hint">
@@ -196,7 +164,7 @@ export function Constancia({ project, palabras, onGoal, onMetas }: { project: Pr
   return (
     <section className="constancia">
       <div className="row">
-        <span className="racha" title={t("streak.title")}>🔥 {actual === 1 ? t("streak.n1") : t("streak.n", { n: actual })}</span>
+        <span className="racha" title={t("streak.title")}>{actual === 1 ? t("streak.n1") : t("streak.n", { n: actual })}</span>
         <span className="muted">{t("streak.best", { n: mejor })}</span>
       </div>
       <div className="heat" role="img" aria-label={t("streak.cal")}>
@@ -216,7 +184,7 @@ export function Constancia({ project, palabras, onGoal, onMetas }: { project: Pr
         </span>
       </div>
       {m.fecha && !project.goal && <p className="muted">{t("streak.needGoal")}</p>}
-      {q && (q.diaria === 0 ? <p className="mq-ok">✓ {t("streak.done")}</p>
+      {q && (q.diaria === 0 ? <p className="ok">{t("streak.done")}</p>
         : q.diaria === Infinity ? <p className="warn">{t("streak.noDays")}</p>
         : <p>{t("streak.quota", { n: fmt(q.diaria), d: q.dias, f: new Date(m.fecha + "T12:00").toLocaleDateString(getLang(), { day: "numeric", month: "long" }) })} <span className="muted">{t("streak.todayQ", { n: fmt(Math.max(0, q.diaria - hoyN)) })}</span></p>)}
       {project.goal > 0 && m.fecha && m.fecha < hoy && <p className="muted">{t("streak.past")}</p>}
@@ -231,26 +199,26 @@ export function Analysis({ book, current, cards, project, onDailyGoal, lang, onG
   const max = Math.max(project.dailyGoal, 1, ...days.map((d) => writtenOn(project.log, d)));
   return (
     <div className="panel">
-      <div className="row"><h3 style={{ margin: 0 }}>{t("prog.title")}</h3><span className="spacer" /><label className="fld">{t("prog.goal.label")}<input type="number" min={0} className="goal" placeholder="0" value={project.dailyGoal || ""} onChange={(e) => onDailyGoal(Math.max(0, Math.floor(Number(e.target.value))) || 0)} /></label></div>
+      <div className="row"><h2>{t("prog.title")}</h2><span className="spacer" /><label className="fld">{t("prog.goal.label")}<input type="number" min={0} className="goal" placeholder="0" value={project.dailyGoal || ""} onChange={(e) => onDailyGoal(Math.max(0, Math.floor(Number(e.target.value))) || 0)} /></label></div>
       <Constancia project={project} palabras={totalWords(project.book)} onGoal={onGoal} onMetas={onMetas} />
       <div className="days">
         {days.filter((d) => d === today() || project.log[d]).map((d) => {
           const n = writtenOn(project.log, d);
           return (
             <div className="day" key={d}>
-              <span className="muted">{d === today() ? t("prog.today") : d}</span>
+              <span className="muted">{d === today() ? t("prog.today") : new Date(d + "T12:00").toLocaleDateString(getLang(), { weekday: "short", day: "numeric", month: "short" })}</span>
               <div className="bar"><i style={{ width: `${(n / max) * 100}%` }} className={project.dailyGoal && n >= project.dailyGoal ? "done" : ""} /></div>
               <span>{n}</span>
             </div>
           );
         })}
       </div>
-      <h3>{t("prog.book")}</h3>
-      <Stats es={es} s={analyze(plainText(book), names)} dialogue={dialogueShare(book)} />
+      <h2>{t("prog.book")}</h2>
+      <Stats es={es} s={analyze(prosa(book), names)} dialogue={dialogueShare(book)} />
       {current && current.id !== book.id && !esObra(current.kind) && (
         <>
-          <h3>{current.title}</h3>
-          <Stats es={es} s={analyze(plainText(current), names)} dialogue={dialogueShare(current)} />
+          <h2>{current.title}</h2>
+          <Stats es={es} s={analyze(prosa(current), names)} dialogue={dialogueShare(current)} />
         </>
       )}
     </div>
@@ -258,32 +226,49 @@ export function Analysis({ book, current, cards, project, onDailyGoal, lang, onG
 }
 
 // ---------- Versiones (con comparación contra el texto actual) ----------
-export function Versions({ project, onSave, onRestore, onDelete }: {
+// Los cambios de un capítulo, palabra a palabra: tachado lo que había en la versión, subrayado lo que hay ahora. Se calculan al abrirlo.
+function CambiosDe({ titulo, antes, despues, onRestaurar }: { titulo: string; antes: string; despues: string; onRestaurar: () => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const lista = useMemo(() => (abierto ? cambios(comparar(antes, despues)) : []), [abierto, antes, despues]);
+  return (
+    <details onToggle={(e) => setAbierto(e.currentTarget.open)}>
+      <summary>{titulo}</summary>
+      <button onClick={onRestaurar}>{t("ver.capitulo")}</button>
+      {lista.slice(0, MAX_CAMBIOS).map((x) => <p key={x.id}>…{x.previo}{x.antes && <del>{x.antes}</del>}{x.antes && x.despues ? " " : ""}{x.despues && <ins>{x.despues}</ins>}{x.siguiente}…</p>)}
+      {lista.length > MAX_CAMBIOS && <p className="muted">{t("ver.mas", { n: lista.length - MAX_CAMBIOS })}</p>}
+    </details>
+  );
+}
+const MAX_CAMBIOS = 100; // cambios a la vista por capítulo
+export function Versions({ project, onRestore, onCapitulo, onFichas, onDelete }: {
+  onCapitulo: (version: string, capitulo: string) => void; // restaura solo ese capítulo
+  onFichas: (version: string) => void;
   project: Project;
-  onSave: (label: string) => void;
   onRestore: (id: string) => void;
   onDelete: (id: string) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  if (!project.versions.length) return <Empty icon="clock" title={t("ver.none.t")} text={t("ver.none")} />;
   return (
     <div className="panel">
-      <button onClick={async () => { const l = await ask(t("ver.name"), new Date().toLocaleString()); if (l !== null) onSave(l); }}>{t("ver.save")}</button>
       <ul className="versions">
         {project.versions.map((v) => {
           const d = open === v.id ? diffVersions(v.book, project.book) : null;
           return (
             <li key={v.id}>
               <div className="v-head">
-                <span>{v.label || t("ver.noName")}{v.auto && <em className="muted">{t("ver.auto")}</em>}<span className="muted">{new Date(v.at).toLocaleString()}</span></span>
+                <span>{v.label || t("ver.noName")}{v.auto && <em className="muted">{t("ver.auto")}</em>}<span className="muted">{new Date(v.at).toLocaleString(getLang(), { dateStyle: "medium", timeStyle: "short" })}</span></span>
                 <button onClick={() => setOpen(open === v.id ? null : v.id)}>{d ? t("ver.hide") : t("ver.compare")}</button>
                 <button onClick={async () => (await confirmAsk(t("ver.restoreAsk"))) && onRestore(v.id)}>{t("ver.restore")}</button>
-                <button aria-label={t("ver.delete")} onClick={async () => (await confirmAsk(t("ver.deleteAsk"))) && onDelete(v.id)}>×</button>
+                <button className="icon" aria-label={t("ver.delete")} title={t("ver.delete")} onClick={async () => (await confirmAsk(t("ver.deleteAsk"), t("ver.delete"))) && onDelete(v.id)}><Icon name="close" /></button>
               </div>
               {d && (
                 <div className="diff">
                   <p>{t("ver.vs", { d: (d.wordDelta >= 0 ? "+" : "") + d.wordDelta })}</p>
-                  {([[t("ver.changed"), d.changed], [t("ver.added"), d.added], [t("ver.removed"), d.removed]] as const).map(([l, list]) =>
-                    list.length > 0 && <p key={l}><b>{l}:</b> {list.map((s) => s.scene.title).join(", ")}</p>)}
+                  <button onClick={async () => (await confirmAsk(t("ver.fichasAsk", { n: v.cards.length }))) && onFichas(v.id)}>{t("ver.fichas")}</button>
+                  {d.changed.map((s) => <CambiosDe key={s.scene.id} titulo={s.scene.title} antes={find(v.book, s.scene.id)?.content ?? ""} despues={s.scene.content ?? ""} onRestaurar={() => onCapitulo(v.id, s.scene.id)} />)}
+                  {d.removed.map((s) => <CambiosDe key={s.scene.id} titulo={`${s.scene.title} (${t("ver.removed").toLowerCase()})`} antes={s.scene.content ?? ""} despues="" onRestaurar={() => onCapitulo(v.id, s.scene.id)} />)}
+                  {d.added.length > 0 && <p><b>{t("ver.added")}:</b> {d.added.map((s) => s.scene.title).join(", ")}</p>}
                   {!d.changed.length && !d.added.length && !d.removed.length && <p className="muted">{t("ver.same")}</p>}
                 </div>
               )}
@@ -291,95 +276,24 @@ export function Versions({ project, onSave, onRestore, onDelete }: {
           );
         })}
       </ul>
-      {!project.versions.length && <p className="muted">{t("ver.none")}</p>}
     </div>
   );
 }
 
 // ---------- Corcho ----------
-export function Corkboard({ book, onSelect, onSummary }: { book: Node; onSelect: (id: string) => void; onSummary: (id: string, text: string) => void }) {
-  const list = scenes(book);
-  if (!list.length) return <p className="empty">{t("cork.empty")}</p>;
+export function Corkboard({ book, crono, onSelect, onSummary }: { book: Node; crono: Crono; onSelect: (id: string) => void; onSummary: (id: string, text: string) => void }) {
+  const list = scenes(book), fecha = (cap: Node) => datosDe(cap)?.fecha;
+  if (!list.length) return <Empty icon="list" text={t("cork.empty")} />;
   return (
     <div className="cork">
       {list.map(({ scene, path }) => (
         <div className="note" key={scene.id}>
           <button className="linklike" onClick={() => onSelect(scene.id)}>{scene.title}</button>
-          <span className="muted">{path}{scene.status && <span className={`chip st-${scene.status}`}>{t(`status.${scene.status}`)}</span>}</span>
+          <span className="chips muted">{path}{scene.status && <span className={`chip st-${scene.status}`}>{t(`status.${scene.status}`)}</span>}</span>
           <textarea aria-label={t("cork.synopsisOf", { t: scene.title })} placeholder={t("cork.synopsis")} value={scene.summary ?? ""} onChange={(e) => onSummary(scene.id, e.target.value)} />
-          <span className="muted">{countWords(scene.content)}{scene.goal ? ` / ${scene.goal}` : ""} {t("stat.words")}{scene.date ? ` · ${scene.date}` : ""}</span>
+          <span className="muted">{countWords(scene.content)}{scene.goal ? ` / ${scene.goal}` : ""} {t("stat.words")}{fecha(scene) ? ` · ${textoFecha(fecha(scene)!, getLang(), crono)}` : ""}</span>
         </div>
       ))}
-    </div>
-  );
-}
-
-// ---------- Búsqueda global ----------
-// ---------- Ficha ----------
-export function CardForm({ card, cards, book, onPatch, onLink, onUnlink, onDelete, onOpenScene, onBack }: {
-  card: Card;
-  cards: Card[];
-  book: Node;
-  onPatch: (p: Partial<Card>) => void;
-  onLink: (to: string, label: string) => void; // la relación se guarda en las dos fichas
-  onUnlink: (i: number) => void;
-  onDelete: () => void;
-  onOpenScene: (id: string) => void;
-  onBack?: () => void;
-}) {
-  const where = mentions(book, card.name, card.alias);
-  return (
-    <div className="card-form">
-      <input aria-label={t("card.name")} value={card.name} onChange={(e) => onPatch({ name: e.target.value })} />
-      <select aria-label={t("card.type")} value={card.type} onChange={(e) => onPatch({ type: e.target.value as CardType })}>
-        {CARD_TYPES.map((k) => <option key={k} value={k}>{t(`type.${k}`)}</option>)}
-      </select>
-      <label className="cf">{t("card.alias")}<input placeholder={t("card.alias.ph")} value={card.alias ?? ""} onChange={(e) => onPatch({ alias: e.target.value })} /></label>
-      {card.type === "character" ? (
-        <>
-          <label className="cf">{t("card.sex")}
-            <select value={card.sex ?? ""} onChange={(e) => onPatch({ sex: (e.target.value || undefined) as Card["sex"] })}>
-              <option value="">{t("card.sex.none")}</option><option value="f">{t("card.sex.f")}</option><option value="m">{t("card.sex.m")}</option>
-            </select>
-          </label>
-          {CHAR_SHORT.map((f) => <label className="cf" key={f}>{t(`card.${f}`)}<input value={card[f] ?? ""} onChange={(e) => onPatch({ [f]: e.target.value })} /></label>)}
-          {CHAR_LONG.map((f) => <label className="cf" key={f}><h4>{t(`card.${f}`)}</h4><textarea rows={3} value={card[f] ?? ""} onChange={(e) => onPatch({ [f]: e.target.value })} /></label>)}
-          {card.notes && <label className="cf"><h4>{t("card.notes.extra")}</h4><textarea rows={3} value={card.notes} onChange={(e) => onPatch({ notes: e.target.value })} /></label>}
-        </>
-      ) : (
-        <>
-          {!card.notes.trim() && <button onClick={() => onPatch({ notes: t(`tpl.${card.type}` as "tpl.place") })}>{t("tpl.usar")}</button>}
-          <textarea placeholder={t("card.notes")} rows={8} value={card.notes} onChange={(e) => onPatch({ notes: e.target.value })} />
-        </>
-      )}
-      <div className="links">
-        <b>{t("card.links")}</b>
-        {(card.links ?? []).map((l, i) => (
-          <div key={i} className="row">
-            {cards.find((c) => c.id === l.to)?.name ?? t("card.deleted")} — {l.label}
-            <button aria-label={t("card.unlink")} onClick={() => onUnlink(i)}>×</button>
-          </div>
-        ))}
-        <select value="" aria-label={t("card.relateWith")} onChange={async (e) => {
-          const to = e.target.value;
-          if (!to) return;
-          const ops = opciones(getLang() === "en", card.sex), otra = t("card.relOther");
-          const i = await choose(t("card.relType"), [...ops, otra]);
-          const label = i === null ? null : i < ops.length ? ops[i] : await ask(t("card.relFree"));
-          if (label) onLink(to, label);
-        }}>
-          <option value="">{t("card.relate")}</option>
-          {cards.filter((c) => c.id !== card.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </div>
-      <div className="links">
-        <b>{t("card.appears")}</b>
-        {where.length ? (
-          <div className="chips">{where.map(({ scene }) => <button key={scene.id} className="chip" onClick={() => onOpenScene(scene.id)}>{scene.title}</button>)}</div>
-        ) : <span className="muted">{t("card.noScenes", { name: card.name })}</span>}
-      </div>
-      {onBack && <button onClick={onBack}>{t("card.back")}</button>}
-      <button onClick={onDelete}>{t("card.delete")}</button>
     </div>
   );
 }

@@ -1,9 +1,0 @@
-{
-  "shakes": 1,
-  "id": "entrevista-personaje",
-  "name": "Entrevista de personaje",
-  "version": "1.0.0",
-  "description": "27 preguntas a fondo para cada personaje: pasado, deseos y miedos, día a día, voz, relaciones y secretos. Las respuestas se pasan a las notas de su ficha con un clic.",
-  "tool": "entrevista-personaje",
-  "main": "main.js"
-}

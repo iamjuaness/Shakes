@@ -1,5 +1,7 @@
-// Plugins declarativos: un JSON, sin código ejecutable. Aportan temas, estructuras (como TEMPLATES) y plantillas de escena.
+// Paquetes: un JSON, sin código ejecutable. Aportan temas, estructuras (como TEMPLATES) y plantillas de escena.
+// The tools are not here: their code is in the app, and the state only says which ones are on (PLU-01, PLU-03).
 import type { Template } from "./tree.ts";
+import { compareVersions } from "./update.ts";
 
 export interface ThemeDef { name: string; light?: Record<string, string>; dark?: Record<string, string> }
 export interface SceneTpl { name: string; genre?: string; html: string }
@@ -11,14 +13,16 @@ export interface Plugin {
   themes: ThemeDef[];
   structures: Template[];
   sceneTemplates: SceneTpl[];
-  tool?: string; // id de la herramienta con código (carpeta plugins/herramientas); si la app no la trae, se carga de `main`
-  main?: string; // archivo JS (CommonJS, generado con npm run plugins) junto al manifiesto
-  code?: string; // contenido de `main`, guardado al instalar (no viene del manifiesto)
-  base?: string; // solo catálogo en GitHub: URL de la carpeta del plugin, para bajar `main`
 }
-export interface PluginState { plugins: Plugin[]; theme: string | null; seeded?: boolean; offered?: string[] } // theme = "idPlugin:índice"; offered: esenciales nuevos ya ofrecidos
+export interface PluginState {
+  plugins: Plugin[]; // the packs
+  activas: string[]; // the ids of the tools that are on
+  theme: string | null; // "idPlugin:índice"
+  seeded?: boolean;
+  offered?: string[]; // esenciales nuevos ya ofrecidos
+}
 
-// Variables CSS que un tema puede cambiar (las de :root en App.css).
+// Variables CSS que un tema puede cambiar (las de :root en styles/tokens.css).
 export const THEME_VARS = ["--bg", "--surface", "--panel", "--text", "--muted", "--accent", "--accent-soft", "--on-accent", "--line", "--shadow", "--radius", "--font"];
 // Solo colores/medidas: sin ";", "{", "url(" ni "expression".
 const SAFE_VALUE = /^[#\w\s().,%/-]{1,80}$/;
@@ -56,16 +60,32 @@ export function parsePlugin(raw: any): Plugin | string {
     const html = typeof s?.html === "string" ? clean(s.html.slice(0, 20000)) : "";
     return str(s?.name, 60) && html ? [{ name: str(s.name, 60), genre: str(s.genre, 40) || undefined, html }] : [];
   });
-  const tool = str(raw.tool, 60) || undefined;
-  const main = tool && /^[\w.-]{1,60}\.js$/.test(raw.main) ? raw.main : undefined;
-  if (!themes.length && !structures.length && !sceneTemplates.length && !tool) return "El plugin no aporta temas, estructuras, plantillas ni herramienta.";
-  return { id, name, version: str(raw.version, 20) || "0.0.0", description: str(raw.description, 300), themes, structures, sceneTemplates, tool, main };
+  if (!themes.length && !structures.length && !sceneTemplates.length) return "El archivo no aporta temas, estructuras ni plantillas. Las herramientas vienen con la app.";
+  return { id, name, version: str(raw.version, 20) || "0.0.0", description: str(raw.description, 300), themes, structures, sceneTemplates };
+}
+
+// The saved state, with what this version of the app has. Pure: the caller gives the catalog.
+// Before 3.0 a tool was an installed plugin with its code (`tool`, `code`). Now it is an id that is on. What the user had stays on.
+export function ponerAlDia(viejo: Partial<PluginState> | undefined, de: { catalogo: Plugin[]; herramientas: string[]; esenciales: string[]; nuevas: string[] }): PluginState {
+  type Viejo = Plugin & { tool?: string; main?: string; code?: string; base?: string };
+  const { catalogo, herramientas, esenciales, nuevas } = de, antes = (viejo?.plugins ?? []) as Viejo[];
+  const offered = viejo?.offered ?? [], hoy = viejo?.seeded ? nuevas.filter((id) => !offered.includes(id)) : [...esenciales, ...nuevas]; // each one comes on alone only once
+  const activas = [...(viejo?.activas ?? antes.flatMap((p) => p.tool ?? [])), ...hoy].filter((id) => herramientas.includes(id));
+  // The packs of the app follow its version. The ones that the user took from a file stay as they are.
+  const packs = antes.filter((p) => !p.tool).map(({ tool: _t, main: _m, code: _c, base: _b, ...p }): Plugin => { const c = catalogo.find((x) => x.id === p.id); return c && compareVersions(c.version, p.version) > 0 ? c : p; });
+  return {
+    theme: viejo?.theme ?? null, seeded: true, offered: [...new Set([...offered, ...nuevas])], activas: [...new Set(activas)],
+    plugins: [...packs, ...catalogo.filter((c) => hoy.includes(c.id) && !packs.some((p) => p.id === c.id))],
+  };
 }
 
 // Instala (o reemplaza por id) un plugin.
 export function install(s: PluginState, p: Plugin): PluginState {
   return { ...s, plugins: [...s.plugins.filter((x) => x.id !== p.id), p] };
 }
+
+// A tool on or off. Its data stay in the project.
+export const encender = (s: PluginState, id: string, on: boolean): PluginState => ({ ...s, activas: [...s.activas.filter((x) => x !== id), ...(on ? [id] : [])] });
 
 export function uninstall(s: PluginState, id: string): PluginState {
   return { ...s, plugins: s.plugins.filter((x) => x.id !== id), theme: s.theme?.startsWith(id + ":") ? null : s.theme };

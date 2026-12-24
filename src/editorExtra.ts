@@ -1,11 +1,14 @@
-// Notas al pie, imágenes y tablas dentro del texto. El HTML que guardan es el que leen los exportadores (export.ts).
-import { Extension, Node, mergeAttributes } from "@tiptap/react";
+// Lo que puede haber dentro del texto: el núcleo lo declara siempre (SEG-08), porque el editor borra al abrir lo que no conoce.
+// El HTML que guardan estas piezas es el que leen los exportadores (export.ts). Prueba de contrato: scripts/ui.test.mjs
+import { Extension, Mark, Node, mergeAttributes } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
 import type { Editor } from "@tiptap/react";
 import { NodeSelection, Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { addColumnAfter, addRowAfter, deleteColumn, deleteRow, deleteTable, goToNextCell, tableEditing } from "@tiptap/pm/tables";
 import { ask, choose } from "./dialog";
 import { elegirImagen } from "./imagen";
+import { MARCAS } from "./marcas";
 import { textoNota } from "./tree";
 import { t } from "./i18n";
 
@@ -69,7 +72,7 @@ const Fila = Node.create({ name: "tableRow", content: "(tableCell | tableHeader)
 const Tabla = Node.create({
   name: "table", group: "block", content: "tableRow+", isolating: true,
   parseHTML: () => [{ tag: "table" }],
-  renderHTML: () => ["table", ["tbody", 0]],
+  renderHTML: ({ HTMLAttributes }) => ["table", HTMLAttributes, ["tbody", 0]],
   addProseMirrorPlugins: () => [tableEditing()],
   addKeyboardShortcuts() {
     const ir = (d: 1 | -1) => goToNextCell(d)(this.editor.state, this.editor.view.dispatch);
@@ -87,35 +90,23 @@ const Papeles = Extension.create({
   },
 });
 
-export const EXTRAS = [Nota, Imagen, Tabla, Fila, celda("tableCell", "td"), celda("tableHeader", "th"), Papeles];
-
-// Subraya en el texto lo que tiene comentarios pendientes.
-export const comentariosEnTexto = (lista: () => { cita: string; texto: string; autor: string }[]) => Extension.create({
-  name: "comentarios",
-  addProseMirrorPlugins: () => [new Plugin({ props: { decorations: (s) => {
-    const pendientes = lista();
-    if (!pendientes.length) return null;
-    const marcas: Decoration[] = [];
-    s.doc.descendants((n, pos) => {
-      if (!n.isTextblock) return true;
-      const texto = n.textBetween(0, n.content.size, undefined, "\ufffc");
-      for (const c of pendientes) {
-        const i = c.cita ? texto.indexOf(c.cita) : -1;
-        if (i >= 0) marcas.push(Decoration.inline(pos + 1 + i, pos + 1 + i + c.cita.length, { class: "comentario", title: `${c.autor ? c.autor + ": " : ""}${c.texto}` }));
-      }
-      return false;
-    });
-    return DecorationSet.create(s.doc, marcas);
-  } } })],
+// Tipo de párrafo de guion (data-sp="heading|action|character|…"). El formato y las teclas los pone el plugin Guion.
+const SpAttr = Extension.create({
+  name: "spAttr",
+  addGlobalAttributes: () => [{ types: ["paragraph"], attributes: { sp: { default: null, parseHTML: (el) => el.getAttribute("data-sp"), renderHTML: (a) => (a.sp ? { "data-sp": a.sp } : {}) } } }],
 });
-// Comentario sobre lo seleccionado (lo que quede dentro del primer párrafo).
-export async function comentarSeleccion(editor: Editor, anadir: (cita: string, texto: string) => void, aviso: (m: string) => void) {
-  const { $from, from, to } = editor.state.selection;
-  const cita = editor.state.doc.textBetween(from, Math.min(to, $from.end()), undefined, "\ufffc").trim();
-  if (!cita) return aviso(t("com.selecciona"));
-  const texto = await ask(t("com.ask", { c: cita.slice(0, 60) }));
-  if (texto?.trim()) anadir(cita, texto.trim());
-}
+// Nota al margen sobre un tramo de texto (las exportaciones la ignoran). El panel y el botón los pone el plugin notas-margen.
+const NotaMargen = Mark.create({
+  name: "nota", inclusive: false,
+  addAttributes: () => ({ text: { default: "" } }),
+  parseHTML: () => [{ tag: "span[data-nota]", getAttrs: (el) => ({ text: (el as HTMLElement).getAttribute("data-nota") ?? "" }) }],
+  renderHTML: ({ HTMLAttributes }) => ["span", { "data-nota": HTMLAttributes.text, class: "nota", title: HTMLAttributes.text }, 0],
+});
+
+// In TipTap, the text with the format «code» accepts no other mark: a comment on it, or its deletion with the record on, would not stay.
+const Basico = StarterKit.extend({ addExtensions() { return this.parent!().map((x) => (x.name === "code" ? (x as Mark).extend({ excludes: "bold italic strike underline link" }) : x)); } });
+export const NUCLEO = [Basico, ...MARCAS, SpAttr, NotaMargen, Nota, Imagen, Tabla, Fila, celda("tableCell", "td"), celda("tableHeader", "th"), Papeles];
+export const LEER_TEXTO = { preserveWhitespace: true } as const; // sin esto, el espacio al final de un párrafo se pierde al reabrir
 
 // ---------- Acciones de la barra de formato ----------
 export async function insertarNota(editor: Editor) {

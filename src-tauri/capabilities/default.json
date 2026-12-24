@@ -8,17 +8,17 @@
   "permissions": [
     "core:default",
     "core:window:allow-set-theme",
+    "core:window:allow-destroy",
     "opener:default",
     "updater:default",
     "dialog:default",
     "fs:allow-read-text-file",
     "fs:allow-read-file",
-    "fs:allow-write-text-file",
-    "fs:allow-write-file",
     "fs:allow-read-dir",
     "fs:allow-mkdir",
     "fs:allow-exists",
     "fs:allow-stat",
+    "fs:allow-remove",
     {
       "identifier": "fs:scope",
       "deny": [

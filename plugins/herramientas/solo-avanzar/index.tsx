@@ -1,4 +1,4 @@
-import { L } from "../_comun/idioma";
+import { L } from "../../../src/comun/idioma";
 import { useReducer } from "react";
 import { Extension } from "@tiptap/react";
 import { Plugin } from "@tiptap/pm/state";
@@ -36,11 +36,11 @@ function Overlay() {
   return (
     <div className="solo-avanzar">
       <button className={S.on ? "on" : ""} aria-pressed={S.on} title={L("Mientras está activo no se puede borrar: escribe hacia delante y corrige después.", "While on, you can't delete: keep writing forward and fix it later.")} onClick={cambiar}>
-        ⏩ {L("Solo avanzar", "Forward only")}
+        {L("Solo avanzar", "Forward only")}
       </button>
       {S.on && S.evitados > 0 && <span className="muted">{L(`${S.evitados} borrados evitados`, `${S.evitados} deletions blocked`)}</span>}
     </div>
   );
 }
 
-export const soloAvanzar: ToolPlugin = { id: "solo-avanzar", name: "Solo avanzar", extensions: () => [SoloAvanzar], Overlay };
+export default { extensions: () => [SoloAvanzar], Overlay } satisfies ToolPlugin;

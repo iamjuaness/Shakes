@@ -6,6 +6,14 @@ export interface Registro { inicio: string; fin: string; minutos: number; palabr
 const MAX_HISTORIAL = 100;
 
 export const minutosDe = (s: Sesion, ahora: Date): number => Math.max(0, Math.floor((ahora.getTime() - Date.parse(s.inicio)) / 60_000));
+// The option «Descanso de 5 minutos cada 25» (UNI-03): each half hour of the session has 25 minutes of work and 5 of rest.
+const TRABAJO = 25 * 60_000, CICLO = 30 * 60_000;
+export function faseDe(s: Sesion, ahora: Date): { descanso: boolean; quedan: number } { // `quedan`: ms to the next change
+  const t = Math.max(0, ahora.getTime() - Date.parse(s.inicio)) % CICLO;
+  return t < TRABAJO ? { descanso: false, quedan: TRABAJO - t } : { descanso: true, quedan: CICLO - t };
+}
+// The minutes that the rest still has. 0: it is time to write.
+export const descansoDe = (s: Sesion, ahora: Date): number => { const f = faseDe(s, ahora); return f.descanso ? Math.ceil(f.quedan / 60_000) : 0; };
 // Palabras netas: borrar más de lo escrito no da negativos.
 export const palabrasDe = (s: Sesion, palabrasAhora: number): number => Math.max(0, palabrasAhora - s.palabras0);
 

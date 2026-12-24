@@ -1,6 +1,6 @@
 // Preguntas de la Biblia del mundo, por área. Se piden al pintar (L elige el idioma de la interfaz).
-import { L } from "../_comun/idioma.ts";
-import type { Grupo } from "../_comun/preguntas";
+import { L } from "../../../src/comun/idioma.ts";
+import type { Grupo } from "../../../src/comun/preguntas";
 
 export const AREAS = (): Grupo[] => [
   { id: "geografia", titulo: L("Geografía y clima", "Geography and climate"), ayuda: L("El terreno decide dónde vive la gente, qué come y por qué pelea.", "The land decides where people live, what they eat and what they fight over."), preguntas: [
@@ -53,7 +53,7 @@ export const AREAS = (): Grupo[] => [
     L("¿Qué fiestas, ritos de paso o celebraciones marcan el año y la vida?", "Which festivals, rites of passage or celebrations mark the year and a life?"),
     L("¿Qué se considera de mala educación aquí y sería normal en otro sitio?", "What is rude here that would be normal elsewhere?"),
   ] },
-  { id: "cultura", titulo: L("Lengua, arte y saber", "Language, art and knowledge"), ayuda: L("Para inventar una lengua completa usa el plugin Creador de idiomas.", "To build a full language, use the Language creator plugin."), preguntas: [
+  { id: "cultura", titulo: L("Lengua, arte y saber", "Language, art and knowledge"), ayuda: L("Para inventar una lengua completa usa la herramienta Creador de idiomas.", "To build a full language, use the Language creator tool."), preguntas: [
     L("¿Qué lenguas se hablan y cuál da prestigio?", "Which languages are spoken, and which one carries prestige?"),
     L("¿Quién sabe leer y escribir?", "Who can read and write?"),
     L("¿Qué arte, música o relatos son populares?", "Which art, music or stories are popular?"),
@@ -74,7 +74,7 @@ export const AREAS = (): Grupo[] => [
     L("¿Qué criatura es una leyenda y quién asegura haberla visto?", "Which creature is a legend, and who claims to have seen it?"),
     L("¿Cómo afecta el entorno vivo a la forma de viajar o de luchar?", "How does wildlife shape the way people travel or fight?"),
   ] },
-  { id: "sobrenatural", titulo: L("Magia y lo sobrenatural", "Magic and the supernatural"), ayuda: L("Para reglas detalladas, coste y límites, usa el plugin Sistemas de magia.", "For detailed rules, costs and limits, use the Magic systems plugin."), preguntas: [
+  { id: "sobrenatural", titulo: L("Magia y lo sobrenatural", "Magic and the supernatural"), ayuda: L("Para reglas detalladas, coste y límites, usa la herramienta Sistemas de magia.", "For detailed rules, costs and limits, use the Magic systems tool."), preguntas: [
     L("¿Existe la magia (o algo que lo parezca)? ¿Quién lo sabe?", "Does magic (or something like it) exist? Who knows about it?"),
     L("¿Qué cuesta usarla y qué no puede hacer nunca?", "What does it cost to use, and what can it never do?"),
     L("¿Cómo trata la sociedad a quienes la usan?", "How does society treat those who use it?"),

@@ -1,6 +1,6 @@
 // Ejecutar: node src/tree.test.ts
 import assert from "node:assert/strict";
-import { coincidencias, TEMPLATES, applyTemplate, dialogueShare, diffVersions, logWords, mentions, replaceAll, search, shift, writtenOn, analyze, chronological, plainText, restore, scenes, snapshot, addChild, countWords, find, move, newProject, normalize, esProyecto, podar, remove, sampleBook, toMarkdown, totalWords, update } from "./tree.ts";
+import { coincidencias, conDia, mismoArbol, TEMPLATES, applyTemplate, dialogueShare, diffVersions, logWords, mentions, replaceAll, shift, writtenOn, analyze, plainText, prosa, restore, scenes, snapshot, addChild, countWords, find, move, newProject, normalize, esProyecto, podar, remove, sampleBook, toMarkdown, totalWords, update, type Node } from "./tree.ts";
 
 const b = sampleBook();
 const scene = b.children[0]; // libro nuevo: un capítulo con el texto
@@ -37,12 +37,6 @@ const back = restore(edited, p1.versions[0].id);
 assert.equal(totalWords(back.book), 3, "restaura el texto");
 assert.equal(back.versions.length, 2, "guarda el estado previo");
 
-// cronología: sin fecha al final, narrativo estable
-const [b6, s3] = addChild(b4, b4.id);
-const b7 = update(update(b6, s3!.id, (n) => ({ ...n, date: "2020-01-01" })), scene.id, (n) => ({ ...n, date: "2021-01-01" }));
-const order = chronological(scenes(b7)).map((x) => x.scene.id);
-assert.deepEqual(order.slice(0, 2), [s3!.id, scene.id]);
-
 // estilo
 const st = analyze("Caminaba lentamente. Caminaba despacio y con calma por el camino largo!");
 assert.equal(st.sentences, 2);
@@ -56,7 +50,6 @@ assert.equal(pp.versions.filter((v) => v.auto).length, 20);
 assert.equal(pp.versions.filter((v) => !v.auto).length, 1);
 // búsqueda / reemplazo (no toca etiquetas)
 const sb = update(b, scene.id, (n) => ({ ...n, content: '<p class="p">Elena y elena</p><p>Elenas no</p>' }));
-assert.equal(search(sb, "elena")[0].count, 3);
 const [rb, nrep] = replaceAll(sb, "p", "X");
 assert.equal(nrep, 0, "la p solo está en etiquetas/atributos");
 assert.equal(find(rb, scene.id)!.content!.includes('<p class="p">'), true);
@@ -76,7 +69,24 @@ assert.equal(replaceAll(sb, "elena", "Ana", { palabra: true, caso: true })[1], 1
   assert.equal(k1, 1);
   assert.equal(find(r1, scene.id)!.content, "<p>&lt;b&gt;&amp;erry</p>");
 }
+{ // the panel and the change give the same number, also with tags inside the result; and the text that the revision deleted does not count
+  const con = (content: string) => update(b, scene.id, (n) => ({ ...n, content })), de = (x: Node) => find(x, scene.id)!.content;
+  const partido = con('<p>el <span data-c="c1">cuchi<em>llo</em></span> y el <del data-r="a">cuchillo</del><ins data-r="b">faro</ins></p>');
+  assert.equal(coincidencias(partido, "el cuchillo").length, 1);
+  const [r1, k1] = replaceAll(partido, "el cuchillo", "la daga");
+  assert.equal(k1, 1);
+  assert.equal(de(r1), '<p>la daga<span data-c="c1"><em></em></span> y el <del data-r="a">cuchillo</del><ins data-r="b">faro</ins></p>');
+  const [r2, k2] = replaceAll(con("<p>Ana y An<em>a</em>.</p>"), "Ana", "Eva", {}, () => ({ del: "d1", ins: "i1" }));
+  assert.equal(k2, 2);
+  assert.equal(de(r2), '<p><del data-r="d1">Ana</del><ins data-r="i1">Eva</ins> y <del data-r="d1">An</del><em><del data-r="d1">a</del><ins data-r="i1">Eva</ins></em>.</p>');
+}
 assert.equal(mentions(sb, "Ele").length, 0);
+assert.equal(mentions(update(b, scene.id, (n) => ({ ...n, content: "<p>dijo A<em>na</em>.</p>" })), "Ana").length, 1, "un nombre con formato dentro también cuenta");
+{ // las estadísticas y la barra de estado dan el mismo número; un título no se une a la frase siguiente
+  const x = update(b, scene.id, (n) => ({ ...n, content: "<h2>Uno dos</h2><p>— In<em>crei</em>ble&nbsp;7.</p>" }));
+  const a = analyze(prosa(x));
+  assert.deepEqual([a.words, a.sentences, totalWords(x)], [4, 2, 4]);
+}
 
 // plantillas
 const tb = applyTemplate(b, TEMPLATES[0]);
@@ -179,7 +189,9 @@ console.log("tree ok");
   const p = normalize(old);
   const c = find(p.book, "c")!;
   assert.equal(c.children.length, 0);
-  assert.equal(c.content, "<p>uno</p><hr><p>dos</p>", "escenas vacías fuera, separador entre las demás");
+  const viejas = old.book.children[0].children[0].children;
+  assert.equal(c.content, `<p>uno</p><hr data-escena="${viejas[2].id}"><p>dos</p>`, "escenas vacías fuera, separador entre las demás");
+  assert.equal(c.inicial, viejas[0].id, "cada escena conserva su id");
   assert.equal(c.status, "draft", "el estado menos avanzado");
   assert.equal(c.goal, 150);
   assert.equal(c.summary, "s2");
@@ -240,4 +252,45 @@ assert.equal(esProyecto(newProject().book), true);
   assert.equal(htmlToMd('<ol start="3"><li><p>a</p><ul><li><p>x</p></li></ul></li><li><p>b</p></li></ol>').replace(/\n+/g, "|"), "3. a|- x|4. b");
   assert.equal(htmlToMd("<pre><code>a &lt; b\n  c</code></pre><p>Fin</p>"), "```\na < b\n  c\n```\n\nFin");
   console.log("markdown ok");
+}
+
+// REN-01: an operation gives a new identity only to the nodes on its path. REN-02: the caches follow the identity.
+{
+  const cap = (i: number): Node => ({ id: `c${i}`, kind: "chapter", title: `C${i}`, content: `<p>Ana ${i}</p>`, children: [] });
+  const parte = (k: number): Node => ({ id: `p${k}`, kind: "part", title: `P${k}`, children: [...Array(20)].map((_, i) => cap(k * 20 + i)) });
+  const libro: Node = { id: "l", kind: "book", title: "L", children: [0, 1, 2].map(parte) };
+  const caps = (n: Node) => new Set(scenes(n).map((s) => s.scene));
+  const iguales = (n: Node) => [...caps(n)].filter((x) => caps(libro).has(x)).length;
+  const editado = update(libro, "c25", (n) => ({ ...n, content: "<p>Marco dos tres</p>" }));
+  assert.equal(iguales(editado), 59, "59 de 60 capítulos conservan su identidad");
+  assert.ok(editado.children[0] === libro.children[0] && editado.children[1] !== libro.children[1] && editado.children[2] === libro.children[2]);
+  assert.equal(update(libro, "c25", (n) => n), libro, "si nada cambia, el mismo libro");
+  assert.equal(update(libro, "nadie", (n) => ({ ...n })), libro);
+  assert.equal(remove(libro, "nadie"), libro);
+  assert.ok(remove(libro, "c25").children[0] === libro.children[0] && iguales(remove(libro, "c25")) === 59);
+  const movido = move(libro, "c1", "p1");
+  assert.ok(movido.children[2] === libro.children[2] && iguales(movido) === 60, "mover no toca el texto de nadie");
+  assert.equal(shift(libro, "c0", -1), libro, "en el borde, el mismo libro");
+  assert.ok(shift(libro, "c1", -1).children[1] === libro.children[1]);
+  const [cambiado, n] = replaceAll(libro, "Ana 7", "Eva 7");
+  assert.ok(n === 1 && iguales(cambiado) === 59, "reemplazar solo toca los capítulos con coincidencias");
+  assert.equal(totalWords(libro), 120);
+  assert.equal(totalWords(editado), 121);
+  assert.equal(totalWords(libro), 120, "la caché no mezcla dos libros");
+  assert.equal(mentions(libro, "Ana").length, 60);
+  assert.equal(mentions(editado, "Ana").length, 59);
+  assert.equal(mentions(editado, "Marco").length, 1);
+  assert.equal(mentions(libro, "Ana").length, 60);
+}
+
+// REN-03: the words of the day go with each change of the text, and the tree on the left ignores the text.
+{
+  const hoja = (id: string, content: string): Node => ({ id, kind: "chapter", title: id, content, children: [] });
+  const con = (texto: string) => ({ ...newProject(), book: { id: "b", kind: "book", title: "B", children: [hoja("c1", texto)] } as Node, log: {} });
+  const antes = con("<p>una dos</p>"), dia = "2026-01-02";
+  const primero = conDia({ ...antes, book: con("<p>una dos tres</p>").book }, antes, dia);
+  assert.deepEqual(primero.log, { [dia]: { start: 2, end: 3 } }, "el día empieza con las palabras que había antes del primer cambio");
+  assert.deepEqual(conDia({ ...primero, book: con("<p>una</p>").book }, primero, dia).log, { [dia]: { start: 2, end: 1 } });
+  assert.equal(conDia(primero, primero, dia), primero, "sin cambios, el mismo proyecto");
+  assert.ok(mismoArbol(antes.book, primero.book) && !mismoArbol(antes.book, update(antes.book, "c1", (n) => ({ ...n, title: "otro" }))));
 }

@@ -8,12 +8,17 @@ export type Decisiones = Record<string, "si" | "no">;
 export interface Mencion { card: Card; ambigua: boolean; conCon: Card[] } // conCon: otras fichas con las que comparte un nombre
 
 export const clave = (escenaId: string, fichaId: string) => `${escenaId}|${fichaId}`;
-export const leerDecisiones = (ext: Record<string, any> | undefined): Decisiones => (ext?.menciones && typeof ext.menciones === "object" ? ext.menciones : {});
+const NINGUNA: Decisiones = {}; // siempre el mismo objeto: la caché de `menciones` compara identidades
+export const leerDecisiones = (ext: Record<string, any> | undefined): Decisiones => (ext?.menciones && typeof ext.menciones === "object" ? ext.menciones : NINGUNA);
 
 const norm = (s: string) => s.toLocaleLowerCase();
 
 // Menciones detectadas, ya resueltas: las descartadas («no») no salen; las ambiguas sin decidir salen con `ambigua`.
-export function menciones(escena: Node, cards: Card[], dec: Decisiones = {}): Mencion[] {
+// Cached per chapter, list of cards and decisions (REN-02): the same three give the same array.
+const hechas = new WeakMap<Node, { cards: Card[]; dec: Decisiones; out: Mencion[] }>();
+export function menciones(escena: Node, cards: Card[], dec: Decisiones = NINGUNA): Mencion[] {
+  const h = hechas.get(escena);
+  if (h && h.cards === cards && h.dec === dec) return h.out;
   const out: Mencion[] = [];
   for (const card of cards) {
     const d = dec[clave(escena.id, card.id)];
@@ -22,6 +27,7 @@ export function menciones(escena: Node, cards: Card[], dec: Decisiones = {}): Me
     const conCon = cards.filter((o) => o.id !== card.id && namesOf(o).some((n) => mios.has(norm(n))));
     out.push({ card, conCon, ambigua: d !== "si" && conCon.length > 0 });
   }
+  hechas.set(escena, { cards, dec, out });
   return out;
 }
 

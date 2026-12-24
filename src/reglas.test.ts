@@ -1,10 +1,12 @@
 // Ejecutar: node src/reglas.test.ts
 import assert from "node:assert/strict";
-import { fijarSaber, leerHistoria, marcar, nuevaTrama, nuevoAcontecimiento, nuevoBeat, vacia } from "./relato.ts";
+import type { EscenaMeta } from "./escena.ts";
+import { leerFecha } from "./fecha.ts";
+import { absorberTramas, fijarSaber, leerHistoria, marcar, nuevaTrama, nuevoAcontecimiento, nuevoBeat, revisarTrama, vacia, type Trama } from "./relato.ts";
 import { analizar, casiIgual, numero, vigentes } from "./reglas.ts";
 import type { Card, Node } from "./tree.ts";
 
-const cap = (id: string, extra: Partial<Node> = {}): Node => ({ id, kind: "chapter", title: id, content: "<p>x</p>", children: [], ...extra });
+const cap = (id: string, { fecha, escena, ...extra }: Partial<Node> & { fecha?: string; escena?: EscenaMeta } = {}): Node => ({ id, kind: "chapter", title: id, content: "<p>x</p>", children: [], ...(fecha || escena ? { escenas: { [id]: { ...escena, ...(fecha ? { fecha: leerFecha(fecha)! } : {}) } } } : {}), ...extra });
 const libro = (...hijos: Node[]): Node => ({ id: "b", kind: "book", title: "L", children: hijos });
 const ficha = (id: string, type: Card["type"] = "character"): Card => ({ id, type, name: id.toUpperCase(), notes: "" });
 const cards = [ficha("ana"), ficha("faro", "place"), ficha("puerto", "place")];
@@ -18,11 +20,19 @@ let r = analizar(libro(cap("e1", { escena: { pov: "fantasma", lugar: "faro", pre
 assert.deepEqual(r.map((x) => x.regla).sort(), ["CON-001", "CON-008"]);
 
 // CON-003: dos lugares el mismo día
-const dos = libro(cap("e1", { date: "2026-01-01", escena: { pov: "ana", lugar: "faro" } }), cap("e2", { date: "2026-01-01", escena: { presentes: ["ana"], lugar: "puerto" } }));
+const dos = libro(cap("e1", { fecha: "2026-01-01", escena: { pov: "ana", lugar: "faro" } }), cap("e2", { fecha: "2026-01-01", escena: { presentes: ["ana"], lugar: "puerto" } }));
 r = analizar(dos, cards, vacia());
 assert.equal(r.filter((x) => x.regla === "CON-003").length, 1);
 assert.match(r[0].mensaje, /^Posible inconsistencia/);
-assert.equal(analizar(libro(cap("e1", { date: "2026-01-01", escena: { pov: "ana", lugar: "faro" } }), cap("e2", { date: "2026-01-02", escena: { pov: "ana", lugar: "puerto" } })), cards, vacia()).length, 0, "días distintos: sin hallazgo");
+assert.equal(analizar(libro(cap("e1", { fecha: "2026-01-01", escena: { pov: "ana", lugar: "faro" } }), cap("e2", { fecha: "2026-01-02", escena: { pov: "ana", lugar: "puerto" } })), cards, vacia()).length, 0, "días distintos: sin hallazgo");
+
+assert.equal(analizar(libro(cap("e1", { fecha: "2026-01", escena: { pov: "ana", lugar: "faro" } }), cap("e2", { fecha: "2026-01", escena: { pov: "ana", lugar: "puerto" } })), cards, vacia()).length, 0, "the same month is not the same day");
+// Two scenes of one chapter (ESC-01): each one has its place. Before, a chapter had only one.
+const doble = (d1: string, d2: string): Node => ({ ...cap("e1"), content: '<p>Uno.</p><hr data-escena="s2"><p>Dos.</p>', escenas: { e1: { pov: "ana", lugar: "faro", fecha: leerFecha(d1)! }, s2: { pov: "ana", lugar: "puerto", fecha: leerFecha(d2)! } } });
+assert.equal(analizar(libro(doble("2026-01-01", "2026-01-02")), cards, vacia()).length, 0);
+r = analizar(libro(doble("2026-01-01T08:00", "2026-01-01")), cards, vacia());
+assert.deepEqual(r[0].evidencia, [{ escenaId: "e1" }, { escenaId: "s2" }, { fichaId: "ana" }]);
+assert.match(r[0].mensaje, /el 1 de enero de 2026 \(«e1 · Uno\.» y «e1 · Dos\.»\)/);
 
 // CON-004: conoce antes del suceso
 let h = vacia();
@@ -33,6 +43,9 @@ r = analizar(libro(cap("e1"), cap("e2"), cap("e3")), cards, h);
 assert.deepEqual(r.map((x) => x.regla), ["CON-004"]);
 h = fijarSaber(h, "ana", ev.id, "conoce", "e3");
 assert.equal(analizar(libro(cap("e1"), cap("e2"), cap("e3")), cards, h).length, 0, "después del suceso: bien");
+// A memory told later: the dates say that she knew it after the event.
+assert.equal(analizar(libro(cap("e1", { fecha: "1820" }), cap("e2"), cap("e3", { fecha: "1810" })), cards, fijarSaber(h, "ana", ev.id, "conoce", "e1")).length, 0);
+assert.equal(analizar(libro(cap("e3", { fecha: "1820" }), cap("e1", { fecha: "1810" })), cards, fijarSaber(h, "ana", ev.id, "conoce", "e1")).length, 1);
 assert.equal(fijarSaber(h, "ana", ev.id, "").conocimiento.length, 0, "vaciar quita el registro");
 
 // CON-007: trama abierta sin actividad reciente
@@ -59,14 +72,14 @@ assert.equal(con("<p>Cosas raras. Otras cosas. Rosas.</p>").length, 0, "una pala
 
 // CON-005: un objeto en dos sitios el mismo día
 const objetos = [ficha("daga", "object"), ficha("faro", "place"), ficha("puerto", "place")];
-r = analizar(libro(cap("e1", { date: "2026-01-01", escena: { presentes: ["daga"], lugar: "faro" } }), cap("e2", { date: "2026-01-01", escena: { presentes: ["daga"], lugar: "puerto" } })), objetos, vacia());
+r = analizar(libro(cap("e1", { fecha: "2026-01-01", escena: { presentes: ["daga"], lugar: "faro" } }), cap("e2", { fecha: "2026-01-01", escena: { presentes: ["daga"], lugar: "puerto" } })), objetos, vacia());
 assert.deepEqual(r.map((x) => x.regla), ["CON-005"]);
 
 // CON-006: edad
 const irene = [{ ...ficha("i"), name: "Irene", age: "43" }];
 assert.deepEqual(con("<p>Irene tenía 34 años.</p>", irene).map((x) => x.regla), ["CON-006"]);
 assert.equal(con("<p>Irene tenía 43 años. Bruno tenía 34 años.</p>", irene).length, 0);
-assert.equal(analizar(libro(cap("e1", { date: "1990-01-01", content: "<p>Irene tenía 34 años.</p>" }), cap("e2", { date: "2000-01-01" })), irene, vacia()).length, 0, "la historia abarca diez años");
+assert.equal(analizar(libro(cap("e1", { fecha: "1990-01-01", content: "<p>Irene tenía 34 años.</p>" }), cap("e2", { fecha: "2000-01-01" })), irene, vacia()).length, 0, "la historia abarca diez años");
 // CON-006: edades en letra
 for (const [s, n] of Object.entries({ cero: 0, uno: 1, dos: 2, diecinueve: 19, veinte: 20, "veintitrés": 23, "veintiún": 21, "treinta y cuatro": 34, cien: 100, "ciento dos": 102, "thirty-four": 34, nineteen: 19, "one hundred and two": 102, "87": 87 })) assert.equal(numero(s), n, s);
 const edad = (t: string, age = "43") => con(`<p>${t}</p>`, [{ ...ficha("i"), name: "Irene", age }]).filter((x) => x.regla === "CON-006").length;
@@ -74,4 +87,41 @@ for (const t of ["Irene tenía treinta y cuatro años.", "Irene tenía ya treint
 for (const t of ["Irene tenía cuarenta y tres años.", "Irene was forty-three years old.", "Irene, aged forty-three, left.", "Irene tenía unos treinta años.", "Irene tenía treinta y tantos años.", "Irene tiene veinte años de experiencia.", "Irene tiene dos hermanos.", "Irene was one of them."]) assert.equal(edad(t), 0, t);
 assert.equal(edad("Irene tenía 34 años.", "cuarenta y tres"), 1, "la ficha también puede llevar la edad en letra");
 assert.equal(edad("Irene tenía 43 años.", "Cuarenta y tres años"), 0);
+
+// CON-009: eyes and hair (before 3.0, the tool «Inconsistencias»)
+{
+  const elena: Card = { id: "e", type: "character", name: "Elena", notes: "Ojos azules. Pelo negro, largo." }, luis: Card = { id: "l", type: "character", name: "Luis", notes: "", trait: "Brown eyes and short curly hair" };
+  const de = (texto: string) => analizar(libro({ id: "c1", kind: "chapter", title: "Uno", content: `<p>${texto}</p>`, children: [] }), [elena, luis], vacia()).filter((x) => x.regla === "CON-009").map((x) => x.clave.split(":").slice(1).join(" "));
+  assert.deepEqual(de("Elena abrió sus ojos verdes."), ["e c1 ojos color"]);
+  assert.deepEqual(de("Los ojos de Elena eran azules."), []);
+  assert.deepEqual(de("Elena se recogió el pelo rubio y corto."), ["e c1 pelo color", "e c1 pelo largo"]);
+  assert.deepEqual(de("Elena tenía el pelo rizado."), [], "la ficha no dice la forma");
+  assert.deepEqual(de("Elena cerró los ojos cansados."), [], "una palabra que no es un color");
+  assert.deepEqual(de("Elena miró los ojos verdes de Luis."), [], "con dos nombres no se sabe de quién son");
+  assert.deepEqual(de("Luis had blue eyes. Luis brushed his long straight hair."), ["l c1 ojos color", "l c1 pelo largo", "l c1 pelo forma"]);
+  assert.deepEqual(de("Vio unos ojos verdes. Elena calló."), [], "en otra frase");
+}
+
+// UNI-01: the plots of the retired tool
+{
+  const viejo = { plots: [{ id: "p", name: "El robo", color: "#e5484d", desc: "La joya", chars: ["ana"] }, { id: "q", name: "Amor", tipo: "subtrama" }, null], map: { a: ["p", "q"], f: ["p"], z: "roto" }, notas: { "a|p": { texto: "Roban la joya", fase: "giro" }, "f|p": { fase: "resolucion" }, "a|q": { texto: 3, fase: "rara" } } };
+  const ext = { otra: 1, tramas: viejo, historia: { tramas: [{ id: "q", nombre: "Ya estaba", abierta: true, beats: [] }], eventos: [] } }, copia = structuredClone(ext);
+  const r = absorberTramas(ext, "2026-12-23T00:00:00Z"), h = leerHistoria(r);
+  assert.deepEqual(ext, copia, "no toca la entrada");
+  assert.ok(!("tramas" in r) && r.otra === 1 && r.migrado.tramas === "2026-12-23T00:00:00Z");
+  assert.deepEqual(r.legado.tramas, viejo, "los datos viejos se conservan");
+  assert.deepEqual(h.tramas.map((x) => [x.nombre, x.abierta, x.tipo, x.beats.length]), [["Ya estaba", true, undefined, 0], ["El robo", false, "principal", 2], ["Amor", true, "subtrama", 1]]);
+  assert.deepEqual(h.tramas[1].beats.map((b) => [b.escenaId, b.texto, b.fase]), [["a", "Roban la joya", "giro"], ["f", "", "resolucion"]]);
+  assert.deepEqual([h.tramas[1].color, h.tramas[1].desc, h.tramas[1].fichas], ["#e5484d", "La joya", ["ana"]]);
+  assert.equal(new Set(h.tramas.map((x) => x.id)).size, 3, "un id que ya existe cambia");
+  assert.equal(absorberTramas(r, "otra"), r, "la segunda vez no hace nada");
+  // What a plot needs
+  const orden = "abcdefg", cap = (b: { escenaId?: string }) => { const i = orden.indexOf(b.escenaId ?? "?"); return i < 0 ? undefined : i; };
+  const tr = (en: string, abierta = true): Trama => ({ id: "t", nombre: "T", abierta, beats: [...en].map((c) => ({ id: c, texto: "", escenaId: c.toLowerCase(), ...(c < "a" ? { fase: "resolucion" as const } : {}) })) }); // a capital is the resolution
+  assert.deepEqual(revisarTrama(tr("fa"), cap, 7), [{ tipo: "hueco", de: 1, a: 4 }, { tipo: "sinResolver" }], "el orden de los beats no importa");
+  assert.deepEqual(revisarTrama(tr("a"), cap, 7), [{ tipo: "sinResolver" }, { tipo: "abandonada", de: 0 }]);
+  assert.deepEqual(revisarTrama(tr("a", false), cap, 7), [], "una trama cerrada está resuelta");
+  assert.deepEqual(revisarTrama(tr("aBc"), cap, 7), [{ tipo: "tras" }]);
+  assert.deepEqual(revisarTrama(tr("zz"), cap, 7), [{ tipo: "vacia" }]);
+}
 console.log("reglas ok");

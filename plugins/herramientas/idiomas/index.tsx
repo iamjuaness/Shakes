@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { confirmAsk } from "../../../src/dialog";
 import { diccionario } from "../../../src/spell";
-import { Cabecera, Campo, Lista } from "../_comun/formulario";
-import { guardar as guardarArchivo } from "../_comun/guardar";
+import { Cabecera, Campo, Lista } from "../../../src/comun/formulario";
+import { guardar as guardarArchivo } from "../../../src/comun/guardar";
 import type { ToolHost, ToolPlugin } from "../types";
 import { type Base, leerBase } from "./base";
 import { Asistente, PASOS } from "./asistente";
@@ -48,7 +48,7 @@ function Panel({ host }: { host: ToolHost }) {
   const { base, error } = useBase(host.bookLang);
   const idiomas: Idioma[] = host.project.ext?.idiomas ?? [];
   const i = idiomas.find((x) => x.id === sel) ?? idiomas[0];
-  const guardar = (l: Idioma[]) => host.setProject((p) => ({ ...p, ext: { ...p.ext, idiomas: l } }));
+  const guardar = (l: Idioma[]) => host.setDatos(() => l);
   const poner = (patch: Partial<Idioma>) => guardar(idiomas.map((x) => (x.id === i!.id ? { ...x, ...patch } : x)));
   const nombres = Object.fromEntries(RASGOS.map((r) => [r, NOMBRE_RASGO[r][es ? 0 : 1]])) as Record<Rasgo, string>;
   // gramática y letras que falten
@@ -265,4 +265,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const idiomas: ToolPlugin = { id: "idiomas", name: "Creador de idiomas", Panel };
+export default { Panel } satisfies ToolPlugin;

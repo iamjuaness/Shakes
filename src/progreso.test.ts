@@ -15,6 +15,7 @@ p = { ...p, book: { ...p.book, children: p.book.children.map((c) => ({ ...c, sta
 assert.equal(siguiente(pasos(p, p.book)), undefined);
 assert.equal(modoDe("layout"), "publicar");
 assert.equal(modoDe("plugins"), undefined);
+assert.equal(modoDe("magia"), "planificar", "a tool belongs to a mode");
 console.log("progreso ok");
 
 // Rachas y fecha límite

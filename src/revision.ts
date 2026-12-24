@@ -1,6 +1,7 @@
 // Control de cambios (puro): compara dos versiones del HTML de un capítulo y permite aceptar o rechazar cada cambio.
 // Primero por bloques (párrafos, listas, tablas…) y, dentro de un párrafo retocado, palabra a palabra conservando
 // negritas, cursivas y notas. Test: node src/revision.test.ts
+import { desenvolver } from "./texto.ts";
 import { scenes } from "./tree.ts";
 import type { Node } from "./tree.ts";
 
@@ -19,19 +20,24 @@ export function bloquesHtml(html: string): string[] {
   return out;
 }
 
-interface Ficha { t: string; m: string[] } // texto (o elemento suelto) y etiquetas de formato abiertas
+// Texto (o elemento suelto) y etiquetas de formato abiertas. `k`: what two versions compare. The anchor of a comment, an entry of the index and
+// the id of a cut are not a difference (COM-01, ESC-01): the text that does not change keeps the ones of the own version.
+interface Ficha { t: string; m: string[]; k: string }
+const PROPIA = /^<span\b[^>]* data-(?:c|idx)="/i;
+const sinId = (s: string) => s.replace(/(<hr\b[^>]*?) data-escena="[^"]*"/gi, "$1");
+const ficha = (t: string, pila: string[]): Ficha => ({ t, m: [...pila], k: pila.filter((x) => !PROPIA.test(x)).join("") + "\u0000" + sinId(t) });
 export function fichas(html: string): Ficha[] {
   const out: Ficha[] = [];
   const pila: string[] = [];
   let desde = 0, nota = false;
-  const texto = (s: string) => { for (const x of s.match(/&#?\w+;|\s+|[\p{L}\p{N}]+|[^\s\p{L}\p{N}&]|&/gu) ?? []) out.push({ t: x, m: [...pila] }); };
+  const texto = (s: string) => { for (const x of s.match(/&#?\w+;|\s+|[\p{L}\p{N}]+|[^\s\p{L}\p{N}&]|&/gu) ?? []) out.push(ficha(x, pila)); };
   for (const m of html.matchAll(ETIQUETA)) {
     texto(html.slice(desde, m.index));
     desde = m.index! + m[0].length;
     const cierra = !!m[1], nombre = m[2].toLowerCase();
     if (nombre === "span" && nota && cierra) { nota = false; continue; }
-    if (nombre === "span" && !cierra && m[3].includes("data-pie")) { nota = true; out.push({ t: m[0] + "</span>", m: [...pila] }); continue; }
-    if (VACIAS.test(nombre)) { out.push({ t: m[0], m: [...pila] }); continue; }
+    if (nombre === "span" && !cierra && m[3].includes("data-pie")) { nota = true; out.push(ficha(m[0] + "</span>", pila)); continue; }
+    if (VACIAS.test(nombre)) { out.push(ficha(m[0], pila)); continue; }
     if (cierra) pila.pop();
     else pila.push(m[0]);
   }
@@ -95,32 +101,34 @@ function parecido(a: string, b: string): number {
 }
 
 // `conservar`: bloques de «antes» que la otra versión no puede traer (p. ej. tablas e imágenes de un .docx importado):
-// no se proponen como borrados.
-export function comparar(antes: string, despues: string, conservar?: RegExp): Pieza[] {
-  const A = bloquesHtml(antes), B = bloquesHtml(despues), out: Pieza[] = [];
+// no se proponen como borrados. `propia`: the side with the text of the project. What is the same in the two comes from it, with its marks.
+export function comparar(antes: string, despues: string, conservar?: RegExp, propia: "antes" | "despues" = "antes"): Pieza[] {
+  const A = bloquesHtml(antes), B = bloquesHtml(despues), out: Pieza[] = [], deB = propia === "despues";
+  const claves = (xs: string[]) => xs.map((x) => (/ data-(?:c|idx|escena)="/.test(x) ? desenvolver(sinId(x), (tag) => PROPIA.test(tag)) : x));
   let id = 0, hecho = 0;
   const entero = (x: string, y: string) => out.push(conservar?.test(x) && !y ? { fijo: x } : { id: id++, antes: x, despues: y });
   const retocado = (x: string, y: string) => {
     const p = x.match(PARRAFO)!, q = y.match(PARRAFO)!;
     const fa = fichas(p[3]), fb = fichas(q[3]);
-    const clave = (f: Ficha) => f.m.join("") + "\u0000" + f.t;
-    const difs = diferencias(fa.map(clave), fb.map(clave)).reduce<ReturnType<typeof diferencias>>((u, d) => {
+    const difs = diferencias(fa.map((f) => f.k), fb.map((f) => f.k)).reduce<ReturnType<typeof diferencias>>((u, d) => {
       const ult = u[u.length - 1]; // dos cambios separados solo por un espacio son uno
       if (ult && d.a[0] - ult.a[1] <= 1 && fa.slice(ult.a[1], d.a[0]).every((f) => /^\s+$/.test(f.t))) { ult.a[1] = d.a[1]; ult.b[1] = d.b[1]; }
       else u.push(d);
       return u;
     }, []);
     const trozos: (Ficha[] | Alternativa<Ficha[]>)[] = [];
-    let i = 0;
+    let i = 0, j = 0;
     for (const d of difs) {
-      trozos.push(fa.slice(i, d.a[0]), { id: id++, antes: fa.slice(...d.a), despues: fb.slice(...d.b) });
+      trozos.push(deB ? fb.slice(j, d.b[0]) : fa.slice(i, d.a[0]), { id: id++, antes: fa.slice(...d.a), despues: fb.slice(...d.b) });
       i = d.a[1];
+      j = d.b[1];
     }
-    trozos.push(fa.slice(i));
+    trozos.push(deB ? fb.slice(j) : fa.slice(i));
     out.push({ abre: p[1], cierra: p[4], trozos });
   };
-  for (const d of [...diferencias(A, B), { a: [A.length, A.length] as [number, number], b: [B.length, B.length] as [number, number] }]) {
-    for (; hecho < d.a[0]; hecho++) out.push({ fijo: A[hecho] });
+  let mismo = 0; // the block of B that is the same as `hecho`
+  for (const d of [...diferencias(claves(A), claves(B)), { a: [A.length, A.length] as [number, number], b: [B.length, B.length] as [number, number] }]) {
+    for (; hecho < d.a[0]; hecho++, mismo++) out.push({ fijo: deB ? B[mismo] : A[hecho] });
     // dentro del tramo se emparejan, en orden, los párrafos que son el mismo retocado
     let j = d.b[0];
     for (let i = d.a[0]; i < d.a[1]; i++) {
@@ -133,6 +141,7 @@ export function comparar(antes: string, despues: string, conservar?: RegExp): Pi
     }
     for (; j < d.b[1]; j++) entero("", B[j]);
     hecho = d.a[1];
+    mismo = d.b[1];
   }
   return out;
 }
@@ -203,7 +212,7 @@ export function piezasDe(r: Revision, id: string, mio: string): Pieza[] {
   if (otro === undefined) return [];
   // un .docx no trae imágenes y las tablas llegan como párrafos: no se proponen como borrados
   const conservar = r.sinTablas ? /^<(img|table)\b/i : undefined;
-  return r.entrante ? comparar(mio, otro, conservar) : comparar(otro, mio);
+  return r.entrante ? comparar(mio, otro, conservar) : comparar(otro, mio, undefined, "despues");
 }
 
 // Aplica una decisión: devuelve el texto propio y el otro, ya actualizados.

@@ -8,6 +8,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { coincidencias, patron } from "./tree";
 import type { BuscarOpc, Node } from "./tree";
 import { t } from "./i18n";
+import { Icon } from "./ui/Icon";
 
 // Lo que se resalta en los editores abiertos: lo fija el panel; `activo` = nº de la coincidencia elegida en el capítulo actual.
 export const resaltado = { re: null as RegExp | null, activo: -1 };
@@ -16,13 +17,20 @@ export const resaltado = { re: null as RegExp | null, activo: -1 };
 export function posiciones(doc: PMNode, re: RegExp | null): { from: number; to: number }[] {
   const out: { from: number; to: number }[] = [];
   if (!re) return out;
+  let texto = "", trozos: [number, number][] = []; // where each piece starts in `texto` and in the document. A piece that a revision deleted is not there.
+  const enDoc = (i: number) => { let k = trozos.length - 1; while (trozos[k][0] > i) k--; return trozos[k][1] + i - trozos[k][0]; };
+  const cerrar = () => { for (const m of texto.matchAll(re)) if (m[0]) out.push({ from: enDoc(m.index!), to: enDoc(m.index! + m[0].length - 1) + 1 }); texto = ""; trozos = []; };
   doc.descendants((nodo, pos) => {
+    if (nodo.attrs.rp?.includes("del:")) { if (!nodo.isTextblock) return false; } else if (nodo.isTextblock) cerrar(); // a deleted break joins two paragraphs
     if (!nodo.isTextblock) return true;
-    let texto = "";
-    nodo.forEach((h) => { texto += h.isText ? h.text! : h.type.name === "hardBreak" ? "\n" : "￼"; }); // cada hoja en línea ocupa 1 posición
-    for (const m of texto.matchAll(re)) if (m[0]) out.push({ from: pos + 1 + m.index!, to: pos + 1 + m.index! + m[0].length });
+    nodo.forEach((h, en) => {
+      if (h.marks.some((m) => m.type.name === "borrado")) return;
+      trozos.push([texto.length, pos + 1 + en]);
+      texto += h.isText ? h.text! : h.type.name === "hardBreak" ? "\n" : "￼"; // cada hoja en línea ocupa 1 posición
+    });
     return false;
   });
+  cerrar();
   return out;
 }
 
@@ -54,13 +62,14 @@ export function irA(e: Editor, n: number) {
   (el instanceof Element ? el : el.parentElement)?.scrollIntoView({ block: "center" });
 }
 
-export function PanelBuscar({ book, actual, editor, onOpen, onReplaceAll, onClose, reemplazo, k }: {
+export function PanelBuscar({ book, actual, editor, onOpen, onReplaceAll, onClose, vaciar, reemplazo, k }: {
   book: Node;
   actual: string | undefined; // capítulo abierto en el editor
   editor: () => Editor | null;
   onOpen: (id: string, n: number) => void; // abrir otro capítulo y elegir su coincidencia n
   onReplaceAll: (q: string, r: string, o: BuscarOpc) => void;
   onClose: () => void;
+  vaciar: () => void; // moves the last letters from the editor to `book` (REN-03)
   reemplazo: boolean; // abrir con «Reemplazar» desplegado (Ctrl+H)
   k: number; // cambia con cada Ctrl+F: vuelve el foco al campo
 }) {
@@ -91,6 +100,7 @@ export function PanelBuscar({ book, actual, editor, onOpen, onReplaceAll, onClos
     const p = posiciones(e.state.doc, resaltado.re)[c.n];
     if (!p) return;
     e.view.dispatch(e.state.tr.insertText(r, p.from, p.to));
+    vaciar();
     // la siguiente ocupa ahora el mismo número: se elige tras recalcular la lista
     setTimeout(() => { const ed = editor(); if (ed) irA(ed, c.n); }, 0);
   }
@@ -98,17 +108,16 @@ export function PanelBuscar({ book, actual, editor, onOpen, onReplaceAll, onClos
   let ultimo = "";
 
   return (
-    <aside className="findpane" aria-label={t("se.title")} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
-      <header>
-        <strong>{t("se.title")}</strong>
-        <span className="spacer" />
-        <button className="x" aria-label={t("se.close")} title={t("se.close")} onClick={onClose}>×</button>
+    <aside className="findpane" aria-label={t("se.title")} onFocus={vaciar} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+      <header className="side-head">
+        <h2>{t("se.title")}</h2>
+        <button className="icon" aria-label={t("se.close")} title={t("se.close")} onClick={onClose}><Icon name="close" /></button>
       </header>
       <div className="campo">
         <input ref={input} type="search" placeholder={t("se.find")} aria-label={t("se.find")} value={q} onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); elegir(e.shiftKey ? i - 1 : i + 1); } }} />
-        <button aria-label={t("se.prev")} title={`${t("se.prev")} (Shift+Intro)`} disabled={!lista.length} onClick={() => elegir(i - 1)}>▲</button>
-        <button aria-label={t("se.next")} title={`${t("se.next")} (Intro)`} disabled={!lista.length} onClick={() => elegir(i + 1)}>▼</button>
+        <button className="icon" aria-label={t("se.prev")} title={`${t("se.prev")} (Shift+Intro)`} disabled={!lista.length} onClick={() => elegir(i - 1)}><Icon name="up" /></button>
+        <button className="icon" aria-label={t("se.next")} title={`${t("se.next")} (Intro)`} disabled={!lista.length} onClick={() => elegir(i + 1)}><Icon name="down" /></button>
       </div>
       <div className="opts">
         <label><input type="checkbox" checked={!!o.caso} onChange={(e) => setO({ ...o, caso: e.target.checked })} /> {t("se.case")}</label>

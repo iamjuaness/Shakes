@@ -102,8 +102,8 @@ export function Asistente({ i, poner, es, nombres, paso, setPaso, ir }: {
       </>}
 
       <div className="row">
-        <button disabled={paso === 0} onClick={() => setPaso(paso - 1)}>{L("← Atrás", "← Back")}</button>
-        {paso < PASOS - 1 && <button className="on" onClick={siguiente}>{L("Siguiente →", "Next →")}</button>}
+        <button disabled={paso === 0} onClick={() => setPaso(paso - 1)}>{L("Atrás", "Back")}</button>
+        {paso < PASOS - 1 && <button className="on" onClick={siguiente}>{L("Siguiente", "Next")}</button>}
       </div>
     </div>
   );

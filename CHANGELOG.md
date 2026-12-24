@@ -11,6 +11,85 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 
 ## [Sin publicar]
+**Precaución.** Esta versión escribe un formato de archivo nuevo. Shakes 2.1 no abre esos archivos. Shakes guarda una copia del original antes de convertirlo.
+
+### Añadido
+- **Menú «Resaltar»** en la barra del texto. Enciende y apaga cada marca: ortografía, fichas, repeticiones, muletillas, estilo y comentarios. Shakes recuerda tu elección en cada espacio. En «Borrador» y «Concentración», al principio solo se marca la ortografía.
+- **Tramas en Historia**: línea de tiempo por capítulos, tipo, descripción, personajes y fases. Shakes avisa de una trama sin resolver, abandonada o con muchos capítulos sin avanzar.
+- **Descanso en la sesión de escritura**: 5 minutos cada 25. Actívalo en el menú Proyecto.
+- **Aviso de ojos y pelo** en Historia › Continuidad. Compara cada escena con la ficha, en español e inglés.
+- **Registro de cambios.** El botón del lápiz activa el registro. Lo nuevo sale subrayado y lo borrado sigue a la vista, tachado. En «Cambios» aceptas o rechazas un cambio, un capítulo o todo el libro.
+- **Escenas dentro del capítulo.** Cada separador empieza una escena. El árbol muestra las escenas del capítulo abierto. Cada una tiene título, resumen, fecha, meta y sus propios datos.
+- **Cronología** sustituye a «Línea». Reúne escenas, acontecimientos y hechos del mundo en tres vistas: lista, mes y eras. Puedes crear un calendario propio y guardar todo como Markdown.
+- **Fechas del mundo**: solo un año, un año y un mes, o un día con su hora. Los años pueden ser negativos.
+- **Tipos de ficha y campos propios.** Crea un tipo (hechizo, especie, nave) y añade los campos que quieras. Un campo borrado conserva sus valores hasta que confirmas.
+- **Etiquetas, imagen y búsqueda** en las fichas.
+- **Papelera** al final del árbol. Un capítulo, una parte o una ficha que borras va ahí. Puedes restaurarla en su sitio. Shakes no la vacía sola.
+- **Deshacer en el árbol.** Ctrl+Z fuera del texto deshace borrar, mover, renombrar, añadir, reemplazar y cambiar el estado. Ctrl+Mayús+Z lo rehace. El texto escrito después se conserva.
+- **Sin archivo.** La pantalla de inicio muestra los proyectos que aún no tienen archivo. Solo el botón «Borrar» los quita.
+- **Rescatar un archivo dañado.** Shakes muestra cuántos capítulos y palabras puede leer. También ofrece la última copia. Nunca escribe sobre el archivo dañado.
+- **Aviso de archivo alterado.** Cada archivo lleva una suma de comprobación. Shakes avisa si el libro cambió fuera de la app.
+- **Copia completa** en el menú Archivo: un `.zip` con el proyecto, su historial y tu diccionario. «Abrir» lo acepta.
+- **Restaurar una parte de una versión**: un solo capítulo o solo las fichas. La comparación muestra cada palabra que cambió.
+- **El historial viaja en el escritorio.** Shakes lo guarda junto al proyecto, en `<nombre>.shks-historial`. Copia los dos archivos si cambias de equipo.
+- **Copias apartadas** en Ajustes › Recuperación. Son los originales que Shakes guarda antes de una reparación o de una conversión.
+- **Densidad de la interfaz** en Ajustes › General: cómoda, predeterminada o compacta. También puedes cambiar su tamaño. El texto del manuscrito tiene sus propios ajustes.
+- **Registro de fallos** en Ajustes › Recuperación. Guarda los últimos 200 fallos en tu equipo, sin tu texto ni tus rutas. Shakes no lo envía.
+
+### Cambiado
+- **Plugins se llama «Herramientas».** Cada herramienta tiene un interruptor y ya no se instala. Las tuyas siguen encendidas. Al apagar una, sus datos se quedan en el proyecto.
+- **Las herramientas dependen del tipo de obra.** Un poemario no muestra la biblia del mundo ni el árbol genealógico. «Ver todas» las muestra. Cambiar de tipo no borra nada.
+- «Tramas», «Inconsistencias» y «Sesión y pomodoro» ya no son herramientas aparte. La primera está en Historia, la segunda en Continuidad y la tercera en la sesión de escritura.
+- Las tramas antiguas pasan a Historia al abrir el proyecto. Shakes guarda también los datos originales dentro del proyecto.
+- «Resaltar» sustituye a «Sin subrayados».
+- Shakes ya no lista ni descarga plugins de GitHub. Aún puedes añadir temas y estructuras desde un archivo.
+- La app carga una cuarta parte menos de código al abrir. Cada herramienta se carga solo si está encendida.
+- Un comentario queda unido a su texto. Sigue en su sitio si cambias las palabras, también si comentas varios párrafos.
+- Exportar, contar palabras y las herramientas usan el texto con los cambios aceptados.
+- «Sincronizar con Obsidian» incluye las etiquetas y los campos propios.
+- **Interfaz nueva.** Una sola barra sustituye a la cinta y a la barra de iconos. Tiene los menús Archivo, Proyecto y Vista, los modos y el menú Herramientas.
+- **La hoja gana espacio.** El título, el estado y las fichas del capítulo están en la hoja y se desplazan con el texto. La fecha y la meta están en «Datos de la escena».
+- **Cada módulo tiene la misma cabecera**: dónde estás, título, descripción y acciones. Cada herramienta se abre en su modo.
+- El menú Herramientas agrupa las herramientas por su uso, con icono y nombre.
+- Los tamaños, colores, botones, menús y avisos son iguales en toda la app y en las herramientas.
+- El idioma del texto se cambia en Proyecto › Idioma del texto.
+- La barra de estado muestra menos datos. «En este equipo, sin archivo» sustituye al aviso rojo «Sin guardar».
+- Con una ventana estrecha, el árbol y los paneles se abren sobre la hoja.
+- Seis temas tienen otra luminosidad en algunos colores para que el texto se lea bien. Shakes también actualiza los temas instalados.
+- **Las copias diarias tienen límite.** Precaución: Shakes borra las copias que sobran. Conserva las de los últimos 30 días y una por mes de las anteriores. Solo borra copias que creó él. Para guardarlas todas, activa «Conservar todas las copias» en Ajustes › Copias de seguridad.
+- «Guardar como» crea un proyecto distinto, con el mismo historial. El original no cambia.
+- El historial de versiones ocupa mucho menos: no repite el texto igual.
+- Al elegir un capítulo con el teclado, el foco sigue en el árbol. Entrar lo pasa al texto.
+- **Escribir en un libro largo es mucho más rápido.** Con 180 000 palabras, cada letra ocupa la app 24 ms en lugar de 117. Con 500 000 palabras, 23 ms en lugar de 234.
+- **Cada capítulo conserva su propio deshacer.** Puedes ir a otro capítulo, volver y usar Ctrl+Z. Shakes recuerda los últimos 20 capítulos hasta que cierras el proyecto.
+- «Reemplazar todo» se deshace con Ctrl+Z en el capítulo abierto. Para los demás, usa Ctrl+Z en el árbol o la copia previa.
+- **El número de palabras puede cambiar al actualizar.** Una palabra con cursiva en medio cuenta como una. Una raya suelta ya no cuenta. Dos palabras unidas por un espacio de no separación cuentan como dos.
+
+### Corregido
+- Un fallo de una herramienta ya no para el editor ni cierra su página sin aviso. Solo falla esa herramienta, con los botones «Reintentar» y «Apagar». Tras dos fallos se apaga sola.
+- Fountain unía dos versos separados por un salto de línea. Ahora conserva el salto.
+- Un aviso breve desaparecía con el siguiente guardado automático. Ahora dura 6 segundos.
+- Poner negrita o cursiva en un capítulo largo tardaba unos 200 ms. Ahora solo se revisa el párrafo que cambia.
+- Un proyecto nuevo borraba el anterior si no tenía archivo. Lo mismo pasaba al abrir un archivo. Ahora cada proyecto tiene su propio sitio.
+- Cerrar o recargar justo después de escribir perdía lo último. Ahora se conserva, también al cerrar la ventana del escritorio.
+- Dos pestañas con el mismo proyecto se pisaban. Ahora la segunda solo permite leer.
+- Un proyecto que no se podía leer se sustituía por uno vacío. Ahora Shakes muestra una pantalla de recuperación y no lo toca.
+- Sin el plugin de notas al margen, el editor borraba esas notas del texto. Ahora siempre se conservan.
+- En el escritorio, un fallo al exportar podía dejar el archivo anterior a medias. Ahora toda escritura es atómica.
+- Dos proyectos con el mismo título compartían la copia diaria. Ahora cada uno tiene la suya.
+- Una ficha dañada dejaba la app en blanco en cada arranque. Ahora Shakes la repara y abre el proyecto.
+- Un fallo en una pestaña cerraba toda la app. Ahora las demás pestañas siguen en uso.
+- Un nombre con formato dentro no se detectaba como mención.
+- Una segunda pregunta de la app sustituía a la primera, y la primera quedaba sin respuesta. Ahora esperan su turno.
+- Encender o apagar el corrector borraba el historial de deshacer del capítulo.
+- Si borrabas un proyecto justo después de cerrarlo, quedaba guardada la posición del cursor. Ahora no queda nada.
+- El temporizador y «Solo avanzar» tapaban la última línea del texto.
+- En la vista continua, «Máquina de escribir» dejaba media ventana vacía entre dos capítulos.
+- El foco del teclado no se veía en el título del capítulo y podía salir de un diálogo.
+
+### Seguridad
+- La app ya no ejecuta código que llega de fuera ni guarda código en el equipo. Las herramientas son parte de la app.
+- La política de seguridad del escritorio ya no permite `unsafe-eval` ni el dominio de archivos sueltos de GitHub.
 
 ## [2.1.0] - 2026-12-21
 ### Añadido
@@ -44,7 +123,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 Versión de consolidación. Reúne las etapas 1.5 a 1.9: base segura del formato, experiencia de escritura, inteligencia narrativa, estudio creativo y editorial, y estudio de publicación.
 
 ### Añadido
-- Documento del formato `.shks` 2.x: `docs/formato-shks-2x.md`.
+- Documento del formato `.shks` 2.x: `docs/formato-shks.md`.
 - Guía de recuperación, migración y solución de problemas: `docs/recuperacion.md`.
 - Prueba de flujo de punta a punta (crear, escribir, guardar, reabrir, revisar, exportar) que corre sin pantalla.
 

@@ -2,7 +2,7 @@
   "shakes": 1,
   "id": "tema-generos",
   "name": "Temas por género",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Terror, fantasía, ciencia ficción y romance.",
   "themes": [
     {
@@ -12,7 +12,7 @@
         "--surface": "#f5f4f3",
         "--panel": "#dedcda",
         "--text": "#1a1a1a",
-        "--muted": "#6e6a68",
+        "--muted": "#625f5f",
         "--accent": "#8b0000",
         "--accent-soft": "#ecd0d0",
         "--on-accent": "#fff",
@@ -23,10 +23,10 @@
         "--surface": "#150f0f",
         "--panel": "#080606",
         "--text": "#d9d0d0",
-        "--muted": "#7d6e6e",
-        "--accent": "#c0201c",
+        "--muted": "#8d7979",
+        "--accent": "#e35a56",
         "--accent-soft": "#3a1010",
-        "--on-accent": "#fff",
+        "--on-accent": "#0b0b0b",
         "--line": "#2a1a1a"
       }
     },
@@ -37,8 +37,8 @@
         "--surface": "#fbf8ee",
         "--panel": "#e6e0cc",
         "--text": "#2b2a1f",
-        "--muted": "#7b7658",
-        "--accent": "#5b7f2b",
+        "--muted": "#67624e",
+        "--accent": "#476b21",
         "--accent-soft": "#dde8c6",
         "--on-accent": "#fff",
         "--line": "#d6d1b8"
@@ -62,8 +62,8 @@
         "--surface": "#f7fbfc",
         "--panel": "#dce7ea",
         "--text": "#10242b",
-        "--muted": "#5d7a84",
-        "--accent": "#007a8a",
+        "--muted": "#546872",
+        "--accent": "#006e7e",
         "--accent-soft": "#cdeaee",
         "--on-accent": "#fff",
         "--line": "#c5d8dd"
@@ -87,8 +87,8 @@
         "--surface": "#fff8f9",
         "--panel": "#f5e0e4",
         "--text": "#3a1f27",
-        "--muted": "#9a6f7a",
-        "--accent": "#c2456b",
+        "--muted": "#7d5c67",
+        "--accent": "#ab355b",
         "--accent-soft": "#f8d7e0",
         "--on-accent": "#fff",
         "--line": "#ecd0d7"

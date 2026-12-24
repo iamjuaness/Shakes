@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ToolHost, ToolPlugin } from "../types";
-import { BotonesZoom, COLORES, PERSONA, useLienzo } from "../_comun/lienzo";
+import { BotonesZoom, COLORES, PERSONA, useLienzo } from "../../../src/comun/lienzo";
 import { FILA, PASO, colocar, familia } from "./familia";
 
 const R = 24;
@@ -137,4 +137,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const arbolGenealogico: ToolPlugin = { id: "arbol-genealogico", name: "Árbol genealógico", Panel };
+export default { Panel } satisfies ToolPlugin;

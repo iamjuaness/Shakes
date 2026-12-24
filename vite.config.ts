@@ -18,6 +18,7 @@ const precache = {
 // https://vite.dev/config/
 export default defineConfig(() => ({
   plugins: [react(), precache],
+  define: { __APP_VERSION__: JSON.stringify(version) }, // la usan los archivos .shks y el registro de fallos
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

@@ -1,9 +1,0 @@
-Object.defineProperty(exports,Symbol.toStringTag,{value:`Module`});let e=require("shakes/i18n"),t=require("shakes/tree");const n=()=>(0,e.getLang)()===`en`,r=(e,t)=>n()?t:e,i={character:`Personaje`,place:`Lugar`,object:`Objeto`,faction:`Facción`},a=e=>(e.replace(/[\\/:*?"<>|#^[\]]/g,`-`).trim()||`Sin nombre`)+`.md`,o=e=>[[[`Edad`,e.age],[`Ocupación`,e.job],[`Origen`,e.origin]].filter(([,e])=>e).map(([e,t])=>`**${e}:** ${t}`).join(`  
-`),...[[`Virtudes`,e.virtues],[`Defecto central`,e.flaw],[`Trasfondo`,e.backstory],[`Mentira que se cree`,e.lie],[`Arco de cambio`,e.arc],[`Rasgo inspirador`,e.trait]].filter(([,e])=>e?.trim()).map(([e,t])=>`### ${e}\n${t.trim()}`)].filter(Boolean).join(`
-
-`);function s(e,t,n){let r=(e.links??[]).flatMap(e=>{let n=t.find(t=>t.id===e.to);return n?[`- ${e.label}: [[${n.name}]]`]:[]});return[`---\ntipo: ${i[e.type]??e.type}\nfuente: Shakes\n---`,`# ${e.name}`,e.type===`character`?o(e):``,e.notes.trim(),r.length?`## Relaciones\n${r.join(`
-`)}`:``,n.length?`## Aparece en\n${n.map(e=>`- ${e}`).join(`
-`)}`:``].filter(Boolean).join(`
-
-`)+`
-`}const c={id:`obsidian-sync`,name:`Sincronizar con Obsidian`,actions:[{label:`Fichas a Obsidian (carpeta)…`,exporta:!0,async run(e){let n=window.showDirectoryPicker;if(!n)return e.notify(r(`⚠ Este navegador no permite elegir carpetas.`,`⚠ This browser can't pick folders.`));try{let i=await n({mode:`readwrite`});for(let n of e.cards){let r=await(await i.getFileHandle(a(n.name),{create:!0})).createWritable();await r.write(s(n,e.cards,(0,t.mentions)(e.project.book,n.name,n.alias).map(e=>e.scene.title))),await r.close()}e.notify(r(`${e.cards.length} fichas escritas en «${i.name}»`,`${e.cards.length} cards written to “${i.name}”`))}catch{}}}]};exports.obsidianSync=c;

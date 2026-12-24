@@ -16,10 +16,10 @@ p = { ...p, book: update(p.book, cap.id, (n) => ({ ...n, content: "<p>Ana llegó
 p.book.meta = { author: "A. Autora" };
 
 // 2. Guardar y reabrir: el texto sobrevive y el archivo es 2.x
-const texto = serializar(p, 1);
+const texto = await serializar(p, 1);
 const abierto = await leerProyecto(texto);
 assert.ok(abierto.ok);
-assert.equal(abierto.value.era1x, false);
+assert.equal(abierto.value.previa, null);
 assert.equal(scenes(abierto.value.project.book)[0].scene.content, "<p>Ana llegó al faro.</p><p>Nadie la esperaba.</p>");
 assert.equal(abierto.value.project.file?.projectId, p.file?.projectId, "misma identidad de proyecto");
 
@@ -39,7 +39,7 @@ assert.ok(toMarkdown(p.book).includes("Ana llegó al faro"), "Markdown conserva 
 // 5. Un proyecto 1.x (sin `format`) se abre, se marca como 1.x y no pierde texto
 const viejo = JSON.stringify({ book: p.book, cards: [], goal: 0, versions: [], log: {}, dailyGoal: 0 });
 const v1 = await leerProyecto(viejo);
-assert.ok(v1.ok && v1.value.era1x, "1.x abierto");
+assert.ok(v1.ok && v1.value.previa === "1.x", "1.x abierto");
 assert.equal(scenes(v1.value.project.book)[0].scene.content, antes);
 
 // 6. Un archivo de un futuro esquema o que no es un proyecto da un error explícito, no una pérdida silenciosa

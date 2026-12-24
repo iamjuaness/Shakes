@@ -1,9 +1,0 @@
-{
-  "shakes": 1,
-  "id": "generador-lugares",
-  "name": "Generador de lugares infinitos",
-  "version": "1.0.0",
-  "description": "Crea lugares sin fin: elige mundo, cultura, tono y clima, o déjalo al azar. Cada lugar contiene otros (reino, ciudad, barrio, taberna, sótano…) y cada uno se explora de nuevo. Con gente, ganchos de trama, rumores y secretos. Guarda lo que quieras como fichas enlazadas.",
-  "tool": "generador-lugares",
-  "main": "main.js"
-}

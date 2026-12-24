@@ -3,14 +3,19 @@
 import { useSyncExternalStore } from "react";
 import { Lang, detectLang, setLang } from "./i18n";
 import { idbGet, idbSet } from "./store";
+import { anotar } from "./diagnostico";
+import { ESPACIOS } from "./espacios";
+import { INICIAL, MARCAS, MARCA_DE, leerResaltar, poner, type Resaltar } from "./resaltar";
 
 export interface Settings {
   lang: Lang;
   theme: "auto" | "light" | "dark";
   copyMinutes: number; // copia automática del proyecto; 0 = desactivada
+  copiasTodas: boolean; // conservar todas las copias diarias; si no, las de 30 días y una por mes de las anteriores
   checkUpdates: boolean; // buscar versión nueva en GitHub al abrir
-  spell: boolean; // corrector ortográfico en el idioma de la obra
-  quiet: boolean; // escribir sin subrayados (ortografía, estilo, repeticiones): se revisa después
+  resaltar: Resaltar; // what the text shows in each workspace: spelling, cards, repetitions… (UNI-08)
+  descanso: boolean; // a session has a rest of 5 minutes each 25 (UNI-03)
+  verTodas: boolean; // also the tools that are for other types of work (FMT-01)
   fontSize: number; // px del texto del editor
   width: number; // ancho máximo de la columna de texto, en px
   tour: boolean; // el recorrido de la primera vez ya se vio
@@ -21,8 +26,10 @@ export interface Settings {
   foco: boolean; // atenúa todo menos el párrafo en que se escribe
   arbol: boolean; // muestra el árbol del manuscrito a la izquierda (WRT-02: paneles a gusto del escritor)
   anchoArbol: number; // ancho del árbol, en px
-  ocultar: string[]; // categorías de subrayado apagadas: "repe" (repeticiones), "muleti" (muletillas), "lint" (estilo)
+  densidad: (typeof DENSIDADES)[number]; // espacio entre los elementos de la interfaz
+  escala: number; // tamaño de la interfaz (1 = normal); el texto del manuscrito tiene el suyo en `fontSize`
 }
+export const DENSIDADES = ["comfortable", "default", "compact"] as const;
 export type Letra = "auto" | "serif" | "sans" | "atkinson" | "opendyslexic";
 export const LETRAS: Record<Letra, string | null> = {
   auto: null, // la del tema
@@ -32,7 +39,7 @@ export const LETRAS: Record<Letra, string | null> = {
   opendyslexic: '"OpenDyslexic", system-ui, sans-serif',
 };
 
-export const DEFAULTS: Settings = { lang: detectLang(), theme: "auto", copyMinutes: 10, checkUpdates: true, spell: true, quiet: false, fontSize: 19, width: 700, tour: false, sencillo: true, letra: "auto", interlineado: 1.75, espaciado: 0, foco: false, arbol: true, anchoArbol: 280, ocultar: [] };
+export const DEFAULTS: Settings = { lang: detectLang(), theme: "auto", copyMinutes: 10, copiasTodas: false, checkUpdates: true, resaltar: INICIAL, descanso: false, verTodas: false, fontSize: 19, width: 700, tour: false, sencillo: true, letra: "auto", interlineado: 1.75, espaciado: 0, foco: false, arbol: true, anchoArbol: 280, densidad: "default", escala: 1 };
 
 let cur: Settings = DEFAULTS;
 const subs = new Set<() => void>();
@@ -41,23 +48,25 @@ const apply = (s: Settings) => { cur = s; setLang(s.lang); subs.forEach((f) => f
 export const getSettings = () => cur;
 export async function loadSettings(): Promise<void> {
   try {
-    const guardados = await idbGet<Partial<Settings>>("settings");
+    const { quiet, ocultar, spell, ...guardados } = (await idbGet<Partial<Settings> & { quiet?: boolean; ocultar?: string[]; spell?: boolean }>("settings")) ?? {};
     // Quien ya usaba Shakes (vio el recorrido) sigue con la interfaz completa; quien llega nuevo empieza en la sencilla.
-    const sencillo = guardados?.sencillo ?? !guardados?.tour;
-    apply({ ...DEFAULTS, ...(guardados ?? {}), sencillo });
-  } catch { apply(DEFAULTS); }
+    const sencillo = guardados.sencillo ?? !guardados.tour;
+    apply({ ...DEFAULTS, ...guardados, sencillo, resaltar: leerResaltar({ ...guardados, quiet, ocultar, spell }) });
+  } catch (e) { anotar("ajustes.leer", e); apply(DEFAULTS); }
 }
 export function saveSettings(patch: Partial<Settings>) {
   apply({ ...cur, ...patch });
-  idbSet("settings", cur).catch(() => {});
+  idbSet("settings", cur).catch((e) => anotar("ajustes.guardar", e));
 }
+// A tool that the user turns on shows its marks in each workspace. Without this, it would look as if the tool did nothing.
+export const mostrarMarcas = (herramienta: string) => saveSettings({ resaltar: poner(cur.resaltar, ESPACIOS, MARCAS.filter((m) => MARCA_DE[m] === herramienta), true) });
 export const useSettings = (): Settings => useSyncExternalStore((f) => { subs.add(f); return () => void subs.delete(f); }, getSettings);
 
-export const getProjectsDir = () => idbGet<any>("projectsDir").catch(() => undefined);
-export const setProjectsDir = (d: any) => idbSet("projectsDir", d).catch(() => {});
+export const getProjectsDir = () => idbGet<any>("projectsDir").catch((e) => anotar("carpeta.leer", e));
+export const setProjectsDir = (d: any) => idbSet("projectsDir", d).catch((e) => anotar("carpeta.guardar", e));
 
-export const getBackupDir = () => idbGet<any>("backupDir").catch(() => undefined);
-export const setBackupDir = (d: any) => idbSet("backupDir", d).catch(() => {});
+export const getBackupDir = () => idbGet<any>("backupDir").catch((e) => anotar("copias.leer", e));
+export const setBackupDir = (d: any) => idbSet("backupDir", d).catch((e) => anotar("copias.guardar", e));
 
 // Tema: «auto» sigue al sistema y cambia en vivo si el sistema cambia. Lo aplica Root en <html data-theme>.
 const oscuro = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;

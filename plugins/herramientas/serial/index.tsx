@@ -1,5 +1,5 @@
-import { L } from "../_comun/idioma";
-import { countWords, scenes, today } from "../../../src/tree";
+import { L } from "../../../src/comun/idioma";
+import { countWords, htmlFinal, scenes, today } from "../../../src/tree";
 import type { ToolHost, ToolPlugin } from "../types";
 import { PLATAFORMAS, calendario, formatear, sumarDias } from "./serial";
 import type { Entrega } from "./serial";
@@ -35,14 +35,13 @@ async function copiar(texto: string, html: boolean) {
 function Panel({ host }: { host: ToolHost }) {
   const id = host.scope.id;
   const a: Ajustes = { plataforma: "wattpad", cada: 7, proximo: today(), caps: {}, ...host.project.ext?.serial?.[id] };
-  const set = (x: Partial<Ajustes>) => host.setProject((p) => ({ ...p, ext: { ...p.ext, serial: { ...p.ext?.serial, [id]: { ...a, ...x } } } }));
+  const set = (x: Partial<Ajustes>) => host.setDatos((d) => ({ ...d, [id]: { ...a, ...x } }));
   const caps = scenes(host.scope).map((s) => s.scene);
   const plat = PLATAFORMAS.find((x) => x.id === a.plataforma) ?? PLATAFORMAS[0];
   const cal = calendario(caps.map((c) => c.id), a.caps, a.proximo, a.cada);
   const fecha = (d: string) => new Date(d + "T12:00").toLocaleDateString(host.lang, { weekday: "short", day: "numeric", month: "short" });
   return (
     <div className="panel serial">
-      <h3>{L("Publicar por entregas", "Serial publishing")}</h3>
       <p className="muted">{L("Copia cada capítulo listo para pegar en la plataforma (con cursivas, sin imágenes) y lleva el calendario de lo que tienes en reserva.", "Copy each chapter ready to paste on the platform (italics kept, no images) and keep track of your backlog.")}</p>
       <div className="row">
         <label className="fld">{L("Dónde publicas", "Where you publish")} <select value={plat.id} onChange={(e) => set({ plataforma: e.target.value })}>{PLATAFORMAS.map((x) => <option key={x.id} value={x.id}>{x.id === "texto" ? L("Texto plano", "Plain text") : x.nombre}</option>)}</select></label>
@@ -61,7 +60,7 @@ function Panel({ host }: { host: ToolHost }) {
               <td>{pub ? `✓ ${fecha(pub)}` : <span className="muted">{fecha(cal.fechas[c.id])}</span>}</td>
               <td className="row">
                 <button onClick={async () => {
-                  try { await copiar(formatear(c.content ?? "", plat.formato), plat.formato === "html"); host.notify(L(`«${c.title}» copiado para ${plat.nombre}`, `“${c.title}” copied for ${plat.nombre}`)); }
+                  try { await copiar(formatear(htmlFinal(c.content), plat.formato), plat.formato === "html"); host.notify(L(`«${c.title}» copiado para ${plat.nombre}`, `“${c.title}” copied for ${plat.nombre}`)); }
                   catch { host.notify(L("⚠ No se pudo copiar al portapapeles.", "⚠ Couldn't copy to the clipboard.")); }
                 }}>{L("Copiar", "Copy")}</button>
                 <button onClick={() => set({ caps: { ...a.caps, [c.id]: { id: c.id, publicado: pub ? undefined : today() } }, ...(!pub && cal.fechas[c.id] === a.proximo ? { proximo: sumarDias(a.proximo, a.cada) } : {}) })}>
@@ -76,4 +75,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const serial: ToolPlugin = { id: "serial", name: "Publicar por entregas", Panel };
+export default { Panel } satisfies ToolPlugin;

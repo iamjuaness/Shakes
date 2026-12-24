@@ -16,6 +16,8 @@ import { elegirImagen } from "./imagen";
 import { saveBlob } from "./fileio";
 import { getLang, t } from "./i18n";
 import type { Key } from "./i18n";
+import { Icon } from "./ui/Icon";
+import { Tabs } from "./ui/Tabs";
 
 function Hoja({ p, m, fuente, familia, numero, guias }: { p?: Pagina; m: Maqueta; fuente: NombreFuente; familia: Familia; numero: number; guias?: { x: number; y: number; w: number; h: number }[] }) {
   if (!p) return <div className="hoja vacia" style={{ aspectRatio: `${m.w} / ${m.h}` }} />;
@@ -132,9 +134,7 @@ export function MaquetaPanel({ obra, lang, guardado, onChange, onPdf, onMeta }: 
   return (
     <div className="maqueta">
       <form className="mq-ajustes" onSubmit={(e) => e.preventDefault()}>
-        <div className="mq-modos" role="tablist">
-          {(["interior", "cubierta"] as const).map((x) => <button key={x} type="button" role="tab" aria-selected={modo === x} className={modo === x ? "on" : ""} onClick={() => setModo(x)}>{t(`mq.${x}`)}</button>)}
-        </div>
+        <Tabs className="segmented" label={t("tab.layout")} value={modo} onChange={(x) => setModo(x as "interior" | "cubierta")} items={(["interior", "cubierta"] as const).map((x) => ({ id: x, label: t(`mq.${x}`) }))} />
         {modo === "cubierta" ? (
           <div className="mq-grupo">
             {sel("cubPapel", [["crema", t("mq.papel.crema")], ["blanco", t("mq.papel.blanco")]])}
@@ -184,14 +184,14 @@ export function MaquetaPanel({ obra, lang, guardado, onChange, onPdf, onMeta }: 
             <div className="pliego cubierta" style={{ aspectRatio: `${cub.m.w} / ${cub.m.h}` }}>
               <Hoja p={cub.m.paginas[0]} m={cub.m} fuente={m.a.fuente} familia={fam.f} numero={0} guias={guias ? cub.guias : undefined} />
             </div>
-            {cub.avisos.length ? <ul className="mq-avisos">{cub.avisos.map((x) => <li key={x}>⚠ {x}</li>)}</ul> : <p className="mq-ok">✓ {t("mq.ok")}</p>}
+            {cub.avisos.length ? <ul className="mq-avisos">{cub.avisos.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="mq-ok">{t("mq.ok")}</p>}
           </>
         ) : (
           <>
             <div className="mq-barra">
-              <button disabled={pl === 0} onClick={() => setPliego(pl - 1)} aria-label={t("mq.prev")}>◀</button>
+              <button disabled={pl === 0} onClick={() => setPliego(pl - 1)} aria-label={t("mq.prev")} title={t("mq.prev")} className="icon"><Icon name="back" /></button>
               <label>{t("mq.page")} <input type="number" min={1} max={total} value={Math.max(1, pl * 2)} onChange={(e) => setPliego(Math.floor((Number(e.target.value) || 1) / 2))} /> / {total}</label>
-              <button disabled={pl >= Math.floor(total / 2)} onClick={() => setPliego(pl + 1)} aria-label={t("mq.next")}>▶</button>
+              <button disabled={pl >= Math.floor(total / 2)} onClick={() => setPliego(pl + 1)} aria-label={t("mq.next")} title={t("mq.next")} className="icon"><Icon name="forward" /></button>
               <span className="spacer" />
               <button className="on" onClick={onPdf}>{t("mq.pdf")}</button>
             </div>
@@ -200,7 +200,7 @@ export function MaquetaPanel({ obra, lang, guardado, onChange, onPdf, onMeta }: 
               <Hoja p={m.m.paginas[pl * 2]} m={m.m} fuente={m.a.fuente} familia={fam.f} numero={pl * 2 + 1} />
             </div>
             <p className="muted">{t("mq.stats", { p: total, w: m.m.palabras, b: r.lomoBlanco.toFixed(1), c: r.lomoCrema.toFixed(1) })}</p>
-            {r.avisos.length ? <ul className="mq-avisos">{r.avisos.map((x) => <li key={x}>⚠ {x}</li>)}</ul> : <p className="mq-ok">✓ {t("mq.ok")}</p>}
+            {r.avisos.length ? <ul className="mq-avisos">{r.avisos.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="mq-ok">{t("mq.ok")}</p>}
           </>
         )}
       </section>

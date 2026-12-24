@@ -2,9 +2,14 @@
 // Un guion (plugin «Guion») es la otra obra posible: guion -> [actos ->] escenas (con el texto).
 // La raíz del proyecto es una obra, o una saga/universo que agrupa obras (las fichas son compartidas por todas).
 // "blank": raíz sin tipo (proyecto en blanco o raíz borrada): admite cualquier nivel como hijo directo.
-import type { EscenaMeta } from "./escena";
+import { limpiar, type DatosEscena } from "./escena.ts";
 import { getLang, t } from "./i18n.ts";
 import { reciprocar } from "./relations.ts";
+import { contar, htmlFinal, mapaDe, textoDe } from "./texto.ts";
+import { nombreTramo, primera, tramos } from "./tramos.ts";
+export { htmlFinal } from "./texto.ts"; // the tools get this module as `shakes/tree`
+export { listaEscenas } from "./tramos.ts";
+export { idTipo, leerTipos, valoresDe } from "./fichas.ts";
 export type Kind = "blank" | "universe" | "saga" | "book" | "script" | "part" | "act" | "chapter" | "scene";
 
 // Tipo de obra: decide cómo se llaman sus piezas (capítulo, poema, entrada, página…) y cómo se edita.
@@ -36,8 +41,8 @@ export interface Node {
   goal?: number; // meta de palabras de la escena
   meta?: Meta; // solo universo/saga/libro/guion
   status?: Status; // estado del capítulo/escena (borrador/revisada/final)
-  escena?: EscenaMeta; // metadatos opcionales de la escena: punto de vista, lugar, presentes, objetivo, conflicto, resultado, notas
-  date?: string; // fecha en la línea de tiempo cronológica (texto libre; ordena lexicográficamente, usar ISO)
+  escenas?: Record<string, DatosEscena>; // the data of each scene of the chapter, by the id of the scene (tramos.ts)
+  inicial?: string; // the id of the first scene, if it is not the id of the chapter
   children: Node[];
 }
 
@@ -50,6 +55,8 @@ export const ACEPTA: Record<Kind, Kind[]> = {
 export const childKind = Object.fromEntries(Object.entries(ACEPTA).map(([k, v]) => [k, v[0] ?? null])) as Record<Kind, Kind | null>;
 export const esContenedor = (k: Kind) => k === "universe" || k === "saga";
 export const esObra = (k: Kind) => k === "book" || k === "script"; // tiene datos editoriales y se exporta sola
+// The work as the reader gets it: each exporter starts here. A page break (MAQ-03) is not on the page yet, and it is never «* * *».
+export const obraFinal = (n: Node): Node => ({ ...n, ...(n.content === undefined ? {} : { content: htmlFinal(n.content).replace(/<hr\b[^>]* data-salto[^>]*>/gi, "") }), children: n.children.map(obraFinal) });
 export const conTexto = (k: Kind) => k === "chapter" || k === "scene"; // donde se escribe
 
 // Nombre de un tipo de nodo según el tipo de obra («Poema», «Entrada», «Página»…); sin formato, el genérico.
@@ -59,6 +66,10 @@ export function etiqueta(kind: Kind, formato?: Formato, mayus = true): string {
   const s = par ? par[getLang() === "en" ? 1 : 0] : t(`kindT.${kind}`);
   return mayus ? s : s.toLowerCase();
 }
+// Same titles, order, status and scenes. The text can be different: the tree on the left shows only the first words of a scene.
+const mismasEscenas = (a: Node, b: Node) => { const x = tramos(a), y = tramos(b); return x.length === y.length && (x.length < 2 || x.every((e, i) => e.id === y[i].id && nombreTramo(e) === nombreTramo(y[i]))); };
+export const mismoArbol = (a: Node, b: Node): boolean => a === b || (a.id === b.id && a.title === b.title && a.kind === b.kind && a.status === b.status && a.meta?.formato === b.meta?.formato && mismasEscenas(a, b)
+  && a.children.length === b.children.length && a.children.every((x, i) => mismoArbol(x, b.children[i])));
 export const formatoDe = (root: Node, id: string): Formato | undefined => { const o = bookOf(root, id); return o?.meta?.formato ?? (o?.kind === "script" ? "film" : o ? "novel" : undefined); };
 
 // Un diario titula cada entrada con la fecha del día.
@@ -75,10 +86,12 @@ export function find(root: Node, id: string): Node | undefined {
   }
 }
 
+// Keeps the identity of each node with no change below it (REN-01). The caches per node and `React.memo` depend on this.
+const conHijos = (n: Node, children: Node[]): Node => (children.length === n.children.length && children.every((c, i) => c === n.children[i]) ? n : { ...n, children });
+
 // Devuelve un árbol nuevo con el nodo `id` modificado por `fn` (inmutable, para React).
 export function update(root: Node, id: string, fn: (n: Node) => Node): Node {
-  if (root.id === id) return fn(root);
-  return { ...root, children: root.children.map((c) => update(c, id, fn)) };
+  return root.id === id ? fn(root) : conHijos(root, root.children.map((c) => update(c, id, fn)));
 }
 
 export function addChild(root: Node, parentId: string, want?: Kind): [Node, Node | null] {
@@ -90,16 +103,32 @@ export function addChild(root: Node, parentId: string, want?: Kind): [Node, Node
 }
 
 export function remove(root: Node, id: string): Node {
-  return { ...root, children: root.children.filter((c) => c.id !== id).map((c) => remove(c, id)) };
+  return conHijos(root, root.children.filter((c) => c.id !== id).map((c) => remove(c, id)));
 }
 
-export function countWords(html = ""): number {
-  const text = html.replace(/<[^>]+>/g, " ").trim();
-  return text ? text.split(/\s+/).length : 0;
+// El padre de un nodo y su posición entre los hermanos. null: es la raíz o no está.
+export function lugarDe(root: Node, id: string): { padreId: string; indice: number } | null {
+  const indice = root.children.findIndex((c) => c.id === id);
+  if (indice >= 0) return { padreId: root.id, indice };
+  for (const c of root.children) { const x = lugarDe(c, id); if (x) return x; }
+  return null;
+}
+export const en = <T,>(l: T[], i: number, x: T): T[] => [...l.slice(0, i), x, ...l.slice(i)];
+// Pone un nodo en su sitio. Si su padre ya no existe, va al final del último grupo que admite ese tipo (en un libro, el libro).
+export function insertar(root: Node, nodo: Node, padreId?: string, indice = Infinity): Node {
+  const admite = (n: Node): Node | undefined => (ACEPTA[n.kind].includes(nodo.kind) ? n : n.children.map(admite).filter((x) => x).pop());
+  const padre = padreId ? find(root, padreId) : undefined, destino = padre ?? admite(root) ?? root;
+  return update(root, destino.id, (n) => ({ ...n, children: en(n.children, padre ? indice : Infinity, nodo) }));
 }
 
+export const countWords = (html = ""): number => contar(textoDe(html));
+
+// The tree is immutable, thus the total of a node never changes (REN-02). Do not write in a node after you count it.
+const totales = new WeakMap<Node, number>();
 export function totalWords(n: Node): number {
-  return countWords(n.content) + n.children.reduce((s, c) => s + totalWords(c), 0);
+  let s = totales.get(n);
+  if (s === undefined) totales.set(n, (s = countWords(n.content) + n.children.reduce((a, c) => a + totalWords(c), 0)));
+  return s;
 }
 
 // Libro nuevo: un capítulo (o poema, entrada…) listo para escribir; las partes se añaden si se quieren.
@@ -114,7 +143,7 @@ export function sampleScript(formato?: Formato): Node {
 }
 
 function insertBefore(root: Node, targetId: string, n: Node): Node {
-  return { ...root, children: root.children.flatMap((c) => (c.id === targetId ? [n, c] : [insertBefore(c, targetId, n)])) };
+  return conHijos(root, root.children.flatMap((c) => (c.id === targetId ? [n, c] : [insertBefore(c, targetId, n)])));
 }
 
 // Mueve `id` sobre `targetId`: dentro si el destino acepta ese tipo de hijo, antes si es del mismo tipo; si no, no hace nada.
@@ -134,7 +163,7 @@ export const NOTA = /<span\b[^>]*data-pie="([^"]*)"[^>]*>(?:<\/span>)?/g;
 export const textoNota = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
 export function htmlToMd(html = ""): string {
   const listas: (number | null)[] = []; // una entrada por lista abierta: su número actual, o null si es de viñetas
-  return html
+  return htmlFinal(html)
     .replace(NOTA, (_, n) => `^[${textoNota(n).replace(/[<>]/g, "")}]`)
     .replace(/<img\b[^>]*>/gi, (m) => `*[${m.match(/alt="([^"]*)"/)?.[1] || "imagen"}]*\n\n`)
     .replace(/<table\b[^>]*>([\s\S]*?)<\/table>/gi, (_, t: string) => [...t.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((f, i) => {
@@ -156,7 +185,7 @@ export function htmlToMd(html = ""): string {
     })
     .replace(/<blockquote\b[^>]*>/gi, "\u0001").replace(/<\/blockquote>/gi, "\u0002\n\n")
     .replace(/<br\s*\/?>/gi, "  \n")
-    .replace(/<hr\s*\/?>/gi, "\n\n* * *\n\n")
+    .replace(/<hr\b[^>]*>/gi, "\n\n* * *\n\n")
     .replace(/<\/(p|li|ul|ol)>/gi, "\n\n")
     .replace(/<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&")
@@ -190,13 +219,16 @@ export interface Link { to: string; label: string }
 export const CHAR_SHORT = ["age", "job", "origin"] as const; // una línea
 export const CHAR_LONG = ["virtues", "flaw", "backstory", "lie", "arc", "trait"] as const; // varias líneas
 export type CharField = (typeof CHAR_SHORT)[number] | (typeof CHAR_LONG)[number];
-export interface Card extends Partial<Record<CharField, string>> { id: string; type: CardType; name: string; alias?: string; sex?: "f" | "m"; notes: string; links?: Link[]; x?: number; y?: number } // alias: apodos o nombres cortos separados por comas
+export interface Card extends Partial<Record<CharField, string>> { id: string; type: CardType; name: string; alias?: string; sex?: "f" | "m"; notes: string; links?: Link[]; x?: number; y?: number; tipo?: string; campos?: Record<string, string>; etiquetas?: string[]; imagen?: string } // alias: apodos o nombres cortos separados por comas
+// tipo: the id of a type that the user made (FIC-01, fichas.ts). `type` is then the base of that type. imagen: a JPEG as a data URL.
 export interface Version { id: string; at: string; label: string; auto?: boolean; book: Node; cards: Card[] }
 export interface DayLog { start: number; end: number }
 // ext: datos de plugins, por id de herramienta. lang: idioma en que está escrita la obra (corrector); last: lo último que se abrió.
 // file: identidad del proyecto en disco (formato 2.x). `revision` es la última que se escribió; las versiones viven en un almacén aparte (D3).
-export interface FileMeta { projectId: string; revision: number; extensions: Record<string, unknown> }
-export const nuevaMeta = (): FileMeta => ({ projectId: crypto.randomUUID(), revision: 0, extensions: {} });
+// esquema: the format of the data in memory and in IndexedDB. Without it, the project is from the 2.x: the migration must run (migrar.ts).
+export const ESQUEMA = 3;
+export interface FileMeta { projectId: string; revision: number; extensions: Record<string, unknown>; esquema?: number }
+export const nuevaMeta = (): FileMeta => ({ projectId: crypto.randomUUID(), revision: 0, extensions: {}, esquema: ESQUEMA });
 const metaValida = (m: any): FileMeta | undefined => (m && typeof m.projectId === "string" && m.projectId && Number.isInteger(m.revision) && m.extensions && typeof m.extensions === "object" ? m : undefined);
 export interface Project { book: Node; cards: Card[]; goal: number; versions: Version[]; log: Record<string, DayLog>; dailyGoal: number; ext?: Record<string, any>; lang?: string; last?: string; file?: FileMeta }
 
@@ -226,11 +258,17 @@ function fundir(ch: Node): Node {
   const conLetra = (h?: string) => !!h && h.replace(/<[^>]+>/g, "").trim() !== "";
   const st = ss.map((s) => s.status).filter((x): x is Status => !!x).sort((a, b) => AVANCE[a] - AVANCE[b])[0]; // el menos avanzado
   const goal = ss.reduce((n, s) => n + (s.goal ?? 0), ch.goal ?? 0);
+  // Each old scene stays a scene, with its id, its title and its data. One without text does not: its data go to the first scene.
+  const todas = [ch, ...ss], partes = todas.filter((s) => conLetra(s.content)), lista = partes.length ? partes : [ch], inicial = primera(lista[0]);
+  const suyos = (s: Node): DatosEscena => ({ ...(s === ch ? {} : { titulo: s.title, resumen: s.summary, estado: s.status, meta: s.goal }), ...s.escenas?.[primera(s)] });
+  const escenas: Record<string, DatosEscena> = Object.assign({}, ...lista.map((s) => ({ ...s.escenas, [primera(s)]: suyos(s) })));
+  escenas[inicial] = Object.assign({}, ...todas.filter((s) => !lista.includes(s)).reverse().map((s) => s.escenas?.[primera(s)]), limpiar(escenas[inicial]));
+  const { inicial: _, escenas: __, ...base } = ch, llenas = Object.entries(escenas).flatMap(([k, d]) => { const x = limpiar(d); return x ? [[k, x]] : []; });
   return {
-    ...ch,
-    content: [ch.content, ...ss.map((s) => s.content)].filter(conLetra).join("<hr>"),
+    ...base, ...(inicial !== ch.id ? { inicial } : {}), ...(llenas.length ? { escenas: Object.fromEntries(llenas) } : {}),
+    content: partes.map((s, i) => (i ? `<hr data-escena="${primera(s).replace(/["&<>]/g, "")}">` : "") + s.content).join(""),
     summary: [ch.summary, ...ss.map((s) => s.summary)].filter((x) => x?.trim()).join("\n") || undefined,
-    goal: goal || undefined, status: ch.status ?? st, date: ch.date ?? ss.find((s) => s.date)?.date,
+    goal: goal || undefined, status: ch.status ?? st,
     children: ch.children.filter((c) => c.kind !== "scene"),
   };
 }
@@ -283,12 +321,35 @@ export function restore(p: Project, id: string): Project {
   return { ...snapshot(p, t("snap.beforeRestore"), true), book: aCapitulos(v.book), cards: v.cards };
 }
 
+// Trae un solo capítulo de una versión: su título y su texto. Si se había borrado, vuelve a su sitio.
+export function restaurarCapitulo(p: Project, version: string, id: string): Project {
+  const v = p.versions.find((x) => x.id === version), n = v && find(v.book, id);
+  if (!n) return p;
+  const lugar = lugarDe(v.book, id);
+  const book = find(p.book, id) ? update(p.book, id, (x) => ({ ...x, title: n.title, content: n.content, ...(n.inicial ? { inicial: n.inicial } : {}), ...(n.escenas ? { escenas: { ...n.escenas, ...x.escenas } } : {}) })) : insertar(p.book, { ...n, children: [] }, lugar?.padreId, lugar?.indice);
+  return { ...snapshot(p, t("snap.beforeRestore"), true), book };
+}
+export function restaurarFichas(p: Project, version: string): Project {
+  const v = p.versions.find((x) => x.id === version);
+  return v ? { ...snapshot(p, t("snap.beforeRestore"), true), cards: v.cards } : p;
+}
+
 export interface Scene { scene: Node; path: string }
 
 // Unidades de texto en orden de lectura: capítulos de un libro o escenas de un guion (el nombre viene de cuando todo eran escenas).
 export function scenes(n: Node, path = "", raiz = true): Scene[] {
   const here = raiz && (esObra(n.kind) || esContenedor(n.kind)) ? "" : path ? `${path} › ${n.title}` : n.title; // el título de la raíz no va en la ruta
   return conTexto(n.kind) ? [{ scene: n, path }] : n.children.flatMap((c) => scenes(c, here, false));
+}
+
+// From the root to the parent of the node.
+export function ancestros(n: Node, id: string): Node[] {
+  for (const c of n.children) {
+    if (c.id === id) return [n];
+    const r = ancestros(c, id);
+    if (r.length) return [n, ...r];
+  }
+  return [];
 }
 
 export const firstScene = (n: Node): Node | undefined => (conTexto(n.kind) ? n : n.children.map(firstScene).find(Boolean));
@@ -300,14 +361,6 @@ export function bookOf(root: Node, id: string): Node | undefined {
 }
 // Convierte el proyecto en una saga/universo: la raíz actual pasa a ser su primer libro.
 export const wrapIn = (root: Node, kind: "saga" | "universe", title: string): Node => ({ ...newNode(kind, 1), title, children: [root] });
-
-// Orden cronológico: por fecha; sin fecha al final, conservando el orden narrativo (sort estable).
-export function chronological(list: Scene[]): Scene[] {
-  return [...list].sort((a, b) => {
-    const x = a.scene.date, y = b.scene.date;
-    return x && y ? (x < y ? -1 : x > y ? 1 : 0) : x ? -1 : y ? 1 : 0;
-  });
-}
 
 const STOP = new Set(("para como pero porque cuando donde desde entre hasta sobre este esta esto estos estas aquel aquella aquello tenía había fue era son muy más también sino cada todo toda todos todas hacia sin con por los las del que una uno unos unas ese esa eso esos esas ellos ellas ella él nos les sus mis tus nuestro vuestro alguno alguna ninguno otro otra otros otras mismo misma así aún ahora antes después luego entonces siempre nunca todavía bien mal solo sola tan tanto cuanto quien quién cual cuál qué cómo dónde cuándo ser estar tener haber hacer poder decir ir ver dar saber querer llegar pasar deber poner parecer quedar creer hablar llevar dejar seguir encontrar llamar venir pensar salir volver tomar conocer vivir sentir tratar mirar contar empezar esperar buscar existir entrar trabajar escribir perder producir ocurrir entender pedir recibir recordar terminar permitir aparecer conseguir comenzar servir sacar necesitar mantener resultar leer caer cambiar presentar crear abrir considerar oír acabar convertir ganar formar traer partir morir aceptar realizar suponer comprender lograr explicar preguntar tocar reconocer estudiar alcanzar nacer dirigir correr utilizar pagar ayudar gustar jugar escuchar cumplir ofrecer descubrir levantar intentar the and that with have this from they were their there what when which").split(" "));
 
@@ -345,7 +398,7 @@ export function analyze(text: string, names: string[] = []): Style {
   const top = (m: Map<string, number>, n: number) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n);
   const avg = sentences.length ? words.length / sentences.length : 0;
   return {
-    words: words.length,
+    words: contar(text), // el mismo número que la barra de estado
     sentences: sentences.length,
     avgSentence: Math.round(avg * 10) / 10,
     longest: Math.max(0, ...sentences),
@@ -357,15 +410,20 @@ export function analyze(text: string, names: string[] = []): Style {
   };
 }
 
-export const plainText = (n: Node): string => [conTexto(n.kind) ? (n.content ?? "").replace(/<\/(p|h\d|li)>/gi, ". ").replace(/<[^>]+>/g, " ") : "", ...n.children.map(plainText)].join(" ");
+// Texto para `analyze`: cada bloque termina en punto, para que un título o un verso no se una a la frase siguiente.
+export const prosa = (n: Node): string => [conTexto(n.kind) ? textoDe(htmlFinal(n.content).replace(/(?=<\/(?:p|h\d|li)>)/gi, ".")) : "", ...n.children.map(prosa)].join("\n");
+
+// No cambies esta función: la huella SHA-256 de los informes del plugin «proceso» sale de su resultado. Para lo demás usa `textoDe`.
+// `htmlFinal` only takes out the marks of the format 3. The result for a text of the 2.x is the same, before and after its migration.
+export const plainText = (n: Node): string => [conTexto(n.kind) ? htmlFinal(n.content).replace(/<\/(p|h\d|li)>/gi, ". ").replace(/<[^>]+>/g, " ") : "", ...n.children.map(plainText)].join(" ");
 
 // Porcentaje de palabras en párrafos de diálogo (empiezan por raya o comillas).
 export function dialogueShare(n: Node): number {
   let dlg = 0, all = 0;
   for (const { scene } of scenes(n)) {
-    for (const m of (scene.content ?? "").matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
-      const t = m[1].replace(/<[^>]+>/g, "").trim();
-      const c = countWords(t);
+    for (const m of htmlFinal(scene.content).matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
+      const t = textoDe(m[1]).trim();
+      const c = contar(t);
       all += c;
       if (/^[—–\-«“"]/.test(t)) dlg += c;
     }
@@ -376,20 +434,6 @@ export function dialogueShare(n: Node): number {
 // ---------- Búsqueda y reemplazo ----------
 const esc = (q: string) => q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-export interface Hit { scene: Node; path: string; snippet: string; count: number }
-
-export function search(book: Node, q: string): Hit[] {
-  if (!q.trim()) return [];
-  const re = new RegExp(esc(q), "giu");
-  return scenes(book).flatMap(({ scene, path }) => {
-    const text = plainText(scene).replace(/\s+/g, " ");
-    const all = [...text.matchAll(re)];
-    if (!all.length) return [];
-    const i = all[0].index!;
-    return [{ scene, path, count: all.length, snippet: (i > 30 ? "…" : "") + text.slice(Math.max(0, i - 30), i + q.length + 50).trim() }];
-  });
-}
-
 // Búsqueda con opciones (panel Buscar). `palabra`: solo palabras completas; `caso`: distingue mayúsculas.
 export interface BuscarOpc { caso?: boolean; palabra?: boolean }
 export function patron(q: string, o: BuscarOpc = {}): RegExp | null {
@@ -397,9 +441,8 @@ export function patron(q: string, o: BuscarOpc = {}): RegExp | null {
   return new RegExp(o.palabra ? `(?<![\\p{L}\\p{N}_])${esc(q)}(?![\\p{L}\\p{N}_])` : esc(q), o.caso ? "gu" : "giu");
 }
 // Texto de cada párrafo (o título, elemento de lista…) de un HTML, como lo ve el editor: así el n-ésimo resultado coincide.
-const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: "\u00a0" };
 export const bloquesTexto = (html: string): string[] =>
-  html.split(/<\/(?:p|h\d|li|pre)>/i).map((b) => b.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, e) => ENT[e])).filter(Boolean);
+  htmlFinal(html).split(/<\/(?:p|h\d|li|pre)>/i).map((b) => textoDe(b).replace(/^\n+/, "")).filter(Boolean);
 export interface Coincidencia { scene: Node; path: string; n: number; antes: string; texto: string; despues: string }
 // Todas las coincidencias del libro, en orden; `n` = número de la coincidencia dentro de su capítulo.
 export function coincidencias(book: Node, q: string, o: BuscarOpc = {}, max = 1000): Coincidencia[] {
@@ -418,22 +461,40 @@ export function coincidencias(book: Node, q: string, o: BuscarOpc = {}, max = 10
 
 // Reemplaza solo en el texto, nunca dentro de etiquetas HTML. Devuelve [libro nuevo, nº de reemplazos].
 // El texto se compara ya decodificado (como lo ve el panel Buscar) y el reemplazo se escapa: «<» o «&» no rompen el HTML.
-const aHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/ /g, "&nbsp;");
-export function replaceAll(book: Node, q: string, r: string, o: BuscarOpc = {}): [Node, number] {
-  const re = patron(q, o);
+// A result can have tags inside (half of it in italics, or with a comment): the tags stay, and the new text goes where the old one started.
+// `marca`: the ids of the change when the revision is on (REV-01). The old text stays as deleted, and the new one is marked as inserted.
+const aHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\u00a0/g, "&nbsp;");
+export function replaceAll(book: Node, q: string, r: string, o: BuscarOpc = {}, marca?: () => { del: string; ins: string }): [Node, number] {
+  const re = patron(q, o), nuevo = aHtml(r);
   if (!re) return [book, 0];
   let count = 0;
-  const enTexto = (text: string) => {
-    const plano = text.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, e) => ENT[e]);
-    let n = 0;
-    const nuevo = plano.replace(re, () => (n++, r));
-    count += n;
-    return n ? aHtml(nuevo) : text; // sin coincidencias, el tramo queda tal cual
+  const enBloque = (html: string) => {
+    if (!textoDe(html).match(re)) return html; // sin coincidencias, el tramo queda tal cual
+    const { texto, origen } = mapaDe(html);
+    let out = "", i = 0;
+    for (const m of texto.matchAll(re)) {
+      if (!m[0]) continue;
+      count++;
+      const ids = marca?.();
+      out += html.slice(i, (i = origen[m.index!])) + (ids ? "" : nuevo);
+      let viejo = "";
+      const cerrar = () => { if (viejo) out += `<del data-r="${ids!.del}">${viejo}</del>`; viejo = ""; };
+      for (let k = m.index!; k < m.index! + m[0].length; k++) {
+        const p = origen[k], fin = p + (html[p] === "<" ? 0 : html.slice(p, p + 12).match(/^&[#\w]+;/)?.[0].length ?? 1);
+        if (p > i) { cerrar(); out += html.slice(i, p); }
+        if (ids) viejo += html.slice(p, fin);
+        i = Math.max(i, fin);
+      }
+      cerrar();
+      if (ids && nuevo) out += `<ins data-r="${ids.ins}">${nuevo}</ins>`;
+    }
+    return out + html.slice(i);
   };
-  const go = (n: Node): Node =>
-    conTexto(n.kind)
-      ? { ...n, content: (n.content ?? "").replace(/(<[^>]*>)|([^<]+)/g, (_, tag, text) => (tag ? tag : enTexto(text))) }
-      : { ...n, children: n.children.map(go) };
+  const go = (n: Node): Node => {
+    if (!conTexto(n.kind)) return conHijos(n, n.children.map(go));
+    const antes = count, content = (n.content ?? "").split(/(?<=<\/(?:p|h\d|li|pre)>)/i).map(enBloque).join("");
+    return count === antes ? n : { ...n, content };
+  };
   return [go(book), count];
 }
 
@@ -442,11 +503,23 @@ export const namesOf = (c: { name: string; alias?: string }): string[] =>
   [...new Set([c.name, ...(c.alias ?? "").split(",")].map((s) => s.trim()).filter(Boolean))];
 
 // Escenas donde aparece una ficha (por nombre o apodo, palabra completa).
+// The answer stays with the chapter, one for each pattern. The plain text of the last chapter stays too: one chapter is asked for all the cards.
+const vistas = new WeakMap<Node, Map<string, boolean>>();
+let ultimo: { n: Node; texto: string } | undefined;
 export function mentions(book: Node, name: string, alias = ""): Scene[] {
   const names = namesOf({ name, alias });
   if (!names.length) return [];
-  const re = new RegExp(`(?<![\\p{L}\\d])(?:${names.map(esc).join("|")})(?![\\p{L}\\d])`, "iu");
-  return scenes(book).filter(({ scene }) => re.test(plainText(scene)));
+  const fuente = `(?<![\\p{L}\\d])(?:${names.map(esc).join("|")})(?![\\p{L}\\d])`, re = new RegExp(fuente, "iu");
+  return scenes(book).filter(({ scene }) => {
+    let m = vistas.get(scene);
+    if (!m) vistas.set(scene, (m = new Map()));
+    let si = m.get(fuente);
+    if (si === undefined) {
+      if (ultimo?.n !== scene) ultimo = { n: scene, texto: textoDe(scene.content) };
+      m.set(fuente, (si = re.test(ultimo.texto)));
+    }
+    return si;
+  });
 }
 
 // ---------- Estructura ----------
@@ -454,7 +527,7 @@ export function mentions(book: Node, name: string, alias = ""): Scene[] {
 export function shift(root: Node, id: string, dir: -1 | 1): Node {
   const go = (n: Node): Node => {
     const i = n.children.findIndex((c) => c.id === id);
-    if (i < 0) return { ...n, children: n.children.map(go) };
+    if (i < 0) return conHijos(n, n.children.map(go));
     const j = i + dir;
     if (j < 0 || j >= n.children.length) return n;
     const cs = [...n.children];
@@ -531,6 +604,12 @@ export function logWords(log: Record<string, DayLog>, day: string, words: number
   return { ...log, [day]: { start: d?.start ?? words, end: words } };
 }
 
+// The project with the words of today. On the first change of a day, the day starts with the words that the book had before it.
+export function conDia(q: Project, antes: Project, day = today()): Project {
+  const log = logWords(q.log[day] ? q.log : logWords(q.log, day, totalWords(q.log === antes.log ? antes.book : q.book)), day, totalWords(q.book));
+  return log === q.log ? q : { ...q, log };
+}
+
 export const writtenOn = (log: Record<string, DayLog>, day: string) => Math.max(0, (log[day]?.end ?? 0) - (log[day]?.start ?? 0));
 
 // ---------- Comparar versiones ----------
@@ -543,7 +622,7 @@ export function diffVersions(old: Node, cur: Node): Diff {
   return {
     added: [...b].filter(([id]) => !a.has(id)).map(([, s]) => s),
     removed: [...a].filter(([id]) => !b.has(id)).map(([, s]) => s),
-    changed: [...b].filter(([id, s]) => a.has(id) && (a.get(id)!.scene.content !== s.scene.content || a.get(id)!.scene.title !== s.scene.title)).map(([, s]) => s),
+    changed: [...b].filter(([id, s]) => a.has(id) && (htmlFinal(a.get(id)!.scene.content) !== htmlFinal(s.scene.content) || a.get(id)!.scene.title !== s.scene.title)).map(([, s]) => s),
     wordDelta: totalWords(cur) - totalWords(old),
   };
 }

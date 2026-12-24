@@ -1,6 +1,6 @@
-import { L } from "../_comun/idioma";
+import { L } from "../../../src/comun/idioma";
 import { useState } from "react";
-import { elegir } from "../_comun/guardar";
+import { elegir } from "../../../src/comun/guardar";
 import type { ToolHost, ToolPlugin } from "../types";
 
 interface Datos { img?: string; pins: Record<string, { x: number; y: number }> } // x, y: fracción 0-1 de la imagen
@@ -8,7 +8,7 @@ const MAX = 4_000_000; // la imagen va dentro del .shks
 
 function Panel({ host }: { host: ToolHost }) {
   const d: Datos = host.project.ext?.["mapa-lugares"] ?? { pins: {} };
-  const save = (n: Datos) => host.setProject((p) => ({ ...p, ext: { ...p.ext, "mapa-lugares": n } }));
+  const save = (n: Datos) => host.setDatos(() => n);
   const [sel, setSel] = useState<string | null>(null);
   const places = host.cards.filter((c) => c.type === "place");
   async function pick() {
@@ -48,4 +48,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const mapaLugares: ToolPlugin = { id: "mapa-lugares", name: "Mapa de lugares", Panel };
+export default { Panel } satisfies ToolPlugin;

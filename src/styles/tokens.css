@@ -1,0 +1,126 @@
+/* Design tokens: the only file with literal colours, sizes, times and layers. `tokens.test.ts` checks it.
+   A theme (plugins/temas) can replace the variables in THEME_VARS (src/plugins.ts). The others derive from them. */
+:root {
+  /* Surfaces: page (where you write and read), panel (frame around it), surface (what floats or takes input). */
+  --bg: #fdfcfe;
+  --panel: #f3f1f6;
+  --surface: #ffffff;
+  --line: #e1dde8;
+  --text: #221f2b;
+  --muted: #615b71;
+  /* One accent. It marks the current place and the main action, and nothing else. */
+  --accent: #5636b8;
+  --accent-soft: #ece7f8;
+  --on-accent: #ffffff;
+  /* Meaning: saved, attention, error or loss, information. */
+  --success: #22683f;
+  --warning: #825300;
+  --danger: #a8282d;
+  --info: #265a96;
+  /* Marks inside the manuscript. */
+  --mark-find: #ffe066;
+  --mark-find-text: #1f1b2d;
+  --mark-note: rgb(240 200 40 / 28%);
+  --mark-repeat: rgb(160 100 220 / 20%);
+  --mark-filler: rgb(230 150 40 / 24%);
+  --mark-long: rgb(217 90 60 / 14%);
+  --mark-type: rgb(120 120 120 / 22%);
+  --mark-deleted: rgb(210 60 60 / 18%);
+  --mark-added: rgb(40 150 80 / 20%);
+  --mark-adverb: #c08a00;
+  --mark-passive: #4a8ad9;
+  --mark-opening: #2e8b57;
+  --mark-vague: #8a6fd0;
+  /* Printed page: paper and ink stay the same in the dark theme. */
+  --paper: #ffffff;
+  --ink: #111111;
+  --guide: #ff3b7f;
+  /* Covers of the start screen: cloth binding. Each kind of work sets its hue in `--h`. */
+  --cover-ink: #fbf7ee;
+  --cover-s: 26%;
+  --cover-l: 36%;
+  /* Samples of the light and dark modes in the settings. They show the values above, in any mode. */
+  --swatch-light: linear-gradient(90deg, #f3f1f6 0 30%, #fdfcfe 30%);
+  --swatch-dark: linear-gradient(90deg, #111014 0 30%, #17161b 30%);
+  --swatch-dark-page: #17161b;
+  --scrim: rgb(20 16 30 / 45%);
+  --shadow: 0 1px 2px rgb(30 20 60 / 8%), 0 8px 28px rgb(30 20 60 / 14%);
+
+  /* Derived colours. They follow any theme. */
+  --control-line: color-mix(in srgb, var(--text) 50%, var(--surface));
+  --hover: color-mix(in srgb, var(--text) 7%, transparent);
+  --success-soft: color-mix(in srgb, var(--success) 12%, var(--surface));
+  --warning-soft: color-mix(in srgb, var(--warning) 12%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  --info-soft: color-mix(in srgb, var(--info) 12%, var(--surface));
+
+  /* Typefaces: interface, titles, manuscript, code. */
+  --font-ui: var(--font, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif);
+  --font-title: var(--font, "EB Garamond", Georgia, "Iowan Old Style", serif);
+  --font-prose: var(--editor-font, var(--font, Georgia, "Iowan Old Style", "Palatino Linotype", serif));
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* Type scale. 1rem is 14 px at normal interface size. */
+  --text-s: 0.857rem; /* 12 px: labels and counters */
+  --text-m: 0.929rem; /* 13 px: controls and lists */
+  --text-l: 1rem; /* 14 px: running text of the interface */
+  --text-xl: 1.214rem; /* 17 px: section titles */
+  --text-2xl: 1.857rem; /* 26 px: module titles */
+  --text-3xl: 2.429rem; /* 34 px: chapter title and greeting */
+
+  /* Spacing: multiples of 4 px. `--density` and `--ui-scale` come from the settings. */
+  --density: 1;
+  --s1: calc(0.286rem * var(--density));
+  --s2: calc(0.571rem * var(--density));
+  --s3: calc(0.857rem * var(--density));
+  --s4: calc(1.143rem * var(--density));
+  --s5: calc(1.714rem * var(--density));
+  --s6: calc(2.286rem * var(--density));
+  --control: calc(2.143rem * var(--density)); /* 30 px: height of buttons and fields */
+  --page-pad: var(--s6);
+  --page-w: 62rem; /* the readable width of a page; a module can change it */
+  --panel-w: 21.5rem;
+
+  --radius: 6px;
+  --radius-s: calc(var(--radius) * 0.67);
+  --radius-l: calc(var(--radius) * 1.67);
+  --round: 999px;
+
+  /* Motion: only to show where something comes from. Base.css sets both to zero with reduced motion. */
+  --fast: 120ms;
+  --slow: 220ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layers, from back to front. A <dialog> is above all of them: the browser puts it in the top layer. */
+  --z-sticky: 5;
+  --z-float: 20;
+  --z-drawer: 30;
+  --z-menu: 40;
+  --z-tour: 50;
+  --z-skip: 60;
+}
+:root[data-theme="dark"] {
+  --bg: #17161b;
+  --panel: #111014;
+  --surface: #1f1d25;
+  --line: #322f3b;
+  --text: #e4e1ea;
+  --muted: #a5a0b2;
+  --accent: #b3a0ff;
+  --accent-soft: #2b2540;
+  --on-accent: #17131f;
+  --success: #7ccb9b;
+  --warning: #e2b45f;
+  --danger: #f1948f;
+  --info: #8dbaf0;
+  --mark-adverb: #d9a400;
+  --mark-opening: #4fb37d;
+  --mark-vague: #a68fe6;
+  --cover-l: 30%;
+  --scrim: rgb(0 0 0 / 60%);
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 10px 32px rgb(0 0 0 / 50%);
+}
+:root[data-density="comfortable"] { --density: 1.2; }
+:root[data-density="compact"] { --density: 0.82; }
+/* A finger needs 44 px. */
+@media (pointer: coarse) { :root { --control: max(44px, calc(2.143rem * var(--density))); } }
+@media (max-width: 760px) { :root { --page-pad: var(--s4); } }

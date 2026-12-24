@@ -1,5 +1,5 @@
-import { L } from "../_comun/idioma";
-import { guardar } from "../_comun/guardar";
+import { L } from "../../../src/comun/idioma";
+import { guardar } from "../../../src/comun/guardar";
 import { Extension } from "@tiptap/react";
 import { Plugin } from "@tiptap/pm/state";
 import { plainText, scenes, today, totalWords } from "../../../src/tree";
@@ -15,7 +15,7 @@ function volcar(host: ToolHost) {
   const d = B.d, pegados = B.pegados;
   B.d = { tecleado: 0, pegado: 0, borrado: 0, minutos: 0 };
   B.pegados = [];
-  host.setProject((p) => ({ ...p, ext: { ...p.ext, proceso: anotar(p.ext?.proceso, today(), d, pegados) } }));
+  host.setDatos((r) => anotar(r, today(), d, pegados));
 }
 
 const Registrar = (host: () => ToolHost) => Extension.create({
@@ -65,8 +65,7 @@ function Panel({ host }: { host: ToolHost }) {
   }
   return (
     <div className="panel proceso">
-      <h3>{L("Registro del proceso", "Process record")}</h3>
-      <p className="muted">{L("Mientras este plugin esté instalado, Shakes anota en tu proyecto cuánto tecleas, pegas y borras cada día, y los minutos con actividad. No guarda lo que escribes ni sale de tu equipo.", "While this plugin is installed, Shakes notes in your project how much you type, paste and delete each day, and the minutes with activity. It doesn't store what you write and nothing leaves your computer.")}</p>
+      <p className="muted">{L("Mientras esta herramienta esté encendida, Shakes anota en tu proyecto cuánto tecleas, pegas y borras cada día, y los minutos con actividad. No guarda lo que escribes ni sale de tu equipo.", "While this tool is on, Shakes notes in your project how much you type, paste and delete each day, and the minutes with activity. It doesn't store what you write and nothing leaves your computer.")}</p>
       <p><strong>{L("No prueba autoría ni detecta IA: enseña tu proceso a quien te lo pida (editorial, concurso, docente).", "It doesn't prove authorship or detect AI: it shows your process to whoever asks (publisher, contest, teacher).")}</strong></p>
       {!r || !t ? <p>{L("Aún no hay nada registrado. Escribe un poco y vuelve.", "Nothing recorded yet. Write a bit and come back.")}</p> : <>
         <p>{L(`Desde el ${r.desde}: ${n(t.tecleado)} caracteres tecleados (${t.pctTecleado} %), ${n(t.pegado)} pegados, ${n(t.borrado)} borrados, ${n(t.minutos)} minutos activos en ${t.dias} ${t.dias === 1 ? "día" : "días"}.`, `Since ${r.desde}: ${n(t.tecleado)} characters typed (${t.pctTecleado}%), ${n(t.pegado)} pasted, ${n(t.borrado)} deletions, ${n(t.minutos)} active minutes over ${t.dias} ${t.dias === 1 ? "day" : "days"}.`)}</p>
@@ -80,4 +79,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const proceso: ToolPlugin = { id: "proceso", name: "Registro del proceso", extensions: (host) => [Registrar(host)], Panel };
+export default { extensions: (host) => [Registrar(host)], Panel } satisfies ToolPlugin;

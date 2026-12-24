@@ -2,7 +2,7 @@
 // (seleccionar texto y reaccionar, comentar el capítulo, marcar dónde dejó de leer) y devolver un .json con sus notas.
 // Shakes junta las respuestas de varios lectores en los comentarios del proyecto. Sin servidor: todo viaja en archivos.
 // Test: node src/beta.test.ts
-import { scenes } from "./tree.ts";
+import { htmlFinal, scenes } from "./tree.ts";
 import type { Node } from "./tree.ts";
 import type { Comentario } from "./revision.ts";
 
@@ -24,7 +24,7 @@ const TX = {
 export function htmlLectores(obra: Node, lang: "es" | "en", autor = ""): string {
   const x = TX[lang];
   const caps = scenes(obra);
-  const cuerpo = caps.map(({ scene: c }) => `<section data-cap="${esc(c.id)}" data-titulo="${esc(c.title)}"><h2>${esc(c.title)}</h2>${limpiar(c.content ?? "")}
+  const cuerpo = caps.map(({ scene: c }) => `<section data-cap="${esc(c.id)}" data-titulo="${esc(c.title)}"><h2>${esc(c.title)}</h2>${limpiar(htmlFinal(c.content))}
 <div class="fin"><textarea rows="3" placeholder="${esc(x.general)}"></textarea><button type="button" class="paro">✋ ${esc(x.paro)}</button><ul class="notas"></ul></div></section>`).join("\n");
   const indice = caps.map(({ scene: c }) => `<li><a href="#" data-ir="${esc(c.id)}">${esc(c.title)}</a></li>`).join("");
   return `<!DOCTYPE html>

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { GRAVEDADES, PASADAS, REGLAS, alternar, anadirGrafia, ignorar, pasar, type Editorial, type Gravedad, type HallazgoEd, type Pasada } from "./pasadas";
 import { conTexto, scenes, type Node } from "./tree";
 import { getLang, t } from "./i18n";
+import { Icon } from "./ui/Icon";
 
 const MAX = 100;
 
@@ -39,7 +40,7 @@ export function EditorialPanel({ obra, actual, lang, cfg, onCfg, onOpen }: { obr
 
   return (
     <section aria-label={t("ed.titulo")}>
-      <h3>{t("ed.titulo")}</h3>
+      <h2>{t("ed.titulo")}</h2>
       <p className="muted">{t("ed.ayuda")}</p>
       <div className="row">
         <label>{t("ed.pasada")} <select value={pasada} onChange={(e) => { parar(); setLista(null); setPasada(e.target.value as Pasada); }}>
@@ -62,7 +63,7 @@ export function EditorialPanel({ obra, actual, lang, cfg, onCfg, onOpen }: { obr
         ))}</ul>
         {pasada === "correccion" && <>
           <p className="muted">{t("ed.grafias.ayuda")}</p>
-          <ul className="ed-reglas">{cfg.grafias.map((g) => <li key={g.id}><span>{g.de} → <b>{g.a}</b></span><button aria-label={`${t("his.borrar")}: ${g.de}`} onClick={() => onCfg((e) => ({ ...e, grafias: e.grafias.filter((x) => x.id !== g.id) }))}>×</button></li>)}</ul>
+          <ul className="ed-reglas">{cfg.grafias.map((g) => <li key={g.id}><span>{g.de} → <b>{g.a}</b></span><button className="icon" aria-label={`${t("his.borrar")}: ${g.de}`} onClick={() => onCfg((e) => ({ ...e, grafias: e.grafias.filter((x) => x.id !== g.id) }))}><Icon name="close" /></button></li>)}</ul>
           <form className="row" onSubmit={(e) => { e.preventDefault(); onCfg((x) => anadirGrafia(x, de, a)); setDe(""); setA(""); }}>
             <input aria-label={t("ed.de")} placeholder={t("ed.de")} value={de} onChange={(e) => setDe(e.target.value)} />
             <input aria-label={t("ed.a")} placeholder={t("ed.a")} value={a} onChange={(e) => setA(e.target.value)} />
@@ -71,7 +72,7 @@ export function EditorialPanel({ obra, actual, lang, cfg, onCfg, onOpen }: { obr
         </>}
         {cfg.ignorados.length > 0 && <button onClick={() => onCfg((e) => ({ ...e, ignorados: [] }))}>{t("ed.reponer", { n: cfg.ignorados.length })}</button>}
       </details>
-      {lista && !avance && !visibles.length && <p role="status" className="mq-ok">✓ {t("ed.nada")}</p>}
+      {lista && !avance && !visibles.length && <p role="status" className="ok">{t("ed.nada")}</p>}
       {visibles.length > 0 && <p role="status" className="muted">{t("ed.n", { n: visibles.length })}</p>}
       {visibles.slice(0, MAX).map((h) => (
         <div key={h.clave} className={`cambio ed-${gravedad(h.regla)}`}>

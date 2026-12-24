@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Cabecera, Campo, Lista } from "../_comun/formulario";
+import { Cabecera, Campo, Lista } from "../../../src/comun/formulario";
 import type { ToolHost, ToolPlugin } from "../types";
 import { Aviso, Hechizo, Sistema, idea, nuevoSistema, revisar } from "./logica";
 
@@ -13,7 +13,7 @@ function Panel({ host }: { host: ToolHost }) {
   const [seccion, setSeccion] = useState<Seccion>("base");
   const sistemas: Sistema[] = host.project.ext?.magia ?? [];
   const s = sistemas.find((x) => x.id === sel) ?? sistemas[0];
-  const guardar = (l: Sistema[]) => host.setProject((p) => ({ ...p, ext: { ...p.ext, magia: l } }));
+  const guardar = (l: Sistema[]) => host.setDatos(() => l);
   const poner = (patch: Partial<Sistema>) => guardar(sistemas.map((x) => (x.id === s!.id ? { ...x, ...patch } : x)));
 
   const cabecera = (
@@ -115,4 +115,4 @@ function Panel({ host }: { host: ToolHost }) {
   );
 }
 
-export const magia: ToolPlugin = { id: "magia", name: "Sistemas de magia", Panel };
+export default { Panel } satisfies ToolPlugin;

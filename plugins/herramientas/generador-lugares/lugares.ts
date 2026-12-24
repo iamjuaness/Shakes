@@ -4,7 +4,7 @@
 import type { Card } from "../../../src/tree.ts";
 import { conGenero, culturasPara, mundoDe, oficioEs, type Ctx } from "../taller-creativo/crear.ts";
 import { OFICIOS, SECRETOS_LUGAR, type Mundo } from "../taller-creativo/datos.ts";
-import { nombreCompleto } from "../_comun/nombres.ts";
+import { nombreCompleto } from "../../../src/comun/nombres.ts";
 
 type Rnd = () => number;
 const pick = <T,>(a: readonly T[], r: Rnd) => a[Math.floor(r() * a.length)];
