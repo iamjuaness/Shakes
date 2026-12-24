@@ -10,8 +10,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 
 
-## [Sin publicar]
-**Precaución.** Esta versión escribe un formato de archivo nuevo. Shakes 2.1 no abre esos archivos. Shakes guarda una copia del original antes de convertirlo.
+## [3.0.0] - 2026-12-24
+**Precaución.** Esta versión escribe un formato de archivo nuevo. Shakes 2.0 y 2.1 no abren esos archivos. Shakes guarda una copia del original antes de convertirlo.
+
+La 2.1.0 no llegó a publicarse. Si vienes de la 2.0.0, esta versión incluye también los cambios de la 2.1.0.
+
+**Lo principal:**
+- **Interfaz nueva**, igual en toda la app, con más sitio para la hoja.
+- **Menos riesgo de perder texto**: un sitio para cada proyecto, papelera, recuperación de archivos dañados y copia completa.
+- **Escribir en un libro largo es mucho más rápido.**
+- **Escenas dentro del capítulo**, con escaleta, cronología y comparación del plan con el texto.
+- **Registro de cambios y comentarios**, que van y vuelven en Word.
+- **Revisión editorial** con gramática en cinco idiomas, en tu equipo.
+- **Fuentes, citas y bibliografía** en cinco estilos.
+- **PDF para imprenta**, índice analítico, glosario y páginas maestras.
 
 ### Añadido
 - **Menú «Resaltar»** en la barra del texto. Enciende y apaga cada marca: ortografía, fichas, repeticiones, muletillas, estilo y comentarios. Shakes recuerda tu elección en cada espacio. En «Borrador» y «Concentración», al principio solo se marca la ortografía.
@@ -167,6 +179,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 - «Reemplazar» volvía sobre el texto nuevo si contenía lo que buscas. Ahora avanza al resultado siguiente, también en otro capítulo.
 - Importar, restaurar o borrar un capítulo contaba como escritura de hoy. Ya no. Un día con más texto borrado que escrito muestra su signo menos.
 - La revisión no veía «los niño», «ellos dice» ni «estaban cansado». Ahora consulta un léxico y calla si duda.
+- El generador de personajes escribía «conoce a undefined» si el vínculo era con un personaje tuyo. También ponía «hermano de» en la ficha de una mujer, y «profesoro» como oficio. Una madre podía tener casi la edad de su hijo. El de lugares ya no repite el mismo gancho.
 - La revisión, la continuidad y las exportaciones paraban la ventana en un libro largo. Ahora se hacen aparte.
 - «Guardar como» con el teclado también tachaba el texto elegido.
 - Al cerrar un menú, una ventana o un panel, el teclado se quedaba sin sitio. Ahora vuelve a donde estabas.
