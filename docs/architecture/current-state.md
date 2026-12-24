@@ -1,6 +1,6 @@
 # Estado actual de Shakes 3.0.0
 
-- **Rama:** `feat/editor-3.0`. Hasta la publicación, los manifiestos tienen la versión 2.1.0.
+- **Rama:** `feat/editor-3.0`. La versión se publica al fusionar esa rama en `develop`.
 - **Fecha:** 2026-12-24.
 - **Tecnología:** TypeScript, React 19, TipTap 3, Vite 8 y Tauri 2. Licencia GPL-3.0.
 

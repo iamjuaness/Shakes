@@ -39,6 +39,8 @@ Escribe el mensaje con frases cortas. Una frase explica una sola cosa. Usa voz a
 4. Fusiona ese pull request en `develop`.
 5. Al llegar a `develop` una versión sin etiqueta, el CI crea la etiqueta `vX.Y.Z` y publica la release.
 
+**Precaución:** La fusión del paso 4 publica la versión. La app la ofrece entonces a todos los usuarios.
+
 **Precaución:** No crees la etiqueta a mano antes de fusionar. El CI la crea sobre el commit de `develop`.
 
 ## Reglas del repositorio

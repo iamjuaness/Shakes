@@ -36,7 +36,7 @@ release. Sin configuración, publica el instalador sin firmar, como hasta ahora.
 
 ## Cómo es una release con firma
 
-1. Haces push a `master` con la versión nueva.
+1. Fusionas en `develop` un pull request con la versión nueva.
 2. El job `windows` compila y se queda esperando en «Firmar con SignPath».
 3. SignPath te avisa. Revisa la petición y apruébala.
 4. El job sigue: el instalador firmado pasa por VirusTotal y se publica.

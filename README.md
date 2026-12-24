@@ -22,7 +22,7 @@ Tus datos son tuyos: archivos JSON abiertos, sin cuenta ni nube.</p>
 ## Capturas
 
 <p align="center">
-  <img src="docs/screenshots/manuscrito.png" alt="Manuscrito: árbol de capítulos, editor y fichas que aparecen en la escena" width="900">
+  <img src="docs/screenshots/manuscrito.png" alt="Manuscrito: árbol de capítulos y escenas, y la hoja con las fichas que aparecen en el capítulo" width="900">
 </p>
 
 <table>
@@ -31,8 +31,12 @@ Tus datos son tuyos: archivos JSON abiertos, sin cuenta ni nube.</p>
     <td><img src="docs/screenshots/buscar.png" alt="Panel Buscar con coincidencias resaltadas en el texto"><br><sub><b>Buscar</b> · panel lateral y coincidencias resaltadas</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/corcho.png" alt="Corcho con sinopsis por capítulo"><br><sub><b>Corcho</b> · sinopsis y metas por capítulo</sub></td>
+    <td><img src="docs/screenshots/escaleta.png" alt="Escaleta con las escenas de cada capítulo en tarjetas"><br><sub><b>Escaleta</b> · cada escena, en tarjetas o en tabla</sub></td>
     <td><img src="docs/screenshots/mapa.png" alt="Mapa de conexiones entre personajes"><br><sub><b>Conexiones</b> · fichas y vínculos</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/cronologia.png" alt="Cronología con las escenas ordenadas por su fecha"><br><sub><b>Cronología</b> · escenas y hechos por fecha</sub></td>
+    <td><img src="docs/screenshots/maquetar.png" alt="Maquetar: opciones de diseño y vista previa de las páginas del libro"><br><sub><b>Maquetar</b> · el libro, página a página</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/edicion.png" alt="Revisión editorial: revisión paso a paso"><br><sub><b>Revisión editorial</b> · paso a paso</sub></td>
@@ -54,7 +58,7 @@ Abre la [versión web](https://iamjuaness.github.io/Shakes/app/). No necesitas i
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/lugares.jpg" alt="Generador de lugares infinitos: una isla con un bosque dentro"><br><sub><b>Lugares infinitos</b> · cada lugar contiene otros</sub></td>
+    <td><img src="docs/screenshots/lugares.jpg" alt="Generador de lugares infinitos: un lugar con otro dentro"><br><sub><b>Lugares infinitos</b> · cada lugar contiene otros</sub></td>
     <td><img src="docs/screenshots/personajes.jpg" alt="Generador de personajes: una familia con relaciones en los dos sentidos"><br><sub><b>Personajes infinitos</b> · familias con relaciones recíprocas</sub></td>
   </tr>
   <tr>
@@ -201,8 +205,8 @@ Un paquete tiene esta forma:
 | Campo | Efecto |
 |---|---|
 | `themes` | Cambia variables CSS: `--bg --surface --panel --text --muted --accent --accent-soft --on-accent --line --shadow --radius`. Valores sin `url(` ni `;`. |
-| `structures` | Aparecen en **Añadir plantilla…** junto a las integradas. |
-| `sceneTemplates` | Botón **Plantilla de escena…**: inserta el HTML al final de la escena. Solo se conservan etiquetas de texto (`p`, `h1-h6`, `em`, `strong`, `i`, `b`, `ul`, `ol`, `li`, `blockquote`, `br`), sin atributos. |
+| `structures` | Aparecen en **Proyecto › Añadir estructura…**, junto a las integradas. |
+| `sceneTemplates` | **Proyecto › Insertar plantilla de escena…** inserta el HTML al final del capítulo. Solo se conservan etiquetas de texto (`p`, `h1-h6`, `em`, `strong`, `i`, `b`, `ul`, `ol`, `li`, `blockquote`, `br`), sin atributos. |
 
 Ejemplo completo: [`plugins/temas/bosque_y_terror.json`](plugins/temas/bosque_y_terror.json).
 
@@ -262,6 +266,7 @@ npx tsc --noEmit
 | `src/guardado.ts`, `src/progreso.ts` | Guardado seguro y guía |
 | `scripts/test.mjs` | Todas las pruebas (`npm test`) |
 | `scripts/ida-vuelta.mjs` | Exporta e importa cada elemento del editor, y declara lo que pierde cada formato |
+| `scripts/web-screenshots.mjs` | Capturas del README y de la web, a partir del proyecto de ejemplo |
 | `src/store.ts` | IndexedDB |
 | `src-tauri/` | Shell nativo (Rust) |
 
@@ -271,8 +276,12 @@ El trabajo sale de `develop` en ramas `feat/*` o `fix/*` y vuelve a `develop` co
 
 ## Publicar una versión
 
-1. Sube la versión en `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json` (las tres iguales) y escribe su sección en `CHANGELOG.md`.
-2. Fusiona el cambio en `develop` con un pull request.
+**Precaución:** Al fusionar en `develop` una versión nueva, el CI la publica. La app la ofrece entonces a todos los usuarios.
+
+1. Sube la versión en `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` y `src-tauri/tauri.conf.json`. Las cinco deben coincidir.
+2. Escribe la sección de la versión en `CHANGELOG.md`.
+3. Si la interfaz cambió, rehaz las capturas: `node scripts/web-screenshots.mjs`.
+4. Fusiona el cambio en `develop` con un pull request.
 
 No hace falta crear la etiqueta: si la versión de `package.json` aún no tiene etiqueta `v…`, el CI la crea y publica la release. Un push sin cambio de versión solo compila. Subir una etiqueta `v*` a mano sigue funcionando.
 
@@ -280,7 +289,6 @@ El CI compila el instalador de Windows (`.exe`) y el de Mac (`.dmg` universal), 
 
 ## Hoja de ruta
 
-- Corrector local pequeño, integrado y sin conexión, solo para ortografía y sinónimos (sin IA generativa).
 - Publicación integrada.
 
 ## Licencia

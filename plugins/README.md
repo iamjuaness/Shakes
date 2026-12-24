@@ -44,6 +44,11 @@ La app incluye todo lo de esta carpeta. No descarga código. El usuario puede a�
 | `solo-avanzar` | Botón que impide borrar mientras se escribe | Editor |
 | `biblia-mundo` | Wiki del mundo: 11 áreas, 62 preguntas guía y entradas propias; Markdown | Menú Herramientas |
 | `entrevista-personaje` | 27 preguntas por personaje; pasan a las notas de su ficha | Menú Herramientas |
+| `taller-creativo` | Personajes, lugares, objetos, giros y ejercicios según tu historia | Menú Herramientas |
+| `generador-personajes` | Personajes y grupos con relaciones recíprocas | Menú Herramientas |
+| `generador-lugares` | Lugares que contienen otros lugares | Menú Herramientas |
+| `chat-stories` | Chats escritos como un guion, con vista de teléfono y página HTML | Menú Herramientas |
+| `guion` | Desglose de cine, teatro, cómic y audio, y reparto | Menú Herramientas |
 | `emociones` | Señales del cuerpo, gestos y sentidos para mostrar en vez de contar | Menú Herramientas |
 
 Pruebas: `node scripts/test.mjs "^plugins/"`. `manifiestos.test.ts` comprueba que cada manifiesto declara los permisos que usa su código.

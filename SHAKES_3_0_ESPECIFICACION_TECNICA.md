@@ -210,6 +210,7 @@ Una tarea larga bloquea la ventana más de 50 ms. El navegador solo informa de e
 | F64 | Los diccionarios se descargan sin versión fija ni comprobación. | L | PRI-03 |
 | F65 | El corrector de inglés no carga su diccionario en el escritorio. Vite mete el archivo pequeño en el código como `data:`, y la política de seguridad lo bloquea. | R (en Edge, con la misma política) | PRI-03 |
 | F66 | Al arrancar en el escritorio, la ventana sale negra con un rectángulo blanco durante casi un segundo. Con el tema oscuro sigue un destello blanco. | R (en Windows 11) | — |
+| F67 | El generador de personajes escribe «conoce a undefined» si el vínculo va a una ficha del proyecto. «Hermano de» y «compañero de» usan el género de la otra persona. Escribe «profesoro». La edad de un hijo solo mira la del padre. | R (en las capturas de la web) | — |
 
 ## 5. Datos a salvo
 
@@ -1588,7 +1589,9 @@ El corrector nuevo abre el portugués en 1,7 s, el francés en 0,5 s y el españ
 - **Integración continua.** El trabajo `auditoria` ejecuta `npm audit` y `cargo audit`. Falla con gravedad alta o crítica, y la publicación lo espera. Un aviso de Rust sin gravedad también falla.
 - **Comprobado.** `npm audit` no encuentra vulnerabilidades. Pasan las pruebas, el corpus, los 75 recorridos y EPUBCheck. El tecleo mide igual que antes. Las 7 pruebas de Rust pasan con la app entera, antes y después de subir Tauri.
 - **Ventana real.** Un guion abrió la app compilada en Windows 11, con otro identificador. Abrió un libro con el diálogo, escribió, guardó y cerró con cambios. El corrector marcó la falta en los cinco idiomas, también en inglés (F65). El archivo de solo lectura y el cambio externo dieron su aviso, y el archivo no cambió.
-- **Sin comprobar.** `cargo audit` no se ha ejecutado nunca con este proyecto. Lo hará la primera ejecución del CI. Nadie ha compilado la app para macOS con el Tauri nuevo, ni ha hecho el instalador.
+- **Primera ejecución de `cargo audit`.** Encontró cuatro vulnerabilidades conocidas: tres en `serde_json` 1.0.154 y una en `url` 2.5.8. Se subieron a 1.0.157 y 2.5.9. También se subieron `serde` y `pin-project-lite`, porque sus versiones estaban retiradas. Quedan cuatro avisos de crates sin mantenimiento, que no tienen sustituta.
+- **Versión.** Los cinco manifiestos tienen la 3.0.0. La fusión de `feat/editor-3.0` en `develop` la publica. La 2.1.0 tiene etiqueta, pero no se publicó: GitHub no asignó un equipo de macOS.
+- **Sin comprobar.** Nadie ha compilado la app para macOS con el Tauri nuevo. El CI compila el instalador de Windows.
 
 **Por qué el formato va en el bloque 4.** Una sola versión permite una sola migración. Todas las marcas nuevas del texto entran a la vez. Los bloques siguientes las usan sin tocar el esquema.
 
