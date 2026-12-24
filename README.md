@@ -289,6 +289,7 @@ El CI compila el instalador de Windows (`.exe`) y el de Mac (`.dmg` universal), 
 
 ## Hoja de ruta
 
+- Corrector local pequeño, integrado y sin conexión, solo para ortografía y sinónimos (sin IA generativa).
 - Publicación integrada.
 
 ## Licencia

@@ -22,7 +22,7 @@ La 2.1.0 no llegó a publicarse. Si vienes de la 2.0.0, esta versión incluye ta
 - **Escenas dentro del capítulo**, con escaleta, cronología y comparación del plan con el texto.
 - **Registro de cambios y comentarios**, que van y vuelven en Word.
 - **Revisión editorial** con gramática en cinco idiomas, en tu equipo.
-- **Fuentes, citas y bibliografía** en cinco estilos.
+- **Fuentes, citas y bibliografía** en APA, MLA, Chicago, IEEE e ISO 690.
 - **PDF para imprenta**, índice analítico, glosario y páginas maestras.
 
 ### Añadido
