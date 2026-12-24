@@ -126,6 +126,59 @@ jobs:
             src-tauri/target/release/bundle/nsis/*.sig
           if-no-files-found: error
 
+  # NUC-04: a known vulnerability of high or critical severity in a package is a failure. The severity for Rust is in src-tauri/.cargo/audit.toml.
+  auditoria:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: npm audit --audit-level=high
+
+      - name: cargo audit
+        if: always() # the two reports, also when the first one fails
+        env:
+          VERSION: 0.23.0
+          SHA256: b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/audit.tgz" "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v$VERSION/cargo-audit-x86_64-unknown-linux-gnu-v$VERSION.tgz"
+          echo "$SHA256  $RUNNER_TEMP/audit.tgz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/audit" && tar xzf "$RUNNER_TEMP/audit.tgz" -C "$RUNNER_TEMP/audit"
+          cd src-tauri && "$(find "$RUNNER_TEMP/audit" -type f -name cargo-audit)" audit
+
+  # QA-05: EPUBCheck, the validator of the W3C, reads the EPUB files of the example projects. A warning is a failure too.
+  epub:
+    runs-on: ubuntu-latest # it has Java
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Validar los EPUB con EPUBCheck
+        env:
+          VERSION: 5.4.0
+          SHA256: 33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o epubcheck.zip "https://github.com/w3c/epubcheck/releases/download/v$VERSION/epubcheck-$VERSION.zip"
+          echo "$SHA256  epubcheck.zip" | sha256sum -c -
+          unzip -q epubcheck.zip && mkdir epub
+          (cd "$GITHUB_WORKSPACE" && EPUB_SALIDA="$RUNNER_TEMP/epub" node src/epub.test.ts)
+          [ -n "$(ls epub)" ]
+          for f in epub/*.epub; do echo "$f"; java -jar "epubcheck-$VERSION/epubcheck.jar" --failonwarnings "$f"; done
+
   # Mac: un solo .dmg universal (Intel y Apple Silicon). Sin firma de Apple: la primera vez se abre con clic derecho → Abrir.
   macos:
     runs-on: macos-latest
@@ -175,7 +228,7 @@ jobs:
   # Versión nueva (o etiqueta v*): junta los instaladores de los dos sistemas y publica la release con su etiqueta.
   release:
     if: needs.version.outputs.publicar == 'true'
-    needs: [version, windows, macos]
+    needs: [version, windows, macos, epub, auditoria]
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.version.outputs.tag }}
