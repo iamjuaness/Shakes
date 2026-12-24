@@ -2,6 +2,7 @@ import { L } from "../../../src/comun/idioma";
 import { useState } from "react";
 import { elegir } from "../../../src/comun/guardar";
 import type { ToolHost, ToolPlugin } from "../types";
+import { Empty } from "../../../src/ui/States";
 
 interface Datos { img?: string; pins: Record<string, { x: number; y: number }> } // x, y: fracción 0-1 de la imagen
 const MAX = 4_000_000; // la imagen va dentro del .shks
@@ -20,7 +21,7 @@ function Panel({ host }: { host: ToolHost }) {
   }
   return (
     <div className="panel">
-      <div className="row"><button onClick={pick}>{d.img ? L("Cambiar imagen…", "Change image…") : L("Elegir imagen del mapa…", "Choose map image…")}</button></div>
+      {d.img && <div className="row"><button onClick={pick}>{L("Cambiar imagen…", "Change image…")}</button></div>}
       {!places.length && <p className="muted">{L("Crea fichas de tipo Lugar para colocarlas en el mapa.", "Create Place cards to put them on the map.")}</p>}
       <div className="chips" style={{ margin: "8px 0" }}>
         {places.map((c) => (
@@ -43,7 +44,7 @@ function Panel({ host }: { host: ToolHost }) {
             return c && <button key={id} className="pin" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }} onClick={(e) => { if (!sel) { e.stopPropagation(); host.openCard(id); } }}>{c.name}</button>;
           })}
         </div>
-      ) : <p className="empty">{L("Elige una imagen para tu mapa.", "Choose an image for your map.")}</p>}
+      ) : <Empty icon="image" text={L("Elige una imagen para tu mapa.", "Choose an image for your map.")}><button className="on" onClick={pick}>{L("Elegir imagen del mapa…", "Choose map image…")}</button></Empty>}
     </div>
   );
 }

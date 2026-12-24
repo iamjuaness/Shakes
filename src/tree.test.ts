@@ -1,7 +1,10 @@
 // Ejecutar: node src/tree.test.ts
 import assert from "node:assert/strict";
-import { coincidencias, conDia, mismoArbol, TEMPLATES, applyTemplate, dialogueShare, diffVersions, logWords, mentions, replaceAll, shift, writtenOn, analyze, plainText, prosa, restore, scenes, snapshot, addChild, countWords, find, move, newProject, normalize, esProyecto, podar, remove, sampleBook, toMarkdown, totalWords, update, type Node } from "./tree.ts";
+import { coincidencias, conDia, escritas, sinEscribir, mismoArbol, TEMPLATES, applyTemplate, dialogueShare, diffVersions, logWords, mentions, replaceAll, shift, writtenOn, analyze, plainText, prosa, restore, scenes, snapshot, addChild, countWords, find, newProject, normalize, esProyecto, podar, remove, sampleBook, totalWords, update, newNode, type Node, type Project } from "./tree.ts";
+import { toMarkdown } from "./markdown.ts";
+import { destinoDe, moverVarios } from "./estructura.ts";
 
+const move = (r: Node, id: string, a: string) => { const d = destinoDe(r, [id], a, "dentro") ?? destinoDe(r, [id], a, "antes"); return d ? moverVarios(r, [id], d) : r; };
 const b = sampleBook();
 const scene = b.children[0]; // libro nuevo: un capítulo con el texto
 assert.equal(scene.kind, "chapter");
@@ -25,7 +28,7 @@ const m = move(b4, scene.id, part!.id);
 assert.equal(find(m, part!.id)!.children[1].id, scene.id, "el capítulo entra en la parte");
 assert.equal(m.children.length, 1, "salió del libro");
 assert.equal(move(m, part!.id, scene.id), m, "no entra en su descendiente");
-assert.equal(move(b4, part!.id, scene.id), b4, "tipo incompatible");
+assert.equal(destinoDe(b4, [part!.id], scene.id, "dentro"), null, "tipo incompatible");
 
 assert.equal(toMarkdown(update(b, scene.id, (n) => ({ ...n, content: "<p>Hola <strong>mundo</strong></p>" }))).includes("Hola **mundo**"), true);
 assert.equal(normalize(b).book, b, "formato v0");
@@ -58,7 +61,7 @@ assert.equal(n2, 3);
 assert.equal(find(rb2, scene.id)!.content, '<p class="p">Ana y Ana</p><p>Anas no</p>');
 assert.equal(mentions(sb, "elena").length, 1, "palabra completa o plural no cuenta como otra escena");
 // panel Buscar: n por capítulo, palabra completa, mayúsculas, entidades
-assert.deepEqual(coincidencias(sb, "elena").map((c) => [c.n, c.texto]), [[0, "Elena"], [1, "elena"], [2, "Elena"]]);
+assert.deepEqual(coincidencias(sb, "elena").map((c) => [c.bloque, c.ini, c.texto]), [[0, 0, "Elena"], [0, 8, "elena"], [1, 0, "Elena"]]);
 assert.equal(coincidencias(sb, "elena", { palabra: true }).length, 2);
 assert.equal(coincidencias(sb, "elena", { caso: true }).length, 1);
 assert.equal(coincidencias(update(b, scene.id, (n) => ({ ...n, content: "<p>Tom &amp; Jerry</p>" })), "Tom & J").length, 1);
@@ -105,7 +108,15 @@ let lg = logWords({}, "2026-01-01", 100);
 lg = logWords(lg, "2026-01-01", 160);
 assert.equal(writtenOn(lg, "2026-01-01"), 60);
 assert.equal(logWords(lg, "2026-01-01", 160), lg, "sin cambios, misma referencia");
-assert.equal(writtenOn(logWords(lg, "2026-01-01", 50), "2026-01-01"), 0, "borrar no da negativos");
+assert.equal(writtenOn(logWords(lg, "2026-01-01", 50), "2026-01-01"), -50, "a day with more words deleted than written has its sign");
+{ // the words of an import are not of today, but what was written before it still counts (EDI-05)
+  const con = (n: number, log = {}) => ({ book: { ...newNode("book", "L"), children: [{ ...newNode("chapter", "C"), content: `<p>${"a ".repeat(n)}</p>` }] }, cards: [], versions: [], dailyGoal: 0, goal: 0, lang: "es", log }) as unknown as Project;
+  const antes = con(130, { d: { start: 100, end: 130 }, ayer: { start: 0, end: 90 } }), q = sinEscribir(antes, { ...antes, book: con(5130).book }, "d");
+  assert.deepEqual([q.log.d, writtenOn(q.log, "d"), escritas(q.log)], [{ start: 5100, end: 5130 }, 30, 120]);
+  assert.equal(writtenOn(sinEscribir(q, { ...q, book: con(10).book }, "d").log, "d"), 30, "nor the ones that the trash takes out");
+  assert.deepEqual(sinEscribir(con(10), con(500), "d").log.d, { start: 500, end: 500 }, "the first thing of the day");
+  assert.equal(sinEscribir(antes, antes, "d"), antes);
+}
 
 // comparar versiones
 const d = diffVersions(b3, sb);
@@ -117,7 +128,9 @@ assert.equal(diffVersions(sb, remove(sb, scene.id)).removed.length, 1);
 const st2 = analyze("Elena miraba la ventana. Elena callaba, la ventana temblaba junto a la ventana.", ["Elena"]);
 assert.equal(st2.top.some(([w]) => w === "elena"), false);
 assert.equal(st2.near[0][0], "ventana");
-assert.equal(st2.readability > 0 && st2.readability < 120, true);
+assert.ok(st2.readability! > 0 && st2.readability! <= 100);
+assert.notEqual(analyze("The keeper opened the window and listened to the distant waves for hours.", [], "en").readability, analyze("The keeper opened the window and listened to the distant waves for hours.").readability, "each language has its formula");
+assert.equal(analyze("Il gatto dorme.", [], "it").readability, null);
 const dl = update(b, scene.id, (n) => ({ ...n, content: "<p>—Hola amigo</p><p>Él sonrió despacio</p>" }));
 assert.equal(dialogueShare(dl), 40);
 console.log("tree ok");
@@ -247,9 +260,9 @@ assert.equal(esProyecto(newProject().book), true);
 
 // Markdown: citas, listas numeradas (con anidadas) y código conservan su forma
 {
-  const { htmlToMd } = await import("./tree.ts");
+  const { htmlToMd } = await import("./markdown.ts");
   assert.equal(htmlToMd("<blockquote><p>Una.</p><p>Dos.</p></blockquote><p>Fuera.</p>"), "> Una.\n>\n> Dos.\n\nFuera.");
-  assert.equal(htmlToMd('<ol start="3"><li><p>a</p><ul><li><p>x</p></li></ul></li><li><p>b</p></li></ol>').replace(/\n+/g, "|"), "3. a|- x|4. b");
+  assert.equal(htmlToMd('<ol start="3"><li><p>a</p><ul><li><p>x</p></li></ul></li><li><p>b</p></li></ol>').replace(/\n+/g, "|"), "3. a|   - x|4. b");
   assert.equal(htmlToMd("<pre><code>a &lt; b\n  c</code></pre><p>Fin</p>"), "```\na < b\n  c\n```\n\nFin");
   console.log("markdown ok");
 }

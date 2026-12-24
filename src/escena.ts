@@ -3,7 +3,7 @@
 // Solo importa tipos, para probarlo con node. Test: node src/escena.test.ts
 import type { FechaMundo } from "./fecha.ts";
 import type { Status } from "./tree.ts";
-export interface EscenaMeta { pov?: string; lugar?: string; presentes?: string[]; objetivo?: string; conflicto?: string; resultado?: string; notas?: string }
+export interface EscenaMeta { pov?: string; lugar?: string; presentes?: string[]; objetivo?: string; conflicto?: string; resultado?: string; notas?: string; remite?: string; destinatario?: string; responde?: string } // the last three are of a letter (FMT-04): two cards, and the chapter that it answers
 export interface DatosEscena extends EscenaMeta { titulo?: string; resumen?: string; estado?: Status; fecha?: FechaMundo; meta?: number }
 export const CAMPOS_TEXTO = ["objetivo", "conflicto", "resultado", "notas"] as const;
 
@@ -17,6 +17,9 @@ export function limpiar(m: DatosEscena): DatosEscena | undefined {
   if (m.meta) o.meta = m.meta;
   if (m.pov) o.pov = m.pov;
   if (m.lugar) o.lugar = m.lugar;
+  if (m.remite) o.remite = m.remite;
+  if (m.destinatario) o.destinatario = m.destinatario;
+  if (m.responde) o.responde = m.responde;
   if (m.presentes?.length) o.presentes = [...new Set(m.presentes)];
   for (const k of CAMPOS_TEXTO) if (m[k]?.trim()) o[k] = m[k];
   return Object.keys(o).length ? o : undefined;
@@ -27,5 +30,5 @@ export const cambiar = (actual: DatosEscena | undefined, patch: Partial<DatosEsc
 // Referencias a fichas que ya no existen (para avisar, no para borrar en silencio).
 export function huerfanas(m: EscenaMeta | undefined, ids: Set<string>): string[] {
   if (!m) return [];
-  return [m.pov, m.lugar, ...(m.presentes ?? [])].filter((x): x is string => !!x && !ids.has(x));
+  return [m.pov, m.lugar, m.remite, m.destinatario, ...(m.presentes ?? [])].filter((x): x is string => !!x && !ids.has(x));
 }

@@ -43,7 +43,7 @@ function Panel({ host }: { host: ToolHost }) {
             <div key={e.id} className="entrada">
               <div className="row">
                 <input className="grow" aria-label={L("Título de la entrada", "Entry title")} placeholder={L("Título (una ciudad, un dios, una ley…)", "Title (a city, a god, a law…)")} value={e.titulo} onChange={(x) => cambiar(e.id, { titulo: x.target.value })} />
-                <button className="icon" aria-label={L("Quitar entrada", "Remove entry")} title={L("Quitar entrada", "Remove entry")} onClick={async () => { if (await confirmAsk(L(`¿Quitar «${e.titulo || "sin título"}»?`, `Remove “${e.titulo || "untitled"}”?`))) poner({ entradas: b.entradas.filter((y) => y.id !== e.id) }); }}><Icon name="close" /></button>
+                <button className="icon" aria-label={L("Quitar entrada", "Remove entry")} title={L("Quitar entrada", "Remove entry")} onClick={async () => { if (await confirmAsk(L(`¿Quitar «${e.titulo || "sin título"}» y su texto? No se puede deshacer.`, `Remove “${e.titulo || "untitled"}” and its text? You cannot undo this.`), L("Quitar entrada", "Remove entry"))) poner({ entradas: b.entradas.filter((y) => y.id !== e.id) }); }}><Icon name="close" /></button>
               </div>
               <textarea rows={3} aria-label={L("Descripción", "Description")} value={e.texto} onChange={(x) => cambiar(e.id, { texto: x.target.value })} />
             </div>

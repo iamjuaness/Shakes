@@ -5,6 +5,7 @@ import { Cabecera } from "../../../src/comun/formulario";
 import { guardar as guardarArchivo } from "../../../src/comun/guardar";
 import type { ToolHost, ToolPlugin } from "../types";
 import { TEMAS, burbujas, cssChat, leer, paginaHtml, textoPlano, type Historia, type Tema } from "./chat";
+import { Empty } from "../../../src/ui/States";
 
 const EJEMPLO = `# Las líneas con # no salen. Escribe «Nombre: mensaje». El primero que habla va a la derecha.
 Ana: ¿Dónde estás?
@@ -29,9 +30,9 @@ function Panel({ host: h }: { host: ToolHost }) {
     <Cabecera items={historias.map((x) => ({ ...x, nombre: x.titulo }))} actual={hi && { ...hi, nombre: hi.titulo }} onSelect={setSel}
       onChange={(l) => guardar(l.map(({ nombre, ...x }) => ({ ...x, titulo: nombre })))}
       crear={(id, nombre) => ({ id, nombre, titulo: nombre, guion: EJEMPLO, tema: "claro" as Tema })}
-      textos={{ nuevo: L("+ Chat", "+ Chat"), pedir: L("Título del chat", "Chat title"), borrar: L("Borrar chat", "Delete chat"), nombre: L("Título del chat", "Chat title"), confirmar: (n) => L(`¿Borrar el chat «${n}»?`, `Delete the chat “${n}”?`) }} />
+      textos={{ nuevo: L("+ Chat", "+ Chat"), pedir: L("Título del chat", "Chat title"), borrar: L("Borrar chat", "Delete chat"), nombre: L("Título del chat", "Chat title"), confirmar: (n) => L(`¿Borrar el chat «${n}»? No se puede deshacer.`, `Delete the chat “${n}”? You cannot undo this.`) }} />
   );
-  if (!hi) return <div className="panel chats">{cabecera}<p className="empty">{L("Crea un chat y escríbelo como un guion: «Ana: hola». Verás las burbujas al instante.", "Create a chat and write it like a script: “Ana: hi”. You will see the bubbles at once.")}</p></div>;
+  if (!hi) return <div className="panel chats">{cabecera}<Empty icon="tools" text={L("Crea un chat y escríbelo como un guion: «Ana: hola». Verás las burbujas al instante.", "Create a chat and write it like a script: “Ana: hi”. You will see the bubbles at once.")} /></div>;
   const exportar = async () => { const n = await guardarArchivo(`${hi.titulo || "chat"}.html`, paginaHtml(hi, chat, es), "text/html"); if (n) h.notify(L(`Guardado «${n}»`, `Saved “${n}”`)); };
   const copiar = async () => { await navigator.clipboard?.writeText(textoPlano(chat)); h.notify(L("Chat copiado como texto", "Chat copied as text")); };
   return (
@@ -50,7 +51,7 @@ function Panel({ host: h }: { host: ToolHost }) {
             <label>{L("Ritmo de la página", "Page pace")}<select value={hi.ritmo ?? 1} onChange={(e) => poner({ ritmo: Number(e.target.value) })}><option value={0.5}>{L("Rápido", "Fast")}</option><option value={1}>{L("Normal", "Normal")}</option><option value={1.8}>{L("Lento", "Slow")}</option></select></label>
           </div>
           <div className="row"><button className="on" onClick={exportar}>{L("Exportar página HTML", "Export HTML page")}</button><button onClick={copiar}>{L("Copiar como texto", "Copy as text")}</button>
-            <button onClick={async () => { if (await confirmAsk(L("¿Volver al ejemplo? Se pierde el guion actual.", "Reset to the example? The current script is lost."))) poner({ guion: EJEMPLO }); }}>{L("Ejemplo", "Example")}</button></div>
+            <button onClick={async () => { if (await confirmAsk(L("¿Volver al ejemplo? Se pierde el guion actual y no se puede deshacer.", "Reset to the example? The current script is lost and you cannot undo this."), L("Volver al ejemplo", "Reset to the example"))) poner({ guion: EJEMPLO }); }}>{L("Ejemplo", "Example")}</button></div>
           {chat.avisos.length > 0 && <ul className="avisos">{chat.avisos.map((a) => <li key={a}>{a}</li>)}</ul>}
           <p className="muted">{L("«[2 horas después]» pone una nota. «Luis: [foto] el andén» pone una imagen. Una línea sin nombre continúa el mensaje anterior. «#» es un comentario.", "“[2 hours later]” adds a note. “Luis: [photo] the platform” adds an image. A line with no name continues the previous message. “#” is a comment.")}</p>
         </div>

@@ -1,9 +1,10 @@
 // Ejecutar: node src/maqueta.test.ts
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
-import { componer, revisar } from "./maqueta/componer.ts";
+import { componer } from "./maqueta/componer.ts";
+import { controlDiseno } from "./publicacion.ts";
 import { ajustesDe, preajuste } from "./maqueta/ajustes.ts";
-import { COURIER, infoFuente, leerFuente } from "./maqueta/fuentes.ts";
+import { COURIER, infoFuente, leerFuente, letraDe } from "./maqueta/fuentes.ts";
 import { conPatrones } from "./maqueta/guiones.ts";
 import { cubierta } from "./maqueta/cubierta.ts";
 import { toDocxFiles, toEpubFiles } from "./export.ts";
@@ -11,7 +12,8 @@ import { toLatex } from "./formatos.ts";
 import type { Familia } from "./maqueta/fuentes.ts";
 import { maquetaPdf } from "./maqueta/pdf.ts";
 import { cortes } from "./maqueta/silabas.ts";
-import { addChild, sampleBook, toMarkdown, update } from "./tree.ts";
+import { addChild, sampleBook, update } from "./tree.ts";
+import { toMarkdown } from "./markdown.ts";
 
 const partir = (w: string) => [0, ...cortes(w), w.length].slice(0, -1).map((p, i, a) => w.slice(p, a[i + 1] ?? w.length)).join("-");
 assert.equal(partir("carretera"), "ca-rre-tera");
@@ -44,7 +46,7 @@ const margenes = (i: number) => { const verso = i % 2 === 1; const izq = (verso 
 m.paginas.forEach((p, i) => {
   const [izq, der] = margenes(i);
   for (const t of p.textos) {
-    assert.ok(t.x >= izq - 0.1 && t.x + fam[t.f].ancho(t.s) * t.size <= der + 0.6, `página ${i + 1}: «${t.s}» fuera del margen`);
+    assert.ok(t.x >= izq - 0.1 && t.x + letraDe(fam, t.f).ancho(t.s) * t.size <= der + 0.6, `página ${i + 1}: «${t.s}» fuera del margen`);
     assert.ok(t.y > 0 && t.y < m.h, `página ${i + 1}: «${t.s}» fuera de la hoja`);
   }
 });
@@ -67,9 +69,9 @@ for (const p of m.paginas) if (p.folio && !p.apertura && p.textos.length) assert
 // justificado: casi todas las líneas llegan al margen derecho
 const p2 = m.paginas[uno + 1], [, der] = margenes(uno + 1);
 const filas = new Map<number, number>();
-for (const t of p2.textos) filas.set(t.y, Math.max(filas.get(t.y) ?? 0, t.x + fam[t.f].ancho(t.s) * t.size));
+for (const t of p2.textos) filas.set(t.y, Math.max(filas.get(t.y) ?? 0, t.x + letraDe(fam, t.f).ancho(t.s) * t.size));
 assert.ok([...filas.values()].filter((x) => Math.abs(x - der) < 0.6).length > filas.size * 0.6, "texto justificado");
-assert.ok(revisar(m, { ...a, int: 5 }).avisos.some((x) => x.includes("interior")));
+assert.ok(controlDiseno(b, { ...a, int: 5 }, "es", { paginas: m.paginas.length, fallos: m.fallos ?? [] }).some((x) => x.id === "margen-int"));
 
 const pdf = await maquetaPdf(m, fam, { titulo: b.title, autor: "Ana Pérez" });
 const crudo = Buffer.from(pdf).toString("latin1");
@@ -106,6 +108,8 @@ console.log("maqueta ok", m.paginas.length, "páginas");
   for (const p of x.paginas.filter((q) => q.folio && !q.apertura)) for (const t of p.textos) assert.ok(t.y <= abajo || /^\d+$/.test(t.s), `nada invade el pie: ${t.s} ${t.y}`);
   const p1 = x.paginas.find((p) => p.folio === 1)!;
   const junto = (p: typeof p1) => p.textos.map((t) => t.s).join(" ");
+  const dos = componer({ ...libro, children: [{ ...libro.children[0], children: [], content: `<p>a${nota("uno\ndos")}</p>` }] }, a, fam, "es").paginas.flatMap((p) => p.textos).filter((x) => /^(?:uno|dos)$/.test(x.s));
+  assert.ok(dos.length === 2 && dos[0].y !== dos[1].y, "a footnote keeps its lines");
   assert.ok(junto(p1).includes("Primera") && junto(p1).includes("Segunda."), "la nota está en la página de su llamada");
   assert.ok(p1.textos.some((t) => t.s === "1" && t.size < a.cuerpo * 0.7), "llamada en superíndice");
   const foto = x.paginas.flatMap((p) => p.imagenes ?? [])[0];
@@ -156,6 +160,19 @@ console.log("maqueta ok", m.paginas.length, "páginas");
   for (const t of p.textos) assert.ok(t.x >= 0 && t.x < grande.m.w && t.y > 0 && t.y < grande.m.h, t.s);
   assert.ok(!cubierta(b, ajustesDe(), fam, 40).m.paginas[0].textos.some((t) => t.giro), "lomo fino sin texto");
   if (process.env.PDF_SALIDA) writeFileSync(process.env.PDF_SALIDA.replace(".pdf", "-cubierta.pdf"), await maquetaPdf(grande.m, fam, { titulo: "c" }));
+}
+
+// EXP-01 and EXP-02: underline, strikethrough, code, links and nested lists
+{
+  const html = '<p>Hola <u>dos palabras</u> <s>no</s> <code>x = 1</code> <a href="https://faro.example/a(b)">el faro</a>.</p><ul><li><p>uno</p><ol start="4"><li><p>cuatro</p></li><li><p>cinco</p></li></ol></li><li><p>dos</p></li></ul>';
+  const x = componer(update(b, b.children[0].id, (n) => ({ ...n, content: html })), a, fam, "es"), pg = x.paginas.find((p) => p.enlaces?.some((e) => e.href.startsWith("https")))!, en = (s: string) => pg.textos.find((t) => t.s === s)!;
+  assert.equal(en("x").f, "c", "code is in Courier");
+  const [subrayado, tachado] = pg.rects!, [enlace] = pg.enlaces!;
+  assert.ok(Math.abs(subrayado.x - en("dos").x) < 0.1 && subrayado.x + subrayado.w > en("palabras").x + 10 && subrayado.y > en("dos").y && tachado.y < en("no").y, "one line under the two words, and one through the other");
+  assert.ok(enlace.href === "https://faro.example/a(b)" && Math.abs(enlace.x - en("el").x) < 0.1 && enlace.y < en("el").y && enlace.y + enlace.h > en("el").y);
+  assert.ok(en("4.") && en("5.") && en("cuatro").x > en("uno").x + 5 && pg.textos.filter((t) => t.s === "•").length === 2, "each level has its indent and its count");
+  const doc = Buffer.from(await maquetaPdf(x, fam, { titulo: "c" })).toString("latin1");
+  assert.ok(/\/Subtype \/Link[^>]*\/Border/.test(doc) && doc.includes("/URI (https://faro.example/a\\(b\\))") && /\/Annots \[\d+ 0 R\]/.test(doc) && doc.includes("/BaseFont /Courier"));
 }
 
 // fuentes propias

@@ -19,7 +19,7 @@ const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt
 export function formatear(html: string, formato: Formato): string {
   const notas: string[] = [];
   let h = html
-    .replace(/<span[^>]*data-pie="([^"]*)"[^>]*>(?:<\/span>)?/g, (_, n) => { let x = n; try { x = decodeURIComponent(n); } catch { /* % suelto */ } notas.push(x); return `\u0001${notas.length}\u0002`; })
+    .replace(/<span[^>]*data-pie="([^"]*)"[^>]*>(?:<\/span>)?/g, (_, n) => { let x = n; try { x = decodeURIComponent(n); } catch { /* % suelto */ } notas.push(x.replace(/[\u0002\u0003]/g, "")); return `\u0001${notas.length}\u0002`; })
     .replace(/<img[^>]*>/g, "")
     .replace(/<(\/?)(\w+)[^>]*>/g, "<$1$2>") // sin atributos
     .replace(/<\/?(span|div|tbody|thead)>/g, "");

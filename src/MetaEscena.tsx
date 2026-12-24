@@ -7,10 +7,12 @@ import { nombreTramo, tramos } from "./tramos";
 import type { Card, Node, Project } from "./tree";
 
 // Metadatos opcionales de la escena (STO-01). Va plegado: no pide nada para escribir. Las personas y los lugares son fichas.
-// If the chapter has more than one scene, a selector says which one these data are of (ESC-01). `onPatch` changes the chapter.
-export function MetaEscena({ capitulo, cards, ext, onChange, onPatch }: { capitulo: Node; cards: Card[]; ext: Project["ext"]; onChange: (patch: Partial<DatosEscena>, escena: string) => void; onPatch: (patch: Partial<Node>) => void }) {
-  const lista = tramos(capitulo), [elegida, setElegida] = useState("");
-  const escena = lista.find((x) => x.id === elegida) ?? lista[0], varias = lista.length > 1;
+// If the chapter has more than one scene, the data are the ones of the scene where the cursor is (ESC-02). A selector shows another one until the
+// cursor goes to another scene. `onPatch` changes the chapter.
+export interface PropsMeta { capitulo: Node; cursor?: string; cards: Card[]; ext: Project["ext"]; onChange: (patch: Partial<DatosEscena>, escena: string) => void; onPatch: (patch: Partial<Node>) => void }
+export function MetaEscena({ capitulo, cursor, cards, ext, onChange, onPatch }: PropsMeta) {
+  const lista = tramos(capitulo), [elegida, setElegida] = useState<{ cursor?: string; id: string }>();
+  const id = elegida && elegida.cursor === cursor ? elegida.id : cursor, escena = lista.find((x) => x.id === id) ?? lista[0], varias = lista.length > 1;
   const m = escena.datos ?? {}, cambiar = (patch: Partial<DatosEscena>) => onChange(patch, escena.id);
   const personajes = cards.filter((c) => c.type === "character");
   const objetos = cards.filter((c) => c.type === "object");
@@ -36,7 +38,7 @@ export function MetaEscena({ capitulo, cards, ext, onChange, onPatch }: { capitu
       {perdidas.length > 0 && <p className="warn" role="status">{t("esc.perdidas", { n: perdidas.length })}</p>}
       <div className="meta-grid">
         {varias && <>
-          <label className="fld">{t("esc.cual")}<select value={escena.id} onChange={(e) => setElegida(e.target.value)}>{lista.map((x) => <option key={x.id} value={x.id}>{x.indice + 1}. {nombreTramo(x)}</option>)}</select></label>
+          <label className="fld">{t("esc.cual")}<select value={escena.id} onChange={(e) => setElegida({ cursor, id: e.target.value })}>{lista.map((x) => <option key={x.id} value={x.id}>{x.indice + 1}. {nombreTramo(x)}</option>)}</select></label>
           <label className="fld">{t("esc.nombre")}<input value={m.titulo ?? ""} onChange={(e) => cambiar({ titulo: e.target.value })} /></label>
           <label className="fld ancho">{t("esc.resumen")}<textarea rows={2} value={m.resumen ?? ""} onChange={(e) => cambiar({ resumen: e.target.value })} /></label>
         </>}

@@ -3,7 +3,7 @@
 // Test: node src/deshacer.test.ts
 import { find, insertar, lugarDe, type Node } from "./tree.ts";
 
-export interface Paso { nombre: string; antes: Node; despues: Node }
+export interface Paso { nombre: string; antes: Node; despues: Node; texto?: boolean } // texto: it moved text from one chapter to another (ESC-03)
 export interface Pila { hechos: Paso[]; deshechos: Paso[] }
 export const TOPE = 50;
 export const pilaVacia = (): Pila => ({ hechos: [], deshechos: [] });
@@ -20,12 +20,14 @@ export interface Caido { nodo: Node; padreId?: string; indice: number }
 
 // Lleva `actual` del estado `de` al estado `a`. null: la operación cambió un texto que se ha vuelto a tocar después, así que no se deshace.
 // `caidos`: lo que la operación había creado y ahora sale del árbol. Lo que se creó o cambió más tarde nunca cae.
-export function aplicar(actual: Node, de: Node, a: Node): { book: Node; caidos: Caido[] } | null {
+// `texto`: the operation moved text from one chapter to another. What goes away has no text of its own, so nothing falls; if it has new text, null.
+export function aplicar(actual: Node, de: Node, a: Node, texto = false): { book: Node; caidos: Caido[] } | null {
   const A = planos(actual), D = planos(de), destino = planos(a);
   for (const [id, n] of destino) {
     const d = D.get(id), x = A.get(id);
     if (d && x && d.content !== n.content && x.content !== d.content) return null;
   }
+  if (texto) for (const [id, d] of D) if (!destino.has(id) && A.has(id) && A.get(id)!.content !== d.content) return null;
   const montar = (n: Node): Node => {
     const d = D.get(n.id), x = A.get(n.id), children = n.children.map(montar);
     if (!x) return { ...n, children };
@@ -45,5 +47,5 @@ export function aplicar(actual: Node, de: Node, a: Node): { book: Node; caidos: 
     n.children.forEach((c) => sobrante(c, falta));
   };
   sobrante(actual, false);
-  return { book, caidos };
+  return { book, caidos: texto ? [] : caidos };
 }

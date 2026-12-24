@@ -7,7 +7,7 @@ import { conIds } from "./tramos.ts";
 import { find, update, type Node, type Project } from "./tree.ts";
 
 // An open editor. `html`: the text of its chapter in the project, the last time that the two agreed.
-export interface Vivo { id: string; html: string; sucio: boolean; leer(): string; poner(html: string): void }
+export interface Vivo { id: string; html: string; sucio: boolean; leer(): string; poner(html: string, fijo?: boolean): void } // fijo: Ctrl+Z in the text does not reverse it
 export interface Tecleo { primero: number; ultimo: number } // when the first and the last letter that were not in the project came
 const conCortes = (n?: Node) => conIds(n?.content ?? "", n ?? { id: "" }); // the editor always gets the cuts with their ids (ESC-01)
 const PAUSA = 400, TOPE = 2000; // ms after the last letter, and never more than this after the first one
@@ -18,7 +18,7 @@ export function crearProyectoVivo(inicial: Project, alCambiar: (p: Project, tecl
   let p = inicial, reloj: ReturnType<typeof setTimeout> | undefined, tecleo: Tecleo | undefined;
   let juntos: ((q: Project) => Project)[] = []; // what goes to the project together with the text
 
-  function confirmar(q: Project, cuando?: Tecleo) {
+  function confirmar(q: Project, cuando?: Tecleo, fijo?: boolean) {
     if (q === p) return;
     p = preparar(q, p);
     // A change that did not come from the editor (replace, restore, undo) goes to the open editors.
@@ -26,7 +26,7 @@ export function crearProyectoVivo(inicial: Project, alCambiar: (p: Project, tecl
       const n = find(p.book, v.id);
       if (n?.content === undefined || n.content === v.html) continue;
       const html = conCortes(n);
-      if (html !== v.html) { v.html = html; v.poner(html); }
+      if (html !== v.html) { v.html = html; v.poner(html, fijo); }
     }
     alCambiar(p, cuando);
   }
@@ -50,7 +50,7 @@ export function crearProyectoVivo(inicial: Project, alCambiar: (p: Project, tecl
   return {
     actual, visto: () => p,
     texto: (id: string) => conCortes(find(actual().book, id)), // the last letters of another editor can be in this chapter
-    cambiar(f: Project | ((p: Project) => Project)) { const antes = actual(); confirmar(typeof f === "function" ? f(antes) : f); },
+    cambiar(f: Project | ((p: Project) => Project), fijo?: boolean) { const antes = actual(); confirmar(typeof f === "function" ? f(antes) : f, undefined, fijo); },
     // A change that belongs to the text that the user writes now, as the record of a change (REV-01): one repaint and one save for the two.
     conTexto(f: (p: Project) => Project) { juntos.push(f); clearTimeout(reloj); reloj = setTimeout(actual, PAUSA); },
     // The editor calls this for each letter: it must stay cheap.

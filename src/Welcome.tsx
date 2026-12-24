@@ -6,6 +6,7 @@ import type { Recent } from "./store";
 import { newProject, templates } from "./tree";
 import { abrirArchivo, isAbort, pickProject } from "./fileio";
 import { getLang, t } from "./i18n";
+import { motivo } from "./limites";
 import type { Key } from "./i18n";
 import { SPELL_LANGS, langName } from "./lenguas";
 import { SettingsPanel } from "./SettingsPanel";
@@ -120,7 +121,7 @@ export function Welcome({ onOpen, onOpenLocal, onCancel, update, onUpdate }: { o
   async function examinar() {
     setErr("");
     try { const r = await pickProject(); if (r) await onOpen({ project: r.project, handle: r.handle }); }
-    catch (x) { anotar("inicio.abrir", x); if (!isAbort(x)) setErr(t("wl.errFile")); }
+    catch (x) { anotar("inicio.abrir", x); if (!isAbort(x)) setErr(motivo(x, t("wl.errFile"))); }
   }
 
   const tarjetas = (lista: Plantilla[]) => (

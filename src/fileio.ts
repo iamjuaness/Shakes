@@ -7,8 +7,9 @@ import { carpetaDe } from "./tauriFs";
 import { getBackupDir, getProjectsDir } from "./settings";
 import { rescatar } from "./core/format/rescate";
 import { leerCopiaCompleta } from "./copiaCompleta";
+import { guardarAdjuntos } from "./investigacion/adjuntos";
 import { ultimaCopia } from "./guardado";
-import { sumarDiccionario } from "./spell";
+import { sumarDiccionario } from "./diccionario";
 import { choose } from "./dialog";
 import { t } from "./i18n";
 import { safeName } from "./newProject";
@@ -68,7 +69,7 @@ export async function respaldar(texto: string, id: string, h?: any): Promise<voi
     const dir = carpetaDe(h);
     if (dir) { const f = await (await dir.getFileHandle(`${h.name}.${previa}.bak`, { create: true })).createWritable(); await f.write(texto); await f.close(); hecho = true; }
   } catch (e) { anotar("respaldo.carpeta", e); /* sin permiso en esa carpeta */ }
-  if (!hecho) throw new Error("No se pudo guardar la copia previa a la migración. El archivo no se ha tocado.");
+  if (!hecho) throw new Error(t("arc.previa"));
 }
 
 // Guardar como… con selector; sin File System Access API descarga el .shks y devuelve handle null.
@@ -87,8 +88,9 @@ export interface Opened { project: Project; handle: any | null; name: string }
 export async function abrirArchivo(file: File, h: any | null): Promise<Opened | null> {
   const name = file.name;
   if (/\.zip$/i.test(name)) {
-    const { project, diccionario } = await leerCopiaCompleta(new Uint8Array(await file.arrayBuffer()));
-    sumarDiccionario(diccionario);
+    const { project, diccionario, adjuntos } = await leerCopiaCompleta(new Uint8Array(await file.arrayBuffer()));
+    await sumarDiccionario(diccionario);
+    await guardarAdjuntos(project.file!.projectId, adjuntos).catch((e) => anotar("adjuntos.guardar", e)); // the book opens without them
     return { project, handle: null, name };
   }
   const texto = await file.text(), r = await leerProyecto(texto, almacenIdb);

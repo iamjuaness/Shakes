@@ -1,45 +1,37 @@
 // Exportar el libro (o la saga) a Markdown, Word, EPUB, PDF, HTML, LaTeX o Fountain. export.ts se carga bajo demanda (fflate).
 // El PDF se genera aquí (libros: src/maqueta; guiones: formato de industria), sin pasar por el diálogo de impresión.
-import { Node, obraFinal, toMarkdown } from "./tree";
+// Los de PDF, Word y EPUB se hacen en un Worker (REN-07): la app sigue libre y se puede cancelar.
+import { Node, obraFinal } from "./tree";
+import { toMarkdown } from "./markdown";
 import { saveBlob } from "./fileio";
 import { ajustesDe, type Ajustes } from "./maqueta/ajustes";
-import { validarDocx, validarEpub, validarPdf } from "./validar";
+import type { DatosExportar, Paso } from "./exportar";
+import type { Compuesta } from "./publicacion";
+import { exportarAparte } from "./useAnalisis";
 
-// Si el archivo generado no pasa la validación, no se guarda nada: el proyecto no se toca.
-const exigir = (errores: string[], que: string) => { if (errores.length) throw new Error(`${que}: ${errores.slice(0, 3).join("; ")}`); };
-
-export type ExportKind = "md" | "docx" | "epub" | "pdf" | "html" | "tex" | "fountain";
-
-export async function pdfDe(scope: Node, lang: string, ajustes?: Partial<Ajustes>): Promise<Uint8Array> {
-  const papel = /^en(-US|-CA)?$|^es-US$/i.test(lang) ? "letter" : "A4";
-  if (scope.kind === "script") return (await import("./guion/pdf")).guionPdf(scope, papel, lang);
-  const [{ componer }, { maquetaPdf }, { cargarFamilia }] = await Promise.all([import("./maqueta/componer"), import("./maqueta/pdf"), import("./maqueta/cargar")]);
-  const a = ajustesDe(ajustes);
-  const [familia, cortar] = await Promise.all([cargarFamilia(a.fuente), (await import("./maqueta/guiones")).cargarGuiones(lang || "es")]);
-  return maquetaPdf(componer(scope, a, familia, lang, cortar), familia, { titulo: scope.title, autor: scope.meta?.author });
+// What the Worker needs for a PDF: it cannot read the fonts and the color profiles that the user loaded.
+async function paraPdf(a: Ajustes): Promise<Pick<DatosExportar, "fuente" | "reserva" | "icc">> {
+  const { archivosDe, perfilesIcc, reservaDe } = await import("./maqueta/cargar"), r = reservaDe(a);
+  return { fuente: await archivosDe(a.fuente), reserva: r ? await archivosDe(r).catch(() => null) : null, icc: a.uso === "imprenta" && a.icc ? (await perfilesIcc())[a.icc] : undefined };
 }
 
-// `lang`: idioma de la obra; decide el papel de un guion (Carta en EE. UU., A4 en el resto). `maqueta`: ajustes del PDF.
+const MIME = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", epub: "application/epub+zip" };
+export type ExportKind = "md" | "docx" | "epub" | "pdf" | "html" | "tex" | "fountain";
+
+// `lang`: idioma de la obra; decide el papel de un guion (Carta en EE. UU., A4 en el resto). `maqueta`: ajustes del PDF. `al`: qué se está haciendo. `revisiones`: only for Word (REV-04).
+// `antes`: the user sees the control of the pages of a PDF before the file is written (MAQ-11). false: there is no file.
 // Devuelve el nombre del archivo guardado; null si se canceló.
-export async function exportAs(kind: ExportKind, obra: Node, lang = "", maqueta?: Partial<Ajustes>): Promise<string | null> {
+export async function exportAs(kind: ExportKind, obra: Node, lang = "", maqueta?: Partial<Ajustes>, al: (p: Paso) => void = () => {}, signal?: AbortSignal, revisiones?: DatosExportar["revisiones"], antes?: (c: Compuesta) => Promise<boolean>): Promise<string | null> {
+  if (kind === "pdf" || kind === "docx" || kind === "epub") {
+    const hecho = await exportarAparte(kind, obra, lang, { maqueta, revisiones, ...(kind === "pdf" && obra.kind !== "script" ? await paraPdf(ajustesDe(maqueta)) : {}) }, al, signal).catch((e) => { if (signal?.aborted) return null; throw e; });
+    if (!hecho || (hecho.compuesta && antes && !(await antes(hecho.compuesta)))) return null;
+    return saveBlob(`${obra.title}.${kind}`, new Blob([hecho.datos as BlobPart], { type: MIME[kind] }));
+  }
   const scope = obraFinal(obra);
   if (kind === "md") return saveBlob(`${scope.title}.md`, new Blob([toMarkdown(scope)], { type: "text/markdown" }));
   if (kind === "tex" || kind === "fountain") {
     const f = await import("./formatos");
     return saveBlob(`${scope.title}.${kind}`, new Blob([kind === "tex" ? f.toLatex(scope, lang || "es") : f.toFountain(scope)], { type: kind === "tex" ? "application/x-tex" : "text/plain" }));
   }
-  if (kind === "pdf") {
-    const pdf = await pdfDe(scope, lang, maqueta);
-    exigir(validarPdf(pdf), "PDF");
-    return saveBlob(`${scope.title}.pdf`, new Blob([pdf as BlobPart], { type: "application/pdf" }));
-  }
-  const x = await import("./export");
-  if (kind === "html") return saveBlob(`${scope.title}.html`, new Blob([x.printHtml(scope)], { type: "text/html" }));
-  const docx = kind === "docx";
-  const papel = /^en(-US|-CA)?$|^es-US$/i.test(lang) ? "letter" : "A4";
-  const a = ajustesDe(maqueta); // Word y EPUB llevan los mismos preliminares que el PDF
-  const files = docx ? x.toDocxFiles(scope, papel, a, lang || "es") : x.toEpubFiles(scope, lang || "es", a);
-  exigir(docx ? validarDocx(files) : validarEpub(files), docx ? "DOCX" : "EPUB");
-  const data = await x.zip(files);
-  return saveBlob(`${scope.title}.${kind}`, new Blob([data as BlobPart], { type: docx ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/epub+zip" }));
+  return saveBlob(`${scope.title}.html`, new Blob([(await import("./export")).printHtml(scope, lang || "es")], { type: "text/html" }));
 }

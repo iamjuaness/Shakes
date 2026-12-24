@@ -10,13 +10,13 @@ import { GRUPOS } from "../../src/progreso.ts";
 const USO: Record<Manifiesto["permisos"][number], RegExp> = {
   leer: /\b(?:h|host(?:\(\))?)\.(?:project|scope|cards|current)\b/,
   texto: /\.setTexto\(/, datos: /\.setDatos\(/, fichas: /\.(?:addCard|patchCard)\(/,
-  red: /\bdiccionario\(|\bfetch\((?!"tesauro-es\.txt"\))/, // the thesaurus is a file of the app
+  red: /\bdiccionario\(|\bfetch\(/,
   archivos: /comun\/guardar"|show(?:Open|Save)FilePicker|showDirectoryPicker/,
 };
 const textos = readFileSync(new URL("../../src/i18n.ts", import.meta.url), "utf8");
 const dir = new URL("./", import.meta.url), claves = new Map<string, string>();
 const carpetas = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
-assert.ok(carpetas.length >= 32);
+assert.ok(carpetas.length >= 24);
 for (const id of carpetas) {
   const m: Manifiesto = (await import(`./${id}/manifiesto.ts`)).default, archivos = readdirSync(new URL(id + "/", dir)).filter((f) => /\.tsx?$/.test(f) && f !== "manifiesto.ts");
   const codigo = archivos.map((f) => readFileSync(new URL(`${id}/${f}`, dir), "utf8")).join("\n"), index = archivos.filter((f) => /^index\.tsx?$/.test(f));

@@ -1,19 +1,27 @@
 // The left side: the manuscript or the cards, what is in the trash, and the goal of the project.
+import { useLayoutEffect, useRef } from "react";
 import { t } from "./i18n";
-import { devolver, leerPapelera, tirar, vaciar } from "./papelera";
+import { devolver, leerPapelera, vaciar } from "./papelera";
 import Tree, { Papelera } from "./TreeView";
 import { ListaFichas } from "./PanelFichas";
-import { cambiarEscena } from "./tramos";
-import { conTexto, find, mismoArbol, move, shift, update } from "./tree";
+import { cambiarEscena, nombreTramo } from "./tramos";
+import { PAGINAS } from "./formas/paginas";
+import { conTexto, find, mismoArbol, update } from "./tree";
 import { estable } from "./ui/estable";
 import type { Taller } from "./useApp";
 
 const Arbol = estable(Tree, { book: mismoArbol }); // the text of a chapter does not change the tree
 
-export function Lateral({ project, setProject, estructura, enArbol, setBook, irATramo, book, words, tab, setTab, selected, setSelected, cardId, setCardId, setCajon, anadirEn, editorActivo }: Taller) {
+export function Lateral({ project, setProject, estructura, enArbol, setBook, irATramo, book, words, tab, setTab, selected, setSelected, cardId, setCardId, cajon, setCajon, anadirEn, insertarJunto, duplicarPieza, unirPieza, moverPiezas, soltarPiezas, soltarEscena, pasarEscena, borrarPiezas, editorActivo }: Taller) {
   const { goal } = project;
+  // In a small window the tree opens over the text. When it closes with the focus inside, the focus goes to the button that opens it (INT-03).
+  const caja = useRef<HTMLElement>(null), estaba = useRef(cajon);
+  useLayoutEffect(() => {
+    if (estaba.current && !cajon && caja.current?.contains(document.activeElement)) document.querySelector<HTMLElement>(".topbar > button")?.focus();
+    estaba.current = cajon;
+  }, [cajon]);
   return (
-      <aside className="sidebar" aria-label={t(tab === "cards" || tab === "map" ? "tab.cards" : "tree.label")}>
+      <aside ref={caja} className="sidebar" aria-label={t(tab === "cards" || tab === "map" ? "tab.cards" : "tree.label")}>
         {tab !== "cards" && tab !== "map" ? (
           <Arbol
             book={book}
@@ -21,19 +29,21 @@ export function Lateral({ project, setProject, estructura, enArbol, setBook, irA
             onSelect={(id) => {
               setSelected(id); setCajon(false);
               // En estas páginas elegir un capítulo no cambia nada a la vista: se abre su texto.
-              if (["cork", "timeline", "historia", "versions", "layout"].includes(tab) && conTexto(find(book, id)?.kind ?? "book")) setTab("book");
+              if (["escaleta", "timeline", "historia", "editorial", "versions", "layout", "fuentes", ...PAGINAS].includes(tab) && conTexto(find(book, id)?.kind ?? "book")) setTab("book");
             }}
             onAdd={(id, kind) => { anadirEn(id, kind); setTab("book"); }}
-            onRemove={(id) => {
-              const q = estructura(t("des.borrar", { t: find(book, id)?.title ?? "" }), (p) => tirar(p, id));
-              if (!find(q.book, selected)) setSelected(book.id);
-            }}
+            onRemove={borrarPiezas}
             onRename={(id, title) => enArbol(t("des.renombrar", { t: title }), (b) => update(b, id, (n) => ({ ...n, title })))}
-            onMove={(id, target) => enArbol(t("des.mover", { t: find(book, id)?.title ?? "" }), (b) => move(b, id, target))}
+            onJunto={(id, despues) => { insertarJunto(id, despues); setTab("book"); }}
+            onDuplicar={(id) => { duplicarPieza(id); setTab("book"); }}
+            onUnir={unirPieza}
+            onSoltar={soltarPiezas}
+            onSoltarEscena={(x, capId, indice) => soltarEscena(x.id, nombreTramo(x), capId, indice)}
+            onShiftEscena={(x, dir) => pasarEscena(x.id, nombreTramo(x), dir)}
             onEscena={(x) => { irATramo(x); setCajon(false); }}
             onTitulo={(x, titulo) => setBook((b) => update(b, x.capId, (n) => cambiarEscena(n, { titulo }, x.id)))}
             onEscribir={() => editorActivo.current?.commands.focus()}
-            onShift={(id, dir) => enArbol(t("des.mover", { t: find(book, id)?.title ?? "" }), (b) => shift(b, id, dir))}
+            onShift={moverPiezas}
           />
         ) : (
           <ListaFichas project={project} cardId={cardId} onAbrir={(id) => { setCardId(id); setCajon(false); }} />

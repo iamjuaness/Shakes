@@ -1,17 +1,19 @@
-import { useMemo, useState } from "react";
-import { Card, CardType, Node, Project, Style, analyze, countWords, dialogueShare, diffVersions, esObra, find, prosa, scenes, today, totalWords, writtenOn } from "./tree";
-import type { Crono } from "./cronologia";
+import { useDeferredValue, useMemo, useState } from "react";
+import type { Cuenta, Estadisticas } from "./analisis";
+import { Card, CardType, Node, Project, diffVersions, esObra, find, today, totalWords, writtenOn } from "./tree";
 import { confirmAsk } from "./dialog";
-import { textoFecha } from "./fecha";
-import { datosDe } from "./tramos";
 import { Icon } from "./ui/Icon";
-import { Empty } from "./ui/States";
-import { cambios, comparar } from "./revision";
+import { Empty, Failure, Loading } from "./ui/States";
+import { useAnalisis } from "./useAnalisis";
+import { compararTextos } from "./cambios";
+import { TextoCambio } from "./CambiosRegistrados";
 import { getLang, t } from "./i18n";
 import { cuota, mejorRacha, racha, sumarDias } from "./progreso";
 import type { Metas } from "./progreso";
+import { nivel } from "./metricas";
 import { curve, layout } from "./mapLayout";
-import { BotonesZoom, COLORES, PERSONA, useLienzo } from "./comun/lienzo";
+import { BotonesZoom, COLORES, PERSONA, useLienzo, tinta } from "./comun/lienzo";
+import { moveInDrawing, pressable } from "./ui/keyboard";
 
 // ---------- Mapa de conexiones entre fichas (orden automático, zoom, nodos arrastrables, relaciones curvas con flecha) ----------
 interface Drag { id: string; ox: number; oy: number; px: number; py: number; x: number; y: number }
@@ -61,7 +63,9 @@ export function RelationMap({ cards, onSelect, onMove, onReorder }: { cards: Car
       <svg
         ref={svg}
         className="map"
+        role="group"
         aria-label={t("map.title")}
+        onKeyDown={moveInDrawing}
         viewBox={lienzo.viewBox}
         onPointerDown={lienzo.panStart} // arrastrar el fondo desplaza el mapa
         onPointerMove={(e) => {
@@ -89,12 +93,21 @@ export function RelationMap({ cards, onSelect, onMove, onReorder }: { cards: Car
             <title>{`${e.from.name} → ${e.text} → ${cards.find((c) => c.id === e.to)!.name}`}</title>
           </path>
         ))}
-        {cards.map((c) => {
+        {cards.map((c, k) => {
           const p = pos.get(c.id)!, r = radius(c.id);
+          const lee = [c.name, ...links.filter((l) => l.from.id === c.id).map((l) => `${l.text} ${cards.find((x) => x.id === l.to)!.name}`)].join("; "), boton = pressable(lee, () => onSelect(c.id), !k);
+          const aMano = (e: React.KeyboardEvent) => { // Shift and an arrow move the card, as the mouse does
+            const [x, y] = e.shiftKey ? { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key] ?? [0, 0] : [0, 0];
+            if (x || y) { e.preventDefault(); onMove(c.id, Math.round(p.x + x), Math.round(p.y + y)); } else boton.onKeyDown(e);
+          };
           return (
             <g
               key={c.id}
               className={`node ${hover && !near.has(c.id) ? "dim" : ""}`}
+              {...boton}
+              onKeyDown={aMano}
+              onFocus={() => setHover(c.id)}
+              onBlur={() => setHover(null)}
               onPointerEnter={() => setHover(c.id)}
               onPointerLeave={() => setHover(null)}
               onPointerDown={(e) => {
@@ -113,7 +126,7 @@ export function RelationMap({ cards, onSelect, onMove, onReorder }: { cards: Car
           );
         })}
         {edges.map((e) => (
-          <text key={e.key} className={`edge ${e.dim ? "dim" : ""}`} x={e.label.x} y={e.label.y + 4} textAnchor="middle" fill={COLORES[e.color]}>
+          <text key={e.key} className={`edge ${e.dim ? "dim" : ""}`} x={e.label.x} y={e.label.y + 4} textAnchor="middle" fill={tinta(COLORES[e.color])}>
             {e.text}
           </text>
         ))}
@@ -123,13 +136,14 @@ export function RelationMap({ cards, onSelect, onMove, onReorder }: { cards: Car
 }
 
 // ---------- Estilo y progreso ----------
-const level = (n: number) => t(`lv.${n < 40 ? 1 : n < 55 ? 2 : n < 65 ? 3 : n < 80 ? 4 : 5}` as "lv.1");
+const level = (n: number, lang: string) => t(`lv.${nivel(n, lang)}` as "lv.1");
 
 // `es`: adverbios en -mente y legibilidad INFLESZ solo tienen sentido en español.
-function Stats({ s, dialogue, es }: { s: Style; dialogue: number; es: boolean }) {
+function Stats({ de: { s, dialogo }, lang }: { de: Cuenta; lang: string }) {
+  const es = /^es(-|$)/i.test(lang);
   const m: [string, string | number][] = [
     [t("stat.words"), s.words], [t("stat.sentences"), s.sentences], [t("stat.avg"), s.avgSentence], [t("stat.longest"), s.longest],
-    ...(es ? [[t("stat.adverbs"), s.adverbs] as [string, number]] : []), [t("stat.dialogue"), dialogue + " %"], ...(es ? [[t("stat.read", { l: level(s.readability) }), s.readability] as [string, number]] : []),
+    ...(es ? [[t("stat.adverbs"), s.adverbs] as [string, number]] : []), [t("stat.dialogue"), dialogo + " %"], ...(s.readability !== null ? [[t("stat.read", { l: level(s.readability, lang) }), s.readability] as [string, number]] : []),
   ];
   return (
     <>
@@ -157,9 +171,9 @@ export function Constancia({ project, palabras, onGoal, onMetas }: { project: Pr
   // Calendario: columnas = semanas (lunes arriba), la última es la actual.
   const lunes = sumarDias(hoy, -((new Date(hoy + "T12:00").getDay() + 6) % 7) - 7 * (SEMANAS - 1));
   const tope = Math.max(meta, 1, ...Object.keys(project.log).map((d) => writtenOn(project.log, d)));
-  const nivel = (n: number) => (!n ? 0 : meta ? (n >= meta ? 4 : n >= meta / 2 ? 2 : 1) : Math.min(4, 1 + Math.floor((n / tope) * 3.99)));
+  const nivel = (n: number) => (n <= 0 ? 0 : meta ? (n >= meta ? 4 : n >= meta / 2 ? 2 : 1) : Math.min(4, 1 + Math.floor((n / tope) * 3.99)));
   const semana = Array.from({ length: 7 }, (_, i) => new Date(2026, 10, 30 + i)); // lunes a domingo
-  const nombres = semana.map((d) => d.toLocaleDateString(getLang(), { weekday: "narrow" })), largos = semana.map((d) => d.toLocaleDateString(getLang(), { weekday: "long" }));
+  const [nombres, largos] = (["narrow", "long"] as const).map((weekday) => { const f = new Intl.DateTimeFormat(getLang(), { weekday }); return semana.map((d) => f.format(d)); }); // one format for each list: to make one is slow
   const fmt = (n: number) => n.toLocaleString(getLang());
   return (
     <section className="constancia">
@@ -193,9 +207,11 @@ export function Constancia({ project, palabras, onGoal, onMetas }: { project: Pr
 }
 
 export function Analysis({ book, current, cards, project, onDailyGoal, lang, onGoal, onMetas }: { book: Node; current?: Node; cards: Card[]; project: Project; onDailyGoal: (n: number) => void; lang: string; onGoal: (n: number) => void; onMetas: (m: Metas) => void }) {
-  const es = /^es(-|$)/i.test(lang);
-  const names = cards.map((c) => c.name);
-  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return d.toLocaleDateString("sv"); });
+  // The Worker counts (REN-08): a long book stopped the window for more than one second.
+  const parte = current && current.id !== book.id && !esObra(current.kind) ? current : undefined, nombres = JSON.stringify(cards.map((c) => c.name));
+  const datos = useMemo(() => ({ lang, cards: (JSON.parse(nombres) as string[]).map((name): Card => ({ id: name, type: "character", name, notes: "" })), actual: parte?.id }), [lang, nombres, parte?.id]);
+  const cuenta = useAnalisis<never, Estadisticas>("estadisticas", useDeferredValue(book), datos);
+  const hoy = today(), days = Array.from({ length: 14 }, (_, i) => sumarDias(hoy, -i));
   const max = Math.max(project.dailyGoal, 1, ...days.map((d) => writtenOn(project.log, d)));
   return (
     <div className="panel">
@@ -207,20 +223,17 @@ export function Analysis({ book, current, cards, project, onDailyGoal, lang, onG
           return (
             <div className="day" key={d}>
               <span className="muted">{d === today() ? t("prog.today") : new Date(d + "T12:00").toLocaleDateString(getLang(), { weekday: "short", day: "numeric", month: "short" })}</span>
-              <div className="bar"><i style={{ width: `${(n / max) * 100}%` }} className={project.dailyGoal && n >= project.dailyGoal ? "done" : ""} /></div>
+              <div className="bar"><i style={{ width: `${(Math.max(0, n) / max) * 100}%` }} className={project.dailyGoal && n >= project.dailyGoal ? "done" : ""} /></div>
               <span>{n}</span>
             </div>
           );
         })}
       </div>
       <h2>{t("prog.book")}</h2>
-      <Stats es={es} s={analyze(prosa(book), names)} dialogue={dialogueShare(book)} />
-      {current && current.id !== book.id && !esObra(current.kind) && (
-        <>
-          <h2>{current.title}</h2>
-          <Stats es={es} s={analyze(prosa(current), names)} dialogue={dialogueShare(current)} />
-        </>
-      )}
+      {cuenta.error ? <Failure text={t("stat.fallo")} onRetry={cuenta.reintentar} /> : !cuenta.libro ? <Loading text={t("stat.contando")} /> : <>
+        <Stats lang={lang} de={cuenta.libro.libro} />
+        {parte && cuenta.libro.actual?.id === parte.id && <><h2>{parte.title}</h2><Stats lang={lang} de={cuenta.libro.actual} /></>}
+      </>}
     </div>
   );
 }
@@ -229,12 +242,12 @@ export function Analysis({ book, current, cards, project, onDailyGoal, lang, onG
 // Los cambios de un capítulo, palabra a palabra: tachado lo que había en la versión, subrayado lo que hay ahora. Se calculan al abrirlo.
 function CambiosDe({ titulo, antes, despues, onRestaurar }: { titulo: string; antes: string; despues: string; onRestaurar: () => void }) {
   const [abierto, setAbierto] = useState(false);
-  const lista = useMemo(() => (abierto ? cambios(comparar(antes, despues)) : []), [abierto, antes, despues]);
+  const lista = useMemo(() => (abierto ? compararTextos(antes, despues) : []), [abierto, antes, despues]);
   return (
     <details onToggle={(e) => setAbierto(e.currentTarget.open)}>
       <summary>{titulo}</summary>
       <button onClick={onRestaurar}>{t("ver.capitulo")}</button>
-      {lista.slice(0, MAX_CAMBIOS).map((x) => <p key={x.id}>…{x.previo}{x.antes && <del>{x.antes}</del>}{x.antes && x.despues ? " " : ""}{x.despues && <ins>{x.despues}</ins>}{x.siguiente}…</p>)}
+      {lista.slice(0, MAX_CAMBIOS).map((g) => <TextoCambio key={g.ids.join()} g={g} />)}
       {lista.length > MAX_CAMBIOS && <p className="muted">{t("ver.mas", { n: lista.length - MAX_CAMBIOS })}</p>}
     </details>
   );
@@ -253,19 +266,20 @@ export function Versions({ project, onRestore, onCapitulo, onFichas, onDelete }:
     <div className="panel">
       <ul className="versions">
         {project.versions.map((v) => {
+          const nombre = v.label || new Date(v.at).toLocaleString(getLang(), { dateStyle: "medium", timeStyle: "short" });
           const d = open === v.id ? diffVersions(v.book, project.book) : null;
           return (
             <li key={v.id}>
               <div className="v-head">
                 <span>{v.label || t("ver.noName")}{v.auto && <em className="muted">{t("ver.auto")}</em>}<span className="muted">{new Date(v.at).toLocaleString(getLang(), { dateStyle: "medium", timeStyle: "short" })}</span></span>
                 <button onClick={() => setOpen(open === v.id ? null : v.id)}>{d ? t("ver.hide") : t("ver.compare")}</button>
-                <button onClick={async () => (await confirmAsk(t("ver.restoreAsk"))) && onRestore(v.id)}>{t("ver.restore")}</button>
-                <button className="icon" aria-label={t("ver.delete")} title={t("ver.delete")} onClick={async () => (await confirmAsk(t("ver.deleteAsk"), t("ver.delete"))) && onDelete(v.id)}><Icon name="close" /></button>
+                <button onClick={async () => (await confirmAsk(t("ver.restoreAsk", { n: nombre }), t("ver.restore"))) && onRestore(v.id)}>{t("ver.restore")}</button>
+                <button className="icon" aria-label={t("ver.delete")} title={t("ver.delete")} onClick={async () => (await confirmAsk(t("ver.deleteAsk", { n: nombre }), t("ver.delete"))) && onDelete(v.id)}><Icon name="close" /></button>
               </div>
               {d && (
                 <div className="diff">
                   <p>{t("ver.vs", { d: (d.wordDelta >= 0 ? "+" : "") + d.wordDelta })}</p>
-                  <button onClick={async () => (await confirmAsk(t("ver.fichasAsk", { n: v.cards.length }))) && onFichas(v.id)}>{t("ver.fichas")}</button>
+                  <button onClick={async () => (await confirmAsk(t("ver.fichasAsk", { n: v.cards.length }), t("ver.fichas"))) && onFichas(v.id)}>{t("ver.fichas")}</button>
                   {d.changed.map((s) => <CambiosDe key={s.scene.id} titulo={s.scene.title} antes={find(v.book, s.scene.id)?.content ?? ""} despues={s.scene.content ?? ""} onRestaurar={() => onCapitulo(v.id, s.scene.id)} />)}
                   {d.removed.map((s) => <CambiosDe key={s.scene.id} titulo={`${s.scene.title} (${t("ver.removed").toLowerCase()})`} antes={s.scene.content ?? ""} despues="" onRestaurar={() => onCapitulo(v.id, s.scene.id)} />)}
                   {d.added.length > 0 && <p><b>{t("ver.added")}:</b> {d.added.map((s) => s.scene.title).join(", ")}</p>}
@@ -276,24 +290,6 @@ export function Versions({ project, onRestore, onCapitulo, onFichas, onDelete }:
           );
         })}
       </ul>
-    </div>
-  );
-}
-
-// ---------- Corcho ----------
-export function Corkboard({ book, crono, onSelect, onSummary }: { book: Node; crono: Crono; onSelect: (id: string) => void; onSummary: (id: string, text: string) => void }) {
-  const list = scenes(book), fecha = (cap: Node) => datosDe(cap)?.fecha;
-  if (!list.length) return <Empty icon="list" text={t("cork.empty")} />;
-  return (
-    <div className="cork">
-      {list.map(({ scene, path }) => (
-        <div className="note" key={scene.id}>
-          <button className="linklike" onClick={() => onSelect(scene.id)}>{scene.title}</button>
-          <span className="chips muted">{path}{scene.status && <span className={`chip st-${scene.status}`}>{t(`status.${scene.status}`)}</span>}</span>
-          <textarea aria-label={t("cork.synopsisOf", { t: scene.title })} placeholder={t("cork.synopsis")} value={scene.summary ?? ""} onChange={(e) => onSummary(scene.id, e.target.value)} />
-          <span className="muted">{countWords(scene.content)}{scene.goal ? ` / ${scene.goal}` : ""} {t("stat.words")}{fecha(scene) ? ` · ${textoFecha(fecha(scene)!, getLang(), crono)}` : ""}</span>
-        </div>
-      ))}
     </div>
   );
 }

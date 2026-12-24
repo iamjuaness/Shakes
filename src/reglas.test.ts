@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import type { EscenaMeta } from "./escena.ts";
 import { leerFecha } from "./fecha.ts";
 import { absorberTramas, fijarSaber, leerHistoria, marcar, nuevaTrama, nuevoAcontecimiento, nuevoBeat, revisarTrama, vacia, type Trama } from "./relato.ts";
-import { analizar, casiIgual, numero, vigentes } from "./reglas.ts";
+import { setLang } from "./i18n.ts";
+import { analizar, casiIgual, horasEntre, leerViajes, numero, vigentes } from "./reglas.ts";
 import type { Card, Node } from "./tree.ts";
 
 const cap = (id: string, { fecha, escena, ...extra }: Partial<Node> & { fecha?: string; escena?: EscenaMeta } = {}): Node => ({ id, kind: "chapter", title: id, content: "<p>x</p>", children: [], ...(fecha || escena ? { escenas: { [id]: { ...escena, ...(fecha ? { fecha: leerFecha(fecha)! } : {}) } } } : {}), ...extra });
@@ -33,6 +34,11 @@ assert.equal(analizar(libro(doble("2026-01-01", "2026-01-02")), cards, vacia()).
 r = analizar(libro(doble("2026-01-01T08:00", "2026-01-01")), cards, vacia());
 assert.deepEqual(r[0].evidencia, [{ escenaId: "e1" }, { escenaId: "s2" }, { fichaId: "ana" }]);
 assert.match(r[0].mensaje, /el 1 de enero de 2026 \(«e1 · Uno\.» y «e1 · Dos\.»\)/);
+// The messages are in the language of the app (EXP-05), and the key of the finding is not: what the user decided stays.
+setLang("en");
+{ const [x] = analizar(libro(doble("2026-01-01T08:00", "2026-01-01")), cards, vacia()); assert.match(x.mensaje, /^Possible inconsistency: ANA is in two places on .*2026 \(“e1 · Uno\.” and “e1 · Dos\.”\)\.$/); assert.equal(x.clave, r[0].clave); }
+{ const [x] = analizar(libro(cap("e1", { content: "<p>Ana tenía los ojos azules.</p>" })), [{ ...ficha("ana"), name: "Ana", notes: "Ojos verdes." }], vacia()); assert.equal(x.mensaje, "Possible inconsistency: “e1” gives Ana eyes “blue”, and the card says “green”."); }
+setLang("es");
 
 // CON-004: conoce antes del suceso
 let h = vacia();
@@ -123,5 +129,31 @@ assert.equal(edad("Irene tenía 43 años.", "Cuarenta y tres años"), 0);
   assert.deepEqual(revisarTrama(tr("a", false), cap, 7), [], "una trama cerrada está resuelta");
   assert.deepEqual(revisarTrama(tr("aBc"), cap, 7), [{ tipo: "tras" }]);
   assert.deepEqual(revisarTrama(tr("zz"), cap, 7), [{ tipo: "vacia" }]);
+}
+
+// CON-010: a character who goes away before the last third
+const card = (id: string, name: string, type: Card["type"] = "character"): Card => ({ id, type, name, notes: "" });
+{
+  const caps = (textos: string[], datos: Record<number, any> = {}): Node => ({ id: "B", kind: "book", title: "", children: textos.map((x, i): Node => ({ id: `c${i}`, kind: "chapter", title: `C${i}`, content: x && `<p>${x}</p>`, children: [], ...(datos[i] ? { escenas: { [`c${i}`]: datos[i] } } : {}) })) });
+  const gente = [card("ana", "Ana María"), card("leo", "Leo")], ver = (b: Node) => analizar(b, gente, vacia()).filter((x) => x.regla === "CON-010").map((x) => [x.clave, x.evidencia[0].escenaId]);
+  const seis = ["Ana María y Leo.", "Leo habla. ANA MARÍA calla.", "Ana María.", "Leo.", "Leo.", "Nadie."];
+  assert.deepEqual(ver(caps(seis)), [["CON-010:ana", "c2"]], "Leo is in the last third");
+  assert.deepEqual(ver(caps(seis, { 5: { presentes: ["ana"] } })), [], "the data of the scene count like the text");
+  assert.deepEqual([ver(caps(seis.slice(0, 5))), ver(caps(["Ana María.", "Ana María.", "x", "x", "x", "x"])), ver(caps([...seis.slice(0, 5), "", "", "", ""]))], [[], [], []], "a short book, two scenes, or scenes that are not written: no notice");
+  assert.deepEqual(ver(caps(["Ana.", "Ana.", "Ana.", "x", "x", "x"])), [], "«Ana» is not «Ana María»");
+}
+// CON-011: the trip takes more time than there is
+{
+  const f = (dia: number, hora?: string) => ({ año: 1900, mes: 3, dia, ...(hora ? { hora } : {}) }), v = { id: "v", de: "b", a: "a", horas: 10 };
+  assert.deepEqual([horasEntre(f(1, "10:00"), f(1, "18:00")), horasEntre(f(1), f(1)), horasEntre(f(1), f(2)), horasEntre(f(1, "10:00"), f(1))].map(Math.round), [8, 24, 48, 14]);
+  const cards = [card("ana", "Ana"), card("a", "Cádiz", "place"), card("b", "Madrid", "place")];
+  const ver = (l: [string, ReturnType<typeof f>][], viajes = [v]) => analizar({ id: "B", kind: "book", title: "", children: l.map(([lugar, fecha], i): Node => ({ id: `c${i}`, kind: "chapter", title: `C${i}`, content: "", children: [], escenas: { [`c${i}`]: { lugar, fecha, presentes: ["ana"] } } })) }, cards, vacia(), [], {}, viajes).map((x) => x.clave);
+  assert.deepEqual(ver([["a", f(1, "10:00")], ["b", f(1, "18:00")]]), ["CON-011:ana:c0:c1"], "one notice, not two for the same thing");
+  assert.deepEqual(ver([["a", f(1, "08:00")], ["b", f(1, "18:00")]]), [], "ten hours are enough, and the two places on one day are right");
+  assert.deepEqual(ver([["a", f(1)], ["b", f(1)]]), [], "without the hour, the trip is possible");
+  assert.deepEqual([ver([["a", f(1, "10:00")], ["b", f(1, "18:00")]], []), ver([["a", f(1, "10:00")], ["b", f(1, "18:00")]], [{ ...v, horas: 0 }])], [["CON-003:1900-03-01:ana:c0:c1"], ["CON-003:1900-03-01:ana:c0:c1"]], "without the hours of the trip, the old rule");
+  assert.deepEqual(ver([["b", f(3, "09:00")], ["a", f(3, "02:00")]]), ["CON-011:ana:c1:c0"], "the time of the story, not the order of the book");
+  assert.deepEqual(ver([["a", f(1)], ["b", f(2)]], [{ ...v, horas: 72 }]), ["CON-011:ana:c0:c1"]);
+  assert.deepEqual(leerViajes({ viajes: [null, { id: "x", de: 1, horas: "8" }, { de: "a" }] }), [{ id: "x", de: "1", a: "", horas: 8 }]);
 }
 console.log("reglas ok");

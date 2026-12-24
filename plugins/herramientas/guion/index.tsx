@@ -9,8 +9,10 @@ import { bookOf, books, formatoDe, scenes, update, type Formato, type Node } fro
 import { guardar } from "../../../src/comun/guardar";
 import { guionPdf } from "../../../src/guion/pdf";
 import { choose } from "../../../src/dialog";
+import { MAX_PAGINA, MAX_VINETA, elenco, escenasAudio, paginasComic, reloj, sitios } from "../../../src/guion/desglose";
 import type { ToolHost, ToolPlugin } from "../types";
 import { MAYUS, ciclo, completar, detectar, elem, elementos, encabezado, encabezadoOk, fg, fountain, nombreElem, paginas, papelPara, personajes, reparto, siguiente, type Elem } from "../../../src/guion/guion";
+import { Empty } from "../../../src/ui/States";
 
 const L = (h: ToolHost, es: string, en: string) => (h.lang === "en" ? en : es);
 const enGuion = (h: ToolHost) => !!h.current && bookOf(h.project.book, h.current.id)?.kind === "script";
@@ -53,7 +55,8 @@ function inyectarEstilo() {
 .sp-bar button{text-align:left}.sp-bar button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .sp-bar p{margin:6px 0 0;line-height:1.4}
 .sp-tabla{width:100%;border-collapse:collapse}.sp-tabla td,.sp-tabla th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-.sp-tabla tbody tr{cursor:pointer}.sp-tabla tbody tr:hover{background:var(--accent-soft)}`;
+.sp-tabla tbody th{font-weight:600}.sp-tabla td.n,.sp-tabla th.n{text-align:right;font-variant-numeric:tabular-nums}.sp-tabla input{width:100%}
+.sp-tabla ul{list-style:none;margin:0;padding:0}`;
   document.head.appendChild(el);
 }
 
@@ -137,21 +140,22 @@ function Barra({ editor, host }: { editor: Editor; host: ToolHost }) {
 // Desglose: escenas con su encabezado, quién habla y páginas; reparto con en cuántas escenas aparece cada uno.
 function Panel({ host }: { host: ToolHost }) {
   const obra = guionDe(host);
-  if (!obra) return <p className="empty">{L(host, "Este proyecto no tiene guion. Crea uno con Archivo › Nuevo › Guion.", "This project has no script. Create one with File › New › Script.")}</p>;
+  if (!obra) return <Empty icon="tools" text={L(host, "Este proyecto no tiene guion. Crea uno con Archivo › Nuevo › Guion.", "This project has no script. Create one with File › New › Script.")} />;
   const ss = scenes(obra);
   const total = ss.reduce((n, s) => n + paginas(s.scene.content), 0);
-  const cuenta = new Map<string, number>();
-  ss.forEach(({ scene }) => reparto(scene.content).forEach((p) => cuenta.set(p, (cuenta.get(p) ?? 0) + 1)));
+  const f = fg(obra.meta?.formato), segundos = f === "audio" ? escenasAudio(obra).reduce((n, s) => n + s.segundos, 0) : 0;
   return (
     <div className="panel">
-      <h3>{obra.title} · ≈ {Math.max(1, Math.round(total))} min · {ss.length} {L(host, "escenas", "scenes")}</h3>
-      <table className="sp-tabla">
-        <thead><tr><th>#</th><th>{L(host, "Escena", "Scene")}</th><th>{L(host, "Personajes", "Characters")}</th><th>{L(host, "Pág.", "Pp.")}</th></tr></thead>
+      <p className="muted">{obra.title} · {f === "comic" ? `${ss.length} ${ss.length === 1 ? L(host, "página", "page") : L(host, "páginas", "pages")}` : `${f === "audio" ? reloj(segundos) : `≈ ${Math.max(1, Math.round(total))}`} min · ${ss.length} ${ss.length === 1 ? L(host, "escena", "scene") : L(host, "escenas", "scenes")}`}</p>
+      {f === "film" ? <Lugares obra={obra} host={host} /> : f === "comic" ? <Vinetas obra={obra} host={host} /> : f === "audio" ? <Sonidos obra={obra} host={host} /> : null}
+      <Elenco obra={obra} host={host} radio={f === "audio"} />
+      <h2>{f === "comic" ? L(host, "Páginas", "Pages") : L(host, "Escenas", "Scenes")}</h2><table className="sp-tabla">
+        <thead><tr><th>#</th><th>{f === "comic" ? L(host, "Página", "Page") : L(host, "Escena", "Scene")}</th><th>{L(host, "Personajes", "Characters")}</th><th>{L(host, "Pág.", "Pp.")}</th></tr></thead>
         <tbody>
           {ss.map(({ scene, path }, i) => (
-            <tr key={scene.id} onClick={() => host.openScene(scene.id)}>
+            <tr key={scene.id}>
               <td>{i + 1}</td>
-              <td>{encabezado(scene.content) ?? scene.title}
+              <td><button type="button" className="linklike" onClick={() => host.openScene(scene.id)}>{(f !== "comic" && encabezado(scene.content)) || scene.title}</button>
                 {fg(obra.meta?.formato) === "film" && !encabezadoOk(encabezado(scene.content) ?? "") && <div className="warn">{L(host, "Falta un encabezado completo: INT./EXT. LUGAR - DÍA/NOCHE", "Missing a full heading: INT./EXT. PLACE - DAY/NIGHT")}</div>}
                 {path && <div className="muted">{path}</div>}</td>
               <td>{reparto(scene.content).join(", ") || "—"}</td>
@@ -160,9 +164,65 @@ function Panel({ host }: { host: ToolHost }) {
           ))}
         </tbody>
       </table>
-      <h3>{L(host, "Reparto", "Cast")}</h3>
-      <div className="chips">{[...cuenta].sort((a, b) => b[1] - a[1]).map(([p, n]) => <span key={p} className="chip">{p} · {n}</span>)}</div>
     </div>
+  );
+}
+
+// The views of each type of script (FMT-05). `desglose.ts` counts, and only the description of a character is a new datum: it is in the data of the work.
+interface Vista { obra: Node; host: ToolHost }
+function Elenco({ obra, host, radio }: Vista & { radio?: boolean }) {
+  const { actos, voces } = elenco(obra), porActo = actos.length > 1, dichos = obra.meta?.reparto ?? {}, n = (x: number) => x.toLocaleString(host.lang), voz = radio ? L(host, "Voz", "Voice") : L(host, "Personaje", "Character");
+  const describir = (nombre: string, texto: string) => host.setTexto((p) => ({ ...p, book: update(p.book, obra.id, (o) => { const { [nombre]: _, ...otros } = o.meta?.reparto ?? {}; return { ...o, meta: { ...o.meta, reparto: texto ? { ...otros, [nombre]: texto } : otros } }; }) }));
+  return (
+    <section>
+      <h2>{radio ? L(host, "Voces", "Voices") : L(host, "Reparto", "Cast")}</h2>
+      {!voces.length ? <p className="muted">{L(host, "Todavía no habla nadie.", "Nobody speaks yet.")}</p> : <>
+        <p className="muted">{L(host, "Si describes a alguien, el PDF lleva esta lista después de la portada.", "If you describe someone, the PDF has this list after the cover.")}</p>
+        <table className="sp-tabla">
+          <thead><tr><th scope="col">{voz}</th><th scope="col">{L(host, "Descripción", "Description")}</th><th scope="col" className="n">{L(host, "Escenas", "Scenes")}</th>{porActo && actos.map((a) => <th key={a} scope="col" className="n">{a || "—"}</th>)}<th scope="col" className="n">{L(host, "Parlamentos", "Speeches")}</th><th scope="col" className="n">{L(host, "Palabras", "Words")}</th></tr></thead>
+          <tbody>{voces.map((v) => (
+            <tr key={v.nombre}><th scope="row">{v.nombre}</th>
+              <td><input aria-label={`${L(host, "Descripción", "Description")}: ${v.nombre}`} value={dichos[v.nombre] ?? ""} onChange={(e) => describir(v.nombre, e.target.value)} /></td>
+              <td className="n">{v.escenas}</td>
+              {porActo && v.actos.map((a, i) => <td key={i} className="n" title={L(host, `Parlamentos: ${a.parlamentos}. Palabras: ${a.palabras}.`, `Speeches: ${a.parlamentos}. Words: ${a.palabras}.`)}>{a.parlamentos ? `${n(a.parlamentos)} / ${n(a.palabras)}` : "—"}</td>)}
+              <td className="n">{n(v.parlamentos)}</td><td className="n">{n(v.palabras)}</td></tr>
+          ))}</tbody>
+        </table>
+        {porActo && <p className="muted">{L(host, "En cada acto: parlamentos / palabras.", "In each act: speeches / words.")}</p>}
+      </>}
+    </section>
+  );
+}
+function Lugares({ obra, host }: Vista) {
+  const l = sitios(obra);
+  return l.length > 0 && (
+    <section><h2>{L(host, "Escenas por lugar", "Scenes by place")}</h2>
+      <table className="sp-tabla"><thead><tr><th scope="col">{L(host, "Lugar", "Place")}</th><th scope="col">{L(host, "Escenas", "Scenes")}</th></tr></thead>
+        <tbody>{l.map((x) => <tr key={x.lugar}><th scope="row">{x.lugar} · {x.escenas.length}</th><td><ul>{x.escenas.map((e, i) => <li key={i}><button type="button" className="linklike" onClick={() => host.openScene(e.id)}>{`${e.n}. ${[e.tipo, e.momento, e.escena].filter(Boolean).join(" · ")}`}</button></li>)}</ul></td></tr>)}</tbody></table>
+    </section>
+  );
+}
+function Vinetas({ obra, host }: Vista) {
+  return (
+    <section><h2>{L(host, "Viñetas y palabras", "Panels and words")}</h2>
+      <p className="muted">{L(host, `Cuentan los globos y las cartelas. Avisa con más de ${MAX_VINETA} palabras en una viñeta o ${MAX_PAGINA} en una página: tapan el dibujo.`, `Balloons and captions count. It warns with more than ${MAX_VINETA} words in a panel or ${MAX_PAGINA} in a page: they hide the drawing.`)}</p>
+      <table className="sp-tabla"><thead><tr><th scope="col">{L(host, "Página", "Page")}</th><th scope="col" className="n">{L(host, "Viñetas", "Panels")}</th><th scope="col" className="n">{L(host, "Palabras", "Words")}</th><th scope="col">{L(host, "Avisos", "Warnings")}</th></tr></thead>
+        <tbody>{paginasComic(obra).map((p) => {
+          const largas = p.vinetas.flatMap((v, i) => (v.palabras > MAX_VINETA ? [`${v.nombre || `${L(host, "Viñeta", "Panel")} ${i + 1}`}: ${v.palabras}`] : []));
+          return <tr key={p.id}><th scope="row"><button type="button" className="linklike" onClick={() => host.openScene(p.id)}>{p.titulo}</button></th><td className="n">{p.vinetas.length}</td><td className="n">{p.palabras}</td>
+            <td>{p.palabras > MAX_PAGINA && <span className="chip warnchip">{L(host, "Página con mucho texto", "Too much text on the page")}</span>} {largas.map((x) => <span key={x} className="chip warnchip">{x}</span>)}</td></tr>;
+        })}</tbody></table>
+    </section>
+  );
+}
+function Sonidos({ obra, host }: Vista) {
+  return (
+    <section><h2>{L(host, "Sonidos, música y duración", "Sounds, music and time")}</h2>
+      <p className="muted">{L(host, "La voz cuenta 150 palabras por minuto. Un sonido suma si dices cuánto dura: «Lluvia (10 s)».", "The voice counts 150 words per minute. A sound adds its time if you write it: “Rain (10 s)”.")}</p>
+      <table className="sp-tabla"><thead><tr><th scope="col">{L(host, "Escena", "Scene")}</th><th scope="col">{L(host, "Sonidos y música", "Sounds and music")}</th><th scope="col" className="n">{L(host, "Duración", "Time")}</th></tr></thead>
+        <tbody>{escenasAudio(obra).map((s) => <tr key={s.id}><th scope="row"><button type="button" className="linklike" onClick={() => host.openScene(s.id)}>{s.titulo}</button></th>
+          <td><ul>{s.sonidos.map((x, i) => <li key={i}>{x.tipo === "music" ? <em>{x.texto}</em> : x.texto}{x.segundos > 0 && <span className="muted"> · {reloj(x.segundos)}</span>}</li>)}</ul></td><td className="n">{reloj(s.segundos)}</td></tr>)}</tbody></table>
+    </section>
   );
 }
 

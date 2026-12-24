@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import type { ToolHost, ToolPlugin } from "../types";
 import { BotonesZoom, COLORES, PERSONA, useLienzo } from "../../../src/comun/lienzo";
 import { FILA, PASO, colocar, familia } from "./familia";
+import { Empty } from "../../../src/ui/States";
+import { moveInDrawing, pressable } from "../../../src/ui/keyboard";
 
 const R = 24;
 const ROJO = "#e5484d"; // paradojas
@@ -19,7 +21,7 @@ function Panel({ host }: { host: ToolHost }) {
   const w = Math.max(700, x2 - x1 + aire), h = Math.max(500, y2 - y1 + 40);
   const lienzo = useLienzo({ x: (x1 + x2 - w) / 2, y: (y1 + y2 - h) / 2, w, h }, !!marcos.length);
   const es = host.lang === "es";
-  if (!marcos.length) return <p className="empty">{es ? "Relaciona fichas con «padre de», «madre de», «hijo de», «hermano de» o «esposa de» para ver el árbol." : "Link cards with “padre de”, “madre de”, “hijo de”, “hermano de” or “esposa de” to see the tree."}</p>;
+  if (!marcos.length) return <Empty icon="tools" text={es ? "Relaciona fichas con «padre de», «madre de», «hijo de», «hermano de» o «esposa de» para ver el árbol." : "Link cards with “padre de”, “madre de”, “hijo de”, “hermano de” or “esposa de” to see the tree."} />;
   const name = (id: string) => host.cards.find((c) => c.id === id)?.name ?? "?";
   const dim = (ids: string[]) => (hover && !ids.includes(hover) ? "dim" : "");
 
@@ -50,7 +52,9 @@ function Panel({ host }: { host: ToolHost }) {
       <svg
         ref={lienzo.svg}
         className="map"
+        role="group"
         aria-label={es ? "Árbol genealógico" : "Family tree"}
+        onKeyDown={moveInDrawing}
         viewBox={lienzo.viewBox}
         onPointerDown={lienzo.panStart}
         onPointerMove={lienzo.panMove}
@@ -124,8 +128,8 @@ function Panel({ host }: { host: ToolHost }) {
             </g>
           );
         })}
-        {[...pos].map(([id, p]) => (
-          <g key={id} className={`node ${hover && hover !== id && ![...f.padres, ...f.abuelos, ...f.paradojas, ...lado.map((l) => [l.a, l.b])].some((r) => r.includes(id) && r.includes(hover)) ? "dim" : ""}`}
+        {[...pos].map(([id, p], k) => (
+          <g key={id} {...pressable(name(id), () => host.openCard(id), !k)} onFocus={() => setHover(id)} onBlur={() => setHover(null)} className={`node ${hover && hover !== id && ![...f.padres, ...f.abuelos, ...f.paradojas, ...lado.map((l) => [l.a, l.b])].some((r) => r.includes(id) && r.includes(hover)) ? "dim" : ""}`}
             onPointerEnter={() => setHover(id)} onPointerLeave={() => setHover(null)} onPointerDown={(e) => e.stopPropagation()} onClick={() => host.openCard(id)}>
             <circle cx={p.x} cy={p.y} r={R} fill="transparent" />
             <path d={PERSONA} transform={`translate(${p.x - R} ${p.y - R}) scale(${R / 12})`} fill="var(--accent)" />

@@ -27,11 +27,14 @@ const luminance = (c: number[]) => { const [r, g, b] = c.map((v) => (v / 255 <= 
 const contrast = (a: number[], b: number[]) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const mix = (a: number[], b: number[], part: number) => a.map((v, i) => v * part + b[i] * (1 - part));
 
+const map = readFileSync(new URL("../comun/lienzo.tsx", here), "utf8"), colours = map.match(/COLORES = \[(.*?)\]/)![1].match(/#[0-9a-f]{6}/g)!, share = Number(map.match(/\$\{c\} (\d+)%/)![1]) / 100;
 function check(name: string, v: Vars) {
   const c = (k: string) => rgb(v[k]);
   const pair = (text: string, back: string, colour = c(back)) => { const n = contrast(c(text), colour); if (n < 4.5) errors.push(`${name}: ${text} on ${back} is ${n.toFixed(2)}:1`); };
   for (const back of ["--bg", "--panel", "--surface"]) for (const text of ["--text", "--muted", "--accent", "--success", "--warning", "--danger", "--info"]) pair(text, back);
   pair("--accent", "--accent-soft"); pair("--text", "--accent-soft"); pair("--on-accent", "--accent");
+  // The words of the maps and of the plots: a colour of the list with the colour of the text (`tinta` in src/comun/lienzo.tsx).
+  for (const x of colours) { const n = contrast(mix(rgb(x), c("--text"), share), c("--bg")); if (n < 4.5) errors.push(`${name}: ${x} in a map is ${n.toFixed(2)}:1`); }
   for (const k of ["--success", "--warning", "--danger", "--info"]) pair(k, k + "-soft", mix(c(k), c("--surface"), 0.12));
 }
 check("Shakes light", light);

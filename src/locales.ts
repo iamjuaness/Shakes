@@ -3,6 +3,7 @@
 // y `locales` la lista. El diario (SEG-02) guarda lo último escrito cuando la página se cierra sin tiempo para IndexedDB.
 // Sin imports de la app: el almacén se recibe. Test: node src/locales.test.ts
 import { claveVersiones, guardarVersiones, leerVersiones, type Almacen } from "./core/format/archivo.ts";
+import { t } from "./i18n.ts";
 import { claveDePosicion } from "./posicion.ts";
 import { esObjeto, esquemaDe, sanearProyecto } from "./core/format/migrar.ts";
 import { ESQUEMA, nuevaMeta, totalWords, type Project, type Version } from "./tree.ts";
@@ -20,6 +21,7 @@ interface Diario { at: string; proyecto: Omit<Project, "versions"> }
 export const claveProyecto = (id: string) => `proj:${id}`;
 export const claveArchivo = (id: string) => `handle:${id}`;
 export const claveVisto = (id: string) => `visto:${id}`;
+export const claveAdjuntos = (id: string) => `pdf:${id}:`; // the start of the keys of its PDFs (INV-03)
 const claveDiario = (id: string) => `shakes.diario:${id}`;
 const nuevoId = () => crypto.randomUUID();
 const sinVersiones = ({ versions: _, ...p }: Project) => p;
@@ -64,7 +66,7 @@ export function crearLocales(kv: Kv, ls: Texto | null, ahora = () => new Date().
       const raw = await kv.get(claveProyecto(id)), d = await nuevo(id);
       const delDiario = sanearProyecto(d?.proyecto, nuevoId), p = delDiario ?? sanearProyecto(raw, nuevoId);
       if (p) await respaldar(id, delDiario ? d!.proyecto : raw);
-      if (!p) { if (raw === undefined || raw === null) return null; throw new Error("El proyecto guardado está dañado."); }
+      if (!p) { if (raw === undefined || raw === null) return null; throw new Error(t("arc.dañado")); }
       const versions = await leerVersiones(kv, id);
       versiones.set(id, versions);
       return { ...p, versions, file: { ...nuevaMeta(), ...p.file, projectId: id } };
@@ -75,7 +77,7 @@ export function crearLocales(kv: Kv, ls: Texto | null, ahora = () => new Date().
     // Las versiones se quedan si el proyecto tiene archivo: son su historial.
     async quitar(id: string, conVersiones = false): Promise<void> {
       await cola;
-      for (const k of [claveProyecto(id), claveArchivo(id), claveVisto(id), ...(conVersiones ? [claveVersiones(id), claveDePosicion(id)] : [])]) await kv.borrar(k);
+      for (const k of [claveProyecto(id), claveArchivo(id), claveVisto(id), ...(conVersiones ? [claveVersiones(id), claveDePosicion(id), ...(await kv.claves()).filter((x) => x.startsWith(claveAdjuntos(id)))] : [])]) await kv.borrar(k);
       if (conVersiones) versiones.delete(id);
       await kv.cambiar("locales", (v) => (Array.isArray(v) ? v : []).filter((l) => l?.projectId !== id));
       borrarDiario(id);
@@ -115,7 +117,7 @@ export function crearLocales(kv: Kv, ls: Texto | null, ahora = () => new Date().
       const palabras = p ? totalWords(p.book) : 0;
       await anotar({ projectId: id, titulo: p?.book.title ?? "", palabras, modificado: ahora(), ...(handle?.name ? { archivo: handle.name } : {}), pendiente: true, abierto: true });
       const leido = await kv.get(claveProyecto(id));
-      if (p ? leido?.file?.projectId !== id || totalWords(leido.book) !== palabras : !leido) throw new Error("La copia del proyecto no coincide con el original.");
+      if (p ? leido?.file?.projectId !== id || totalWords(leido.book) !== palabras : !leido) throw new Error(t("arc.copiaDistinta"));
       for (const k of viejas) await kv.borrar(k);
       if (de1x) ls?.removeItem("shakes.book");
       return id;
@@ -149,5 +151,10 @@ export async function tomar(id: string, espera = 0): Promise<boolean> {
       return new Promise<void>((soltar) => { cerrojos.set(id, soltar); res(true); });
     }).catch(() => res(false));
   });
+}
+// Is another tab or window with a project open? It would write its project again after this one deletes the data.
+export async function hayOtras(): Promise<boolean> {
+  const { held = [] } = (await navigator.locks?.query()) ?? {};
+  return held.some((l) => l.name?.startsWith("shakes:") && !cerrojos.has(l.name.slice(7)));
 }
 export const soltar = (id: string) => { cerrojos.get(id)?.(); cerrojos.delete(id); };

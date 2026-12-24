@@ -16,6 +16,23 @@ export const vigilarCierre = async () => (await import("@tauri-apps/api/window")
   await Promise.race([Promise.resolve(antesDeCerrar?.()).catch((e) => anotar("ventana.cerrar", e)), new Promise((r) => setTimeout(r, 5000))]);
 });
 
+// The window starts hidden (tauri.conf.json). If it opens before the first screen, Windows shows a black window with a white rectangle.
+export async function mostrarVentana() {
+  await pintarFondo().catch((e) => anotar("ventana.fondo", e));
+  const raiz = document.getElementById("root")!, medida = new Promise((r) => { addEventListener("resize", r, { once: true }); setTimeout(r, 300); });
+  // The window gets its full size when it opens. The page waits for that size with `opacity`, which keeps the focus.
+  raiz.style.opacity = "0";
+  try {
+    await (await import("@tauri-apps/api/window")).getCurrentWindow().show();
+    await medida;
+  } finally { raiz.style.opacity = ""; }
+}
+// The window behind the page gets the color of the page. It is white by default: a flash with a dark theme.
+export async function pintarFondo() {
+  const c = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(getComputedStyle(document.body).backgroundColor);
+  if (c) await (await import("@tauri-apps/api/webviewWindow")).getCurrentWebviewWindow().setBackgroundColor([+c[1], +c[2], +c[3]]);
+}
+
 export const enTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 const nombre = (p: string) => p.split(/[\\/]/).pop() ?? p;
 const unir = (dir: string, n: string) => dir.replace(/[\\/]+$/, "") + (dir.includes("\\") ? "\\" : "/") + n;

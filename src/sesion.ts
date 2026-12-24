@@ -1,5 +1,6 @@
 // Sesiones de escritura (WRT-05): tiempo y palabras netas desde que se empieza, con meta opcional. No hay rachas ni avisos.
 // El historial vive en `project.ext.sesiones`. Sin imports, para probarlo con node. Test: node src/sesion.test.ts
+// `palabras0` and `palabrasAhora`: the written words of the project (`escritas` in tree.ts), not its size.
 export interface Sesion { inicio: string; palabras0: number; meta?: number }
 export interface Registro { inicio: string; fin: string; minutos: number; palabras: number; meta?: number }
 

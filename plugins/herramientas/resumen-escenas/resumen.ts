@@ -1,4 +1,4 @@
-// Puro: resumen extractivo (primeras frases) para rellenar la sinopsis del corcho. No usa IA.
+// Puro: resumen extractivo (primeras frases) para rellenar la sinopsis de la escaleta. No usa IA.
 export function resumir(text: string, max = 200): string {
   const frases = text.replace(/\s+/g, " ").trim().match(/[^.!?…]+[.!?…]+/g) ?? [text.trim()];
   let out = "";

@@ -11,7 +11,7 @@
 .seg { margin-bottom: var(--s4); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 /* A short choice inside a view: one box, one selected value. */
 .segmented { display: inline-flex; padding: 2px; gap: 2px; background: var(--hover); border-radius: var(--radius); }
-.segmented button { min-height: calc(var(--control) - 4px); border: 0; background: none; color: var(--muted); border-radius: var(--radius-s); }
+.segmented button { min-height: max(var(--target), var(--control) - 4px); border: 0; background: none; color: var(--muted); border-radius: var(--radius-s); }
 .segmented button:hover { color: var(--text); }
 .segmented button[aria-selected="true"], .segmented button[aria-checked="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
 
@@ -50,6 +50,11 @@ dialog.modal::backdrop { background: var(--scrim); animation: fade var(--slow) v
 .dialog { display: flex; flex-direction: column; gap: var(--s4); padding: var(--s5); }
 .dialog p { line-height: 1.5; white-space: pre-line; }
 .dialog .row { display: flex; justify-content: flex-end; gap: var(--s2); }
+.lineas { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow: auto; }
+.lineas li { padding: var(--s1); border-top: 1px solid var(--line); line-height: 1.5; }
+.lineas li > button { width: 100%; min-height: var(--control); justify-content: flex-start; text-align: left; white-space: normal; height: auto; }
+.lineas b { color: var(--warning, inherit); }
+.lineas b.grave { color: var(--danger); }
 .dialog .options { display: flex; flex-direction: column; gap: var(--s1); max-height: 50vh; overflow: auto; }
 .dialog .options > button { justify-content: flex-start; text-align: left; min-height: var(--control); padding-block: var(--s1); }
 .dialog input:not([type="checkbox"], [type="radio"]), .dialog textarea { width: 100%; }
@@ -60,7 +65,7 @@ dialog.modal::backdrop { background: var(--scrim); animation: fade var(--slow) v
 .page-head h1, .scene-head h1 { font-size: inherit; }
 .page-head h1 { font-size: var(--text-2xl); }
 /* The name of a chapter or a card is edited in its place: a field that looks like a title. */
-input.title { width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 2px; background: none; font: inherit; color: inherit; text-overflow: ellipsis; }
+input.title { width: 100%; min-height: var(--target); padding: 0; border: 0; border-radius: 2px; background: none; font: inherit; color: inherit; text-overflow: ellipsis; }
 input.title:hover { box-shadow: 0 1px var(--line); }
 /* The line shows the focus. In high contrast the system draws the transparent outline instead. */
 input.title:focus { outline: 2px solid transparent; box-shadow: 0 2px var(--accent); }
@@ -68,23 +73,24 @@ input.title:focus { outline: 2px solid transparent; box-shadow: 0 2px var(--acce
 .page-head .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin: 0 0 var(--s1); padding: 0; list-style: none; font-size: var(--text-s); color: var(--muted); }
 .crumbs li + li::before { content: "/"; margin-right: var(--s1); opacity: 0.6; }
-.crumbs button { min-height: 0; padding: 0; border: 0; background: none; font-size: inherit; color: inherit; }
+.crumbs button { min-height: var(--target); padding: 0; border: 0; background: none; font-size: inherit; color: inherit; }
 .crumbs button:hover { color: var(--accent); text-decoration: underline; }
 
 /* ---------- States (src/ui/States.tsx) ---------- */
-.empty { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3); padding: var(--s6) var(--s4); color: var(--muted); text-align: center; }
+.empty { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: var(--s3); padding: var(--s6) var(--s4); overflow: auto; color: var(--muted); text-align: center; }
 .empty p { max-width: 52ch; }
 .empty strong { font: 500 var(--text-xl) / 1.3 var(--font-title); color: var(--text); }
 .empty .ic { width: 2rem; height: 2rem; stroke-width: 1.2; }
 .empty.loading progress { width: 12rem; }
+.empty.failure .ic { color: var(--danger); }
+.empty.failure .row { justify-content: center; margin: 0; }
+.work { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s4); }
 p.empty { display: block; flex: none; padding: var(--s6) 0; }
-.panel p.empty { padding: var(--s4) 0; text-align: left; }
-.main > p.empty { padding: var(--s4) var(--page-pad); text-align: left; }
-.main > .empty { padding-bottom: 20vh; }
+.main > .empty::after { content: ""; flex: 0 1 20vh; } /* a little above the centre, if there is space */
 
 /* ---------- Page of a module ---------- */
 /* The page scrolls at the edge of the window; the content keeps a readable width. */
-.panel, .card-form, .historia { flex: 1; min-height: 0; width: 100%; padding: 0 max(var(--page-pad), 100% - var(--page-w)) var(--s6) var(--page-pad); overflow: auto; }
+.panel, .card-form, .historia { position: relative; flex: 1; min-height: 0; width: 100%; padding: 0 max(var(--page-pad), 100% - var(--page-w)) var(--s6) var(--page-pad); overflow: auto; }
 .panel > * + h2, .panel > * + h3, .panel section + section { margin-top: var(--s6); }
 .panel h3 { margin-bottom: var(--s2); }
 .panel > p, .panel section > p { margin: 0 0 var(--s3); max-width: 72ch; }
@@ -118,7 +124,7 @@ p.empty { display: block; flex: none; padding: var(--s6) 0; }
 .v-head > span .muted, .v-head em { font-weight: 400; font-style: normal; }
 
 /* ---------- Boxes, only for what you can move, open or decide on its own ---------- */
-.hallazgo, .revision .cambio, .nota-item, .panel details.preg, .tarjeta-hito { padding: var(--s3) var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.hallazgo, .revision .cambio, .panel details.preg, .tarjeta-hito { padding: var(--s3) var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .hallazgo, .revision .cambio, .panel details.preg { margin-bottom: var(--s2); }
 .hallazgo p { margin: 0 0 var(--s2); white-space: pre-wrap; }
 mark, .hallazgo mark { background: var(--accent-soft); color: var(--accent); font-weight: 600; border-radius: 2px; }
@@ -128,6 +134,7 @@ mark, .hallazgo mark { background: var(--accent-soft); color: var(--accent); fon
 /* ---------- Chips, badges, status ---------- */
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .chip { display: inline-flex; align-items: center; min-height: 1.714rem; padding: 0 var(--s2); border: 0; border-radius: var(--radius); background: var(--hover); color: var(--text); font-size: var(--text-s); font-weight: 400; text-align: left; }
+button.chip { min-height: max(var(--target), 1.714rem); }
 button.chip:hover { background: var(--accent-soft); color: var(--accent); }
 button.chip.on, .chips > button.on { background: var(--accent-soft); border-color: transparent; color: var(--accent); font-weight: 600; }
 .warnchip { background: var(--warning-soft); color: var(--warning); }
@@ -144,9 +151,13 @@ button.chip.on, .chips > button.on { background: var(--accent-soft); border-colo
 .fld { display: inline-flex; align-items: center; gap: var(--s2); font-size: var(--text-m); color: var(--muted); }
 .campo, .card-form .cf, .bookmeta label { display: flex; flex-direction: column; gap: var(--s1); font-size: var(--text-m); color: var(--muted); }
 .goal, .fld input.goal { width: 6.5rem; }
-.switch { width: 2.857rem; height: 1.714rem; min-height: 0; padding: 2px; border-radius: var(--round); background: var(--control-line); border: 0; justify-content: flex-start; }
+/* A border that you do not see completes the target, for a finger and for a small interface. */
+.switch {
+  box-sizing: content-box; width: calc(2.857rem - 4px); height: calc(1.714rem - 4px); min-width: 0; min-height: 0; padding: 2px; justify-content: flex-start;
+  border: max(0px, (var(--target) - 1.714rem) / 2 + 0.9px) solid transparent; border-radius: var(--round); background: var(--control-line) padding-box;
+}
 .switch span { width: 1.429rem; height: 1.429rem; border-radius: 50%; background: var(--surface); transition: transform var(--fast) var(--ease); }
-.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"] { background-color: var(--accent); }
 .switch[aria-checked="true"] span { transform: translateX(1.143rem); }
 
 /* ---------- Figures ---------- */

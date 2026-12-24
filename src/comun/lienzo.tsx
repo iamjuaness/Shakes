@@ -7,6 +7,9 @@ import { t } from "../i18n";
 export const PERSONA = "M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM3 22c0-5 4-8.5 9-8.5s9 3.500 9 8.500z"; // caja de 24×24
 export const COLORES = ["#e5484d", "#3b82f6", "#22a04a", "#a855f7", "#e08a00", "#ec4899", "#00a5b5", "#8d8d8d"];
 
+// A colour of the list for words. On its own it does not have the contrast of 4.5:1 in a light theme (INT-01); `tokens.test.ts` checks this mix.
+export const tinta = (c: string) => `color-mix(in srgb, ${c} 45%, var(--text))`;
+
 export interface Caja { x: number; y: number; w: number; h: number }
 
 // `fit`: caja que muestra todo. `listo`: el <svg> ya está en pantalla (para enganchar la rueda).

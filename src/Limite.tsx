@@ -7,6 +7,7 @@ import { activar, activo, claveArchivo } from "./locales";
 import { idbGet, idbSet, locales } from "./store";
 import { today } from "./tree";
 import { t } from "./i18n";
+import { Failure } from "./ui/States";
 
 // `origen`: texto fijo para el diagnóstico. `app`: envuelve la app entera; sin él, solo una pestaña o una herramienta.
 export class Limite extends Component<{ origen: string; app?: boolean; children: ReactNode }, { fallo: boolean }> {
@@ -16,7 +17,7 @@ export class Limite extends Component<{ origen: string; app?: boolean; children:
   render() {
     if (!this.state.fallo) return this.props.children;
     if (this.props.app) return <Recuperacion id={activo()} />;
-    return <div className="empty" role="alert"><p>{t("err.parte")}</p><button onClick={() => this.setState({ fallo: false })}>{t("err.reintentar")}</button></div>;
+    return <Failure text={t("err.parte")} onRetry={() => this.setState({ fallo: false })} />;
   }
 }
 

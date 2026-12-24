@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Cabecera, Campo, Lista } from "../../../src/comun/formulario";
 import type { ToolHost, ToolPlugin } from "../types";
 import { Aviso, Hechizo, Sistema, idea, nuevoSistema, revisar } from "./logica";
+import { Empty } from "../../../src/ui/States";
 
 const SECCIONES = ["base", "reglas", "hechizos", "usuarios", "mundo"] as const;
 type Seccion = (typeof SECCIONES)[number];
@@ -18,9 +19,9 @@ function Panel({ host }: { host: ToolHost }) {
 
   const cabecera = (
     <Cabecera items={sistemas} actual={s} onSelect={setSel} onChange={guardar} crear={(id, n) => nuevoSistema(id, n, "sencillo")}
-      textos={{ nuevo: L("+ Sistema", "+ System"), pedir: L("Nombre del sistema de magia", "Magic system name"), borrar: L("Borrar sistema", "Delete system"), nombre: L("Nombre del sistema", "System name"), confirmar: (n) => L(`¿Borrar el sistema «${n}»?`, `Delete the system “${n}”?`) }} />
+      textos={{ nuevo: L("+ Sistema", "+ System"), pedir: L("Nombre del sistema de magia", "Magic system name"), borrar: L("Borrar sistema", "Delete system"), nombre: L("Nombre del sistema", "System name"), confirmar: (n) => L(`¿Borrar el sistema «${n}»? No se puede deshacer.`, `Delete the system “${n}”? You cannot undo this.`) }} />
   );
-  if (!s) return <div className="panel relato">{cabecera}<p className="empty">{L("Crea un sistema de magia: sencillo para definir lo esencial, o complejo con reglas, escuelas, rangos, hechizos y usuarios.", "Create a magic system: simple for the essentials, or complex with rules, schools, ranks, spells and users.")}</p></div>;
+  if (!s) return <div className="panel relato">{cabecera}<Empty icon="tools" text={L("Crea un sistema de magia: sencillo para definir lo esencial, o complejo con reglas, escuelas, rangos, hechizos y usuarios.", "Create a magic system: simple for the essentials, or complex with rules, schools, ranks, spells and users.")} /></div>;
 
   const complejo = s.nivel === "complejo";
   const visible: Seccion = complejo ? seccion : "base";

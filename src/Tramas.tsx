@@ -1,12 +1,13 @@
 // The plots of the story (STO-05, UNI-01): their timeline by chapter, what happens in each beat, and what each plot still needs.
 import { useMemo, useState } from "react";
 import { confirmAsk } from "./dialog";
-import { BotonesZoom, COLORES, useLienzo } from "./comun/lienzo";
+import { BotonesZoom, COLORES, useLienzo, tinta } from "./comun/lienzo";
 import { t } from "./i18n";
 import { FASES, nuevaTrama, nuevoBeat, revisarTrama, type Aviso, type Beat, type Fase, type Trama } from "./relato";
 import type { EnLista } from "./tramos";
 import { scenes, type Card, type Node } from "./tree";
 import { Icon } from "./ui/Icon";
+import { moveInDrawing, pressable } from "./ui/keyboard";
 
 const COL = 110, FILA = 74, MARGEN = 190; // width of a chapter, height of a plot, space for the names
 const corto = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
@@ -47,7 +48,7 @@ export function Tramas({ book, esc, cards, tramas, onChange, onEscena }: Props) 
       {!orden.length && <p className="muted">{t("his.sinTramas")}</p>}
       {orden.length > 0 && caps.length > 0 && <>
         <div className="row hint"><span className="muted">{t("his.linea.ayuda")}</span><BotonesZoom lienzo={lienzo} /></div>
-        <svg ref={lienzo.svg} className="map linea-tramas" aria-label={t("his.linea")} viewBox={lienzo.viewBox} preserveAspectRatio="xMinYMin meet"
+        <svg ref={lienzo.svg} className="map linea-tramas" role="group" aria-label={t("his.linea")} onKeyDown={moveInDrawing} viewBox={lienzo.viewBox} preserveAspectRatio="xMinYMin meet"
           onPointerDown={lienzo.panStart} onPointerMove={lienzo.panMove} onPointerUp={lienzo.panEnd} onPointerCancel={lienzo.panEnd}>
           {caps.map((c, i) => (
             <g key={c.id}>
@@ -59,15 +60,16 @@ export function Tramas({ book, esc, cards, tramas, onChange, onEscena }: Props) 
             const en = caps.map((_, i) => tr.beats.filter((b) => sitio(b)?.cap === i)), con = en.flatMap((l, i) => (l.length ? [i] : []));
             return (
               <g key={tr.id} className={tr.id === trama.id ? "" : "carril"}>
-                <g className="node" onPointerDown={(e) => e.stopPropagation()} onClick={() => setSel({ id: tr.id })}>
-                  <text className="name" x={16} y={y(k) + 5} style={{ fill: color(tr) }}><title>{tr.nombre}</title>{corto(tr.nombre, 20)}</text>
+                <g className="node" {...pressable(tr.nombre, () => setSel({ id: tr.id }), false)} aria-pressed={tr.id === trama.id} onPointerDown={(e) => e.stopPropagation()} onClick={() => setSel({ id: tr.id })}>
+                  <text className="name" x={16} y={y(k) + 5} style={{ fill: tinta(color(tr)) }}><title>{tr.nombre}</title>{corto(tr.nombre, 20)}</text>
                 </g>
                 {con.length > 1 && <line x1={x(con[0])} x2={x(con[con.length - 1])} y1={y(k)} y2={y(k)} stroke={color(tr)} strokeWidth={4} strokeLinecap="round" />}
                 {caps.map((c, i) => {
                   const hay = en[i].length > 0, on = trama.id === tr.id && sel?.cap === i, fase = en[i].find((b) => b.fase)?.fase, texto = en[i].map((b) => b.texto).filter(Boolean).join(" · ");
+                  const elegir = () => { if (!hay) anadir(tr, i); setSel({ id: tr.id, cap: i }); };
                   return (
-                    <g key={c.id} className={`punto-trama ${hay ? "" : "vacio"}`} role="button" aria-label={`${tr.nombre} · ${c.title}`} aria-pressed={hay} onPointerDown={(e) => e.stopPropagation()}
-                      onClick={() => { if (!hay) anadir(tr, i); setSel({ id: tr.id, cap: i }); }}>
+                    <g key={c.id} className={`punto-trama ${hay ? "" : "vacio"}`} {...pressable([`${tr.nombre} · ${c.title}`, texto].filter(Boolean).join(": "), elegir, tr.id === trama.id && i === Math.min(sel?.cap ?? 0, caps.length - 1))} aria-pressed={hay}
+                      onPointerDown={(e) => e.stopPropagation()} onClick={elegir}>
                       <title>{[`${tr.nombre} · ${c.title}`, fase && t(`his.fase.${fase}`), texto].filter(Boolean).join("\n")}</title>
                       <circle cx={x(i)} cy={y(k)} r={hay ? 13 : 9} fill={hay ? color(tr) : "var(--bg)"} stroke={on ? "var(--text)" : hay ? color(tr) : "var(--line)"} strokeWidth={on ? 3 : 1.5} />
                       {fase && <text x={x(i)} y={y(k) + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill="#fff">{t(`his.fase.${fase}`)[0]}</text>}

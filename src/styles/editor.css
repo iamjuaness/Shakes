@@ -16,17 +16,29 @@
 .editor .ProseMirror blockquote { margin: 1em 0; padding-left: 1em; border-left: 2px solid var(--line); font-style: italic; }
 /* Poetry: verses with <br>, stanzas as paragraphs. */
 .fmt-poetry .ProseMirror p { margin: 0 0 1.4em; }
+/* The metre (FMT-02): the number and the letter are in the margin, and they are not text. A tie joins the two vowels of a synalepha. */
+/* The number hangs outside the text. If the window has no room there, the text moves to the right. */
+.editor .ProseMirror.con-metro { padding-left: clamp(0px, 2.8em - (100% - var(--editor-width, 700px)) / 2, 2.8em); }
+.editor .ProseMirror.con-metro p { position: relative; }
+.metro::before { content: attr(data-metro); content: attr(data-metro) / ""; position: absolute; left: -3.8em; width: 3em; font: 0.72em / calc(var(--editor-lh, 1.75) / 0.72) var(--font-ui); font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); white-space: pre; user-select: none; pointer-events: none; }
+.sinalefa { position: relative; cursor: pointer; }
+.sinalefa::after { content: ""; position: absolute; left: 50%; bottom: -0.12em; width: 0.8em; height: 0.3em; transform: translateX(-50%); border: solid var(--accent); border-width: 0 0 1.5px; border-radius: 0 0 50% 50%; }
+.sinalefa.rota::after { bottom: 0.05em; width: 0; height: 0.95em; border-width: 0 0 0 1px; border-radius: 0; }
 /* A change of scene inside a chapter: it looks the same on screen and in the exported book. */
 .editor .ProseMirror hr { border: 0; margin: 1.6em 0; text-align: center; color: var(--muted); }
 .editor .ProseMirror hr::after { content: "* * *"; letter-spacing: 0.4em; }
 .editor .ProseMirror hr[data-salto] { border-top: 1px dashed var(--control-line); }
 .editor .ProseMirror hr[data-salto]::after { content: none; }
-/* A source of the text (INV-05). The page of sources gives it its form. */
-.editor .ProseMirror cite[data-f]::after { content: "[" attr(data-f) "]"; font-style: normal; font-size: 0.8em; color: var(--muted); }
-.editor .ProseMirror :is(hr, img, span[data-pie]).ProseMirror-selectednode { outline: 2px solid var(--accent); }
+/* A citation (INV-05): what the book will say, in the colour of the marks because the user cannot write in it. */
+.editor .ProseMirror cite.cita { font-style: normal; color: var(--accent); cursor: pointer; }
+.editor .ProseMirror cite.cita.falta { color: var(--danger); text-decoration: underline wavy; }
+.editor .ProseMirror :is(hr, img, cite, span[data-pie]).ProseMirror-selectednode { outline: 2px solid var(--accent); }
 .editor .ProseMirror { counter-reset: nota; }
 .editor .ProseMirror span[data-pie] { counter-increment: nota; cursor: pointer; }
 .editor .ProseMirror span[data-pie]::after { content: counter(nota); vertical-align: super; font-size: 0.65em; color: var(--accent); padding: 0 1px; }
+.editor .ProseMirror .leyenda { margin: -0.6em 0 1.2em; text-align: center; text-indent: 0; font-size: 0.85em; color: var(--muted); }
+.editor .ProseMirror [data-idx] { border-bottom: 1px dotted var(--accent); }
+.editor .ProseMirror span[lang] .ortografia { text-decoration: none; } /* the spell checker reads only the language of the work */
 .editor .ProseMirror img { display: block; margin: 1em auto; max-width: 100%; height: auto; cursor: pointer; }
 .editor .ProseMirror table { width: 100%; margin: 1em 0; table-layout: fixed; }
 .editor .ProseMirror :is(td, th) { border: 1px solid var(--line); padding: 0.25em 0.5em; vertical-align: top; font-size: inherit; color: inherit; }
@@ -38,13 +50,17 @@
 .scene-head h1 { font-size: var(--text-3xl); }
 .scene-head .crumbs { margin: 0; }
 .scene-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); font-size: var(--text-s); }
-.scene-meta .estado-escena { min-height: 1.857rem; border-color: transparent; border-radius: var(--radius); background: var(--hover); font-size: var(--text-s); }
+.scene-meta .estado-escena { min-height: max(var(--target), 1.857rem); border-color: transparent; border-radius: var(--radius); background: var(--hover); font-size: var(--text-s); }
 .scene-meta .estado-escena.st-draft { background: var(--warning-soft); color: var(--warning); }
 .scene-meta .estado-escena.st-revised { background: var(--info-soft); color: var(--info); }
 .scene-meta .estado-escena.st-final { background: var(--success-soft); color: var(--success); }
 .scene-meta .estado-escena option { background: var(--surface); color: var(--text); }
 .mentions { display: contents; }
 .mentions .muted { font-size: var(--text-s); margin-left: var(--s2); }
+.cabeza-forma { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); font-size: var(--text-m); }
+.cabeza-forma select { max-width: 12rem; }
+.cabeza-forma .warn { flex-basis: 100%; margin: 0; }
+.forma-poema { margin: 0; font-size: var(--text-m); }
 .meta-escena { font-size: var(--text-m); }
 .meta-escena summary { color: var(--muted); font-size: var(--text-s); }
 .meta-escena[open] { padding-bottom: var(--s4); border-bottom: 1px solid var(--line); }
@@ -55,15 +71,28 @@
 .meta-grid .chk { display: flex; gap: var(--s2); align-items: center; padding: 2px 0; color: var(--text); }
 
 /* ---------- Format bar ---------- */
-.format { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 1px; padding: var(--s1) var(--s4); background: var(--bg); transition: opacity var(--slow) var(--ease); }
-.format button { min-width: var(--control); min-height: max(24px, var(--control) - 2px); padding: 0 var(--s1); border: 0; background: none; color: var(--muted); }
+/* One row. The buttons that do not fit are in the menu «Más»: `n1` goes first. */
+.format { container: barra / inline-size; position: relative; z-index: var(--z-sticky); flex: none; display: flex; align-items: center; justify-content: center; gap: 1px; padding: var(--s1) var(--s4); background: var(--bg); transition: opacity var(--slow) var(--ease); }
+.format button { min-width: var(--control); min-height: max(var(--target), var(--control) - 2px); padding: 0 var(--s1); border: 0; background: none; color: var(--muted); }
 .format button:hover { background: var(--hover); color: var(--text); }
 .format button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .format b { font: 700 var(--text-l) var(--font-title); }
 .format i { font: italic 500 var(--text-l) var(--font-title); }
 .format .menu > summary { color: var(--muted); }
-.format .menu > div { left: auto; right: 0; }
-.format .sep { width: 1px; height: 1.143rem; background: var(--line); margin: 0 var(--s2); }
+.format .menu > div { left: auto; right: 0; max-height: calc(100vh - 13rem); } /* the bar is lower than the other menus */
+.format .juego { display: flex; align-items: center; gap: 1px; }
+.format .juego + .juego::before { content: ""; width: 1px; height: 1.143rem; background: var(--line); margin: 0 var(--s2); }
+.format .juego button { white-space: nowrap; }
+.format u { text-underline-offset: 2px; }
+@container barra (min-width: 64rem) { .format .mas .n1 { display: none; } }
+@container barra (min-width: 50rem) { .format .mas .n2 { display: none; } }
+@container barra (min-width: 40rem) { .format .mas .n3 { display: none; } }
+@container barra (max-width: 63.99rem) { .format .juego.n1, .format .juego .n1 { display: none; } }
+@container barra (max-width: 49.99rem) { .format .juego .n2 { display: none; } }
+@container barra (max-width: 39.99rem) { .format .juego.n3, .format .juego .n3 { display: none; } }
+.signos { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.571rem, 1fr)); gap: 1px; }
+.menu > div .signos button { justify-content: center; padding: 0 var(--s1); font-size: var(--text-l); color: var(--text); }
+.menu > div .signos button:has(small) { grid-column: 1 / -1; justify-content: flex-start; padding: 0 var(--s2); }
 .app.focus .format { opacity: 0; }
 .app.focus .format:is(:hover, :focus-within) { opacity: 1; }
 
@@ -81,6 +110,13 @@
 .editor .ProseMirror [data-rp*="del:"]::before { color: var(--danger); text-decoration: line-through; }
 .editor .ProseMirror :is(hr, img, table)[data-rp*="ins:"] { outline: 2px solid var(--mark-added); outline-offset: 2px; }
 .editor .ProseMirror :is(hr, img, table)[data-rp*="del:"] { opacity: 0.45; outline: 2px solid var(--mark-deleted); outline-offset: 2px; }
+/* The bar of the review: what changed under the cursor, and what to do with it. */
+.revbar { grid-column: 1 / -1; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); padding: var(--s1) var(--s4); background: var(--panel); border-bottom: 1px solid var(--line); font-size: var(--text-m); }
+.revbar button { min-height: max(var(--target), var(--control) - 4px); padding: 0 var(--s2); }
+.revbar .quien { flex: 1 1 10rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.revbar .menu > div { left: auto; right: 0; }
+.app.focus .revbar { opacity: 0; }
+.app.focus .revbar:is(:hover, :focus-within) { opacity: 1; }
 .repe { background: var(--mark-repeat); border-radius: 3px; }
 .muleti { background: var(--mark-filler); border-radius: 3px; }
 .lint-larga { background: var(--mark-long); }
@@ -90,6 +126,9 @@
 .lint-pasiva { text-decoration-color: var(--mark-passive); }
 .lint-inicio { text-decoration: underline dotted var(--mark-opening); }
 .lint-vago { text-decoration: underline dashed var(--mark-vague); }
+/* The hidden characters (EDI-12): a sign over each one. It takes no space, so that the lines do not move. */
+.oculto { position: relative; background: var(--accent-soft); }
+.oculto::before { content: attr(data-signo); content: attr(data-signo) / ""; position: absolute; left: 0; color: var(--accent); font-size: 0.8em; pointer-events: none; }
 .findpane mark, .editor .hallado { background: var(--mark-find); color: var(--mark-find-text); border-radius: 2px; }
 .editor .hallado.activo { background: var(--accent); color: var(--on-accent); }
 /* The other marks are decorations: when the menu «Resaltar» turns them off, they are not in the text. */
@@ -104,20 +143,18 @@
 .sug-menu button { justify-content: flex-start; border: 0; background: none; text-align: left; }
 .sug-menu button:hover, .sug-menu button:focus-visible { background: var(--accent-soft); color: var(--accent); }
 .sug-menu button.quitar { color: var(--muted); }
+.sug-menu button kbd { margin-left: auto; }
 .fa-suggest { position: fixed; z-index: var(--z-menu); list-style: none; margin: 0; min-width: 13rem; }
 .fa-suggest li { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s1) var(--s2); border-radius: var(--radius-s); cursor: pointer; font-size: var(--text-m); }
 .fa-suggest li.on { background: var(--accent-soft); color: var(--accent); }
 .fa-suggest li.hint { cursor: default; margin: 0; font-size: var(--text-s); color: var(--muted); }
 .fa-toast { position: absolute; right: var(--s4); bottom: var(--s4); z-index: var(--z-float); display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow); font-size: var(--text-m); }
 .fa-panel textarea { flex: 1; min-height: 8rem; }
-.nota-btn { position: fixed; z-index: var(--z-menu); box-shadow: var(--shadow); }
-.nota-item { display: flex; flex-direction: column; gap: 2px; }
 /* «Only forward» sits in a strip under the text. It never covers it. */
 .solo-avanzar { grid-area: 2 / 1 / 3 / -1; display: flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s4); font-size: var(--text-m); }
 .solo-avanzar { justify-self: start; }
-.solo-avanzar button { min-height: 1.714rem; }
+.solo-avanzar button { min-height: max(var(--target), 1.714rem); }
 .solo-avanzar button[aria-pressed="false"] { border-color: transparent; background: none; color: var(--muted); }
-.app.focus .solo-avanzar { opacity: 0.6; }
 .notas-lat-tab { position: absolute; top: var(--s2); right: var(--s4); }
 .notas-lat { max-width: 40vw; }
 .notas-lat-head { display: flex; gap: var(--s2); align-items: center; }
@@ -138,7 +175,7 @@
 .continua { flex: 1; overflow: auto; min-height: 0; }
 .continua section { max-width: calc(var(--editor-width, 700px) + var(--s5) * 2); margin: 0 auto; }
 .continua h2 { padding: var(--s5) var(--s5) 0; }
-.continua h2 button { min-height: 0; padding: 0; border: 0; background: none; font: 500 var(--text-2xl) / 1.2 var(--font-title); text-align: left; }
+.continua h2 button { min-height: var(--target); padding: 0; border: 0; background: none; font: 500 var(--text-2xl) / 1.2 var(--font-title); text-align: left; }
 .continua h2 button:hover { color: var(--accent); }
 .continua .editor-row { display: block; }
 .continua .editor { overflow: visible; padding: var(--s2) var(--s5) var(--s6); }
@@ -157,8 +194,7 @@
 }
 @media (max-width: 760px) {
   .editor { padding: var(--s4) var(--s4) 0; }
-  .format { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
-  .format > * { flex: none; }
+  .format { flex-wrap: wrap; justify-content: flex-start; border-bottom: 1px solid var(--line); }
   .editor-row > .fa-panel { position: absolute; inset: 0 0 0 auto; z-index: var(--z-drawer); max-width: 92vw; box-shadow: var(--shadow); }
   /* The strips of the tools go one under the other. */
   .editor-row { grid-template-rows: minmax(0, 1fr) auto auto; }

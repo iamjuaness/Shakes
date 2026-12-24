@@ -6,7 +6,9 @@ import { alApagarHerramienta, cargarHerramienta, enIdioma, toolName } from "./he
 import { t } from "./i18n";
 import type { Herramienta } from "./pluginApi";
 import { activeTheme, allSceneTemplates, allStructures, encender, ponerAlDia, themeCss, type PluginState } from "./plugins";
-import { mostrarMarcas, saveSettings } from "./settings";
+import { ESPACIOS } from "./espacios";
+import { poner } from "./resaltar";
+import { getSettings, mostrarMarcas, saveSettings } from "./settings";
 import { idbGet, idbSet } from "./store";
 import { books, templates, type Node } from "./tree";
 
@@ -20,6 +22,8 @@ export function usePlugins(book: Node, setWarn: (m: string) => void, flash: (m: 
     idbGet<PluginState>("plugins").then((s) => {
       guardable.current = true;
       if (!s?.activas && s?.plugins.some((p) => p.id === "sesion-pomodoro")) saveSettings({ descanso: true }); // UNI-03: the timer is now an option of the session
+      if (s && !s.activas) saveSettings({ tipografia: s.plugins.some((p) => p.id === "dialogo-auto") }); // UNI-09: the tool of the dialogue is now the typography of the language
+      if (s && !s.activas && !s.plugins.some((p) => p.id === "repeticiones")) saveSettings({ resaltar: poner(getSettings().resaltar, ESPACIOS, ["repeticiones", "muletillas"], false) }); // UNI-05: these marks are now of the app
       setPlug(alDia(s));
     }).catch((e) => { anotar("plugins.leer", e); setPlug(alDia()); }); // no se pudo leer: esenciales en memoria, sin sobrescribir lo guardado
   }, []);

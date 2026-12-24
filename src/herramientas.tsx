@@ -8,6 +8,7 @@ import { anotar } from "./diagnostico";
 import { getLang, t } from "./i18n";
 import type { Accion, AppHost, Bilingue, Herramienta, Manifiesto, Permiso, ToolHost } from "./pluginApi";
 import type { Formato } from "./tree";
+import { Failure } from "./ui/States";
 
 export const enIdioma = (x: Bilingue) => x[getLang()];
 export const toolName = (x: Herramienta) => enIdioma(x.ficha.nombre);
@@ -58,10 +59,9 @@ export class LimiteHerramienta extends Component<{ x: Herramienta; children: Rea
   render() {
     if (!this.state.fallo) return this.props.children;
     return (
-      <div className="empty tool-fallo" role="alert">
-        <strong>{toolName(this.props.x)}</strong><p>{t("tool.fallo")}</p>
-        <div className="row"><button onClick={() => this.setState({ fallo: false })}>{t("err.reintentar")}</button><button onClick={() => alApagar(this.props.x, false)}>{t("tool.apagar")}</button></div>
-      </div>
+      <Failure title={toolName(this.props.x)} text={t("tool.fallo")} onRetry={() => this.setState({ fallo: false })}>
+        <button onClick={() => alApagar(this.props.x, false)}>{t("tool.apagar")}</button>
+      </Failure>
     );
   }
 }

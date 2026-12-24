@@ -1,8 +1,10 @@
 // Puro: LaTeX a partir del libro, la saga o el universo. El documento compila con XeLaTeX, LuaLaTeX y pdfLaTeX.
 // Conserva cursivas, negritas, listas (anidadas y numeradas), citas, código, tablas, notas al pie y elementos de guion.
 // Las imágenes no caben en un .tex: queda su descripción. Test: node src/latex.test.ts
-import { conTexto, level, lineaMeta, textoNota } from "./tree.ts";
+import { esBibliografia } from "./investigacion/citas.ts";
+import { conTexto, level, lineaMeta, textoNota, trozosNota } from "./tree.ts";
 import type { Node } from "./tree.ts";
+import { atributo, sinUnir } from "./leerHtml.ts";
 
 const ESPECIAL: Record<string, string> = { "\\": "\\textbackslash{}", "~": "\\textasciitilde{}", "^": "\\textasciicircum{}" };
 const limpio = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "");
@@ -46,8 +48,9 @@ function cuerpo(html: string, nivel: number, celda = false): string {
         marcas.push(...reabrir);
       }
     } else if (tag === "br") out += celda ? "\\newline " : titulo ? " " : "\\\\{}\n";
-    else if (tag === "span") { const n = tok.match(/data-pie="([^"]*)"/)?.[1]; if (n) out += `\\footnote{${tex(textoNota(dec(n)).replace(/\s+/g, " "))}}`; }
-    else if (tag === "img") out += `${celda ? "" : "\n\n\\begin{center}\n"}[Imagen: ${tex(dec(tok.match(/alt="([^"]*)"/)?.[1] || "sin descripción"))}]${celda ? "" : "\n\\end{center}\n\n"}`;
+    else if (tag === "span") { const n = tok.match(/data-pie="([^"]*)"/)?.[1]; if (n) out += `\\footnote{${trozosNota(textoNota(dec(n)).replace(/\s+/g, " ")).map((x) => (x.i ? `\\emph{${tex(x.t)}}` : tex(x.t))).join("")}}`; }
+    else if (tag === "img") out += `${celda ? "" : "\n\n\\begin{center}\n"}[Imagen: ${tex(dec(tok.match(/alt="([^"]*)"/)?.[1] || "sin descripción"))}]${tok.includes("data-leyenda=") ? `${celda ? " " : "\\\\\n"}\\emph{${tex(atributo(tok, "data-leyenda"))}}` : ""}${celda ? "" : "\n\\end{center}\n\n"}`;
+    else if (tag === "hr" && tok.includes("data-salto")) out += "\n\n\\newpage\n\n";
     else if (tag === "hr") out += "\n\n\\begin{center}* * *\\end{center}\n\n";
     else if (tag === "p") {
       cerrarMarcas();
@@ -55,6 +58,7 @@ function cuerpo(html: string, nivel: number, celda = false): string {
       if (cierra) { salto(); out += cierre + "\n\n"; cierre = ""; mayus = false; continue; }
       const sp = tok.match(/data-sp="([a-z]+)"/)?.[1] ?? "", g = GUION[sp];
       if (g) { out += g[0]; cierre = g[1]; mayus = MAYUS.has(sp); }
+      if (tok.includes("data-ref")) out += "\\noindent\\hangindent=2em\\hangafter=1 ";
     } else if (celda) continue;
     else if (/^h\d$/.test(tag)) {
       cerrarMarcas();
@@ -81,11 +85,14 @@ function cuerpo(html: string, nivel: number, celda = false): string {
 
 // `longtable` admite notas al pie y pasa de página. Columnas iguales, como en el PDF.
 function tabla(html: string, nivel: number): string {
-  const filas = [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((f) => [...f[1].matchAll(/<(t[dh])\b[^>]*>([\s\S]*?)<\/\1>/gi)].map((c) => (/th/i.test(c[1]) ? "\\bfseries " : "") + cuerpo(c[2], nivel, true).trim())).filter((f) => f.length);
+  const une = (attrs: string, k: string) => Math.max(1, Math.min(100, Math.floor(Number(atributo(attrs, k))) || 1));
+  const filas = sinUnir([...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((f) => [...f[1].matchAll(/<(t[dh])\b([^>]*)>([\s\S]*?)<\/\1>/gi)]).filter((f) => f.length).map((f) => ({
+    cab: false, celdas: f.map((c) => (/th/i.test(c[1]) ? "\\bfseries " : "") + cuerpo(c[3], nivel, true).trim()), une: f.map((c): [number, number] => [une(c[2], "colspan"), une(c[2], "rowspan")]),
+  })));
   if (!filas.length) return "";
-  const n = Math.max(...filas.map((f) => f.length));
-  const linea = (f: string[]) => Array.from({ length: n }, (_, i) => f[i] ?? "").join(" & ") + " \\tabularnewline";
-  return `\n\n\\begin{longtable}{*{${n}}{p{\\dimexpr(\\linewidth-2\\tabcolsep*${n})/${n}\\relax}}}\n\\hline\n${filas.map((f, i) => linea(f) + (i === 0 && filas.length > 1 && f[0].startsWith("\\bfseries") ? "\n\\hline" : "")).join("\n")}\n\\hline\n\\end{longtable}\n\n`;
+  const n = filas[0].length;
+  const linea = (f: (string | undefined)[]) => f.map((x) => x ?? "").join(" & ") + " \\tabularnewline";
+  return `\n\n\\begin{longtable}{*{${n}}{p{\\dimexpr(\\linewidth-2\\tabcolsep*${n})/${n}\\relax}}}\n\\hline\n${filas.map((f, i) => linea(f) + (i === 0 && filas.length > 1 && f[0]?.startsWith("\\bfseries") ? "\n\\hline" : "")).join("\n")}\n\\hline\n\\end{longtable}\n\n`;
 }
 
 const BABEL: Record<string, string> = { es: "spanish", en: "english", fr: "french", de: "ngerman", it: "italian", pt: "portuguese", ca: "catalan", gl: "galician", eu: "basque", nl: "dutch", da: "danish", sv: "swedish", nb: "norsk", no: "norsk", pl: "polish", cs: "czech", ro: "romanian" };
@@ -93,7 +100,7 @@ const BABEL: Record<string, string> = { es: "spanish", en: "english", fr: "frenc
 export function toLatex(root: Node, lang = "es"): string {
   const rel = (n: Node) => Math.min(Math.max(level[n.kind] - level[root.kind], 1), 5);
   const walk = (n: Node): string[] =>
-    conTexto(n.kind) ? [`\\${SEC[rel(n)]}${n.kind === "scene" ? "*" : ""}{${tex(n.title)}}`, cuerpo(n.content ?? "", rel(n))]
+    conTexto(n.kind) ? [`\\${SEC[rel(n)]}${n.kind === "scene" || esBibliografia(n) ? "*" : ""}{${tex(n.title)}}`, cuerpo(n.content ?? "", rel(n))]
       : [`\\${SEC[rel(n)]}{${tex(n.title)}}`, ...(n.meta && (lineaMeta(n.meta) || n.meta.blurb) ? [`\\begin{quote}\n${[lineaMeta(n.meta) && `\\emph{${tex(lineaMeta(n.meta))}}`, n.meta.blurb && tex(n.meta.blurb)].filter(Boolean).join("\n\n")}\n\\end{quote}`] : []), ...n.children.flatMap(walk)];
   const m = root.meta ?? {}, idioma = BABEL[lang.toLowerCase().split("-")[0]];
   return [

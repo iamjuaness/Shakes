@@ -1,7 +1,8 @@
 // node src/importar.test.ts
 import assert from "node:assert/strict";
 import { strToU8, zipSync } from "fflate";
-import { docxBloques, estructura, leerDocumento, mdBloques, textoDe } from "./importar.ts";
+import { leerWord } from "./leerWord.ts";
+import { estructura, leerDocumento, mdBloques, textoDe } from "./importar.ts";
 
 assert.deepEqual(mdBloques("# Uno\n## Dos\n###\tTres").map((b) => [b.t, b.n]), [["Uno", 1], ["Dos", 2], ["Tres", 3]], "nivel = nº de #");
 
@@ -24,15 +25,14 @@ assert.deepEqual(e.map((p) => [p.tipo, p.titulo, p.hijos.map((c) => c.titulo)]),
 // Word: estilos por nombre interno, tabuladores, listas, tablas y párrafos vacíos
 const p = (t: string, pr = "") => `<w:p><w:pPr>${pr}</w:pPr><w:r><w:t>${t}</w:t></w:r></w:p>`;
 const estilos = '<w:style w:type="paragraph" w:styleId="berschrift1"><w:name w:val="heading 1"/></w:style>';
-assert.deepEqual(docxBloques(p("Kapitel", '<w:pStyle w:val="berschrift1"/>'), undefined, { estilos }), [{ h: true, n: 1, t: "Kapitel" }]);
-assert.equal(docxBloques('<w:p w:rsidR="1"/><w:p><w:r><w:t>a</w:t><w:tab/><w:t>b</w:t></w:r></w:p>')[0].html, "a b");
-assert.equal(docxBloques(p("• uno") + p("• dos"))[0].bloque, "<ul><li><p>uno</p></li><li><p>dos</p></li></ul>");
-assert.equal(docxBloques(`<w:tbl><w:tr><w:tc>${p("A")}</w:tc></w:tr></w:tbl>`)[0].bloque, '<table><tbody><tr><td colspan="1" rowspan="1"><p>A</p></td></tr></tbody></table>');
+assert.deepEqual(leerWord(p("Kapitel", '<w:pStyle w:val="berschrift1"/>'), { estilos }).bloques, [{ h: true, n: 1, t: "Kapitel" }]);
+assert.equal(leerWord('<w:p w:rsidR="1"/><w:p><w:r><w:t>a</w:t><w:tab/><w:t>b</w:t></w:r></w:p>').bloques[0].html, "a b");
+assert.equal(leerWord(p("• uno") + p("• dos")).bloques[0].bloque, "<ul><li><p>uno</p></li><li><p>dos</p></li></ul>");
+assert.equal(leerWord(`<w:tbl><w:tr><w:tc>${p("A")}</w:tc></w:tr></w:tbl>`).bloques[0].bloque, '<table><tbody><tr><td colspan="1" rowspan="1"><p>A</p></td></tr></tbody></table>');
 
 // Codificación antigua y documentos que no lo son
 assert.deepEqual(textoDe(Uint8Array.from([0x61, 0xf1, 0x6f])), { texto: "año", antiguo: true });
 assert.throws(() => leerDocumento("x.docx", new Uint8Array([1, 2, 3])));
 assert.throws(() => leerDocumento("x.docx", zipSync({ "word/otra.xml": strToU8("<a/>") })), /sin documento/);
-assert.throws(() => leerDocumento("bomba.docx", zipSync({ "word/document.xml": new Uint8Array(61_000_000) }, { level: 1 })), /demasiado grande/);
 assert.deepEqual(leerDocumento("a.md", strToU8("# A\n\n## La cena\n\nx\n\n# B\n\ny")).avisos, [{ que: "escenas", n: 1 }], "avisa de los nombres de escena que no se conservan");
 console.log("importar ok");

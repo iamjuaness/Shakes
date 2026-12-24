@@ -5,7 +5,9 @@
 import { limpiar, type DatosEscena } from "./escena.ts";
 import { getLang, t } from "./i18n.ts";
 import { reciprocar } from "./relations.ts";
-import { contar, htmlFinal, mapaDe, textoDe } from "./texto.ts";
+import { bloquesDe, dichoEn, editar, type Bloque, type Edicion } from "./bloques.ts";
+import { contar, htmlFinal, textoDe } from "./texto.ts";
+import { formulaDe, silabas } from "./metricas.ts";
 import { nombreTramo, primera, tramos } from "./tramos.ts";
 export { htmlFinal } from "./texto.ts"; // the tools get this module as `shakes/tree`
 export { listaEscenas } from "./tramos.ts";
@@ -30,14 +32,16 @@ export const FORMATOS: Record<Formato, { base: "book" | "script"; u: [string, st
 };
 
 // Datos editoriales de un libro (o saga/universo): salen en la portada de las exportaciones. formato: tipo de obra (libro o guion).
-export interface Meta { author?: string; year?: string; blurb?: string; cover?: string; cw?: number; ch?: number; formato?: Formato } // cover = data URL de la imagen (cw×ch px)
+// reparto: what the cast list of a script says of each name (FMT-05).
+// What a shop and a library ask for (MAQ-09): `materias` has commas, and `colaboradores` has one person in each line, «name, role».
+export interface Meta { author?: string; year?: string; blurb?: string; isbn?: string; editorial?: string; materias?: string; coleccion?: string; numero?: string; derechos?: string; colaboradores?: string; reparto?: Record<string, string>; cover?: string; cw?: number; ch?: number; formato?: Formato } // cover = data URL de la imagen (cw×ch px)
 
 export interface Node {
   id: string;
   kind: Kind;
   title: string;
   content?: string; // HTML del texto (solo capítulos y escenas)
-  summary?: string; // sinopsis breve (corcho)
+  summary?: string; // sinopsis breve (escaleta)
   goal?: number; // meta de palabras de la escena
   meta?: Meta; // solo universo/saga/libro/guion
   status?: Status; // estado del capítulo/escena (borrador/revisada/final)
@@ -55,8 +59,8 @@ export const ACEPTA: Record<Kind, Kind[]> = {
 export const childKind = Object.fromEntries(Object.entries(ACEPTA).map(([k, v]) => [k, v[0] ?? null])) as Record<Kind, Kind | null>;
 export const esContenedor = (k: Kind) => k === "universe" || k === "saga";
 export const esObra = (k: Kind) => k === "book" || k === "script"; // tiene datos editoriales y se exporta sola
-// The work as the reader gets it: each exporter starts here. A page break (MAQ-03) is not on the page yet, and it is never «* * *».
-export const obraFinal = (n: Node): Node => ({ ...n, ...(n.content === undefined ? {} : { content: htmlFinal(n.content).replace(/<hr\b[^>]* data-salto[^>]*>/gi, "") }), children: n.children.map(obraFinal) });
+// The work as the reader gets it: each exporter starts here. The ids of the scenes and the marks of the index stay: the EPUB and the PDF use them.
+export const obraFinal = (n: Node): Node => ({ ...n, ...(n.content === undefined ? {} : { content: htmlFinal(n.content, true) }), children: n.children.map(obraFinal) });
 export const conTexto = (k: Kind) => k === "chapter" || k === "scene"; // donde se escribe
 
 // Nombre de un tipo de nodo según el tipo de obra («Poema», «Entrada», «Página»…); sin formato, el genérico.
@@ -72,10 +76,11 @@ export const mismoArbol = (a: Node, b: Node): boolean => a === b || (a.id === b.
   && a.children.length === b.children.length && a.children.every((x, i) => mismoArbol(x, b.children[i])));
 export const formatoDe = (root: Node, id: string): Formato | undefined => { const o = bookOf(root, id); return o?.meta?.formato ?? (o?.kind === "script" ? "film" : o ? "novel" : undefined); };
 
-// Un diario titula cada entrada con la fecha del día.
+// Un diario titula cada entrada con la fecha del día. The date is also a datum of the entry (FMT-04): the chronology and the order use it.
 export function newNode(kind: Kind, n: number, formato?: Formato): Node {
-  const title = formato === "diary" && conTexto(kind) ? new Date().toLocaleDateString(getLang(), { day: "numeric", month: "long", year: "numeric" }) : `${etiqueta(kind, formato)} ${n}`;
-  return { id: crypto.randomUUID(), kind, title, content: conTexto(kind) ? "" : undefined, children: [] };
+  const id = crypto.randomUUID(), diario = formato === "diary" && conTexto(kind), hoy = new Date();
+  const title = diario ? hoy.toLocaleDateString(getLang(), { day: "numeric", month: "long", year: "numeric" }) : `${etiqueta(kind, formato)} ${n}`;
+  return { id, kind, title, content: conTexto(kind) ? "" : undefined, ...(diario ? { escenas: { [id]: { fecha: { año: hoy.getFullYear(), mes: hoy.getMonth() + 1, dia: hoy.getDate() } } } } : {}), children: [] };
 }
 
 export function find(root: Node, id: string): Node | undefined {
@@ -142,69 +147,14 @@ export function sampleScript(formato?: Formato): Node {
   return addChild(s, s.id)[0];
 }
 
-function insertBefore(root: Node, targetId: string, n: Node): Node {
-  return conHijos(root, root.children.flatMap((c) => (c.id === targetId ? [n, c] : [insertBefore(c, targetId, n)])));
-}
-
-// Mueve `id` sobre `targetId`: dentro si el destino acepta ese tipo de hijo, antes si es del mismo tipo; si no, no hace nada.
-export function move(root: Node, id: string, targetId: string): Node {
-  const node = find(root, id);
-  const target = find(root, targetId);
-  if (!node || !target || id === root.id || id === targetId || find(node, targetId)) return root;
-  if (ACEPTA[target.kind].includes(node.kind)) {
-    return update(remove(root, id), targetId, (t) => ({ ...t, children: [...t.children, node] }));
-  }
-  if (target.kind === node.kind) return insertBefore(remove(root, id), targetId, node);
-  return root;
-}
-
-// Notas al pie (texto cifrado en el atributo), imágenes y tablas, en Markdown.
-export const NOTA = /<span\b[^>]*data-pie="([^"]*)"[^>]*>(?:<\/span>)?/g;
 export const textoNota = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
-export function htmlToMd(html = ""): string {
-  const listas: (number | null)[] = []; // una entrada por lista abierta: su número actual, o null si es de viñetas
-  return htmlFinal(html)
-    .replace(NOTA, (_, n) => `^[${textoNota(n).replace(/[<>]/g, "")}]`)
-    .replace(/<img\b[^>]*>/gi, (m) => `*[${m.match(/alt="([^"]*)"/)?.[1] || "imagen"}]*\n\n`)
-    .replace(/<table\b[^>]*>([\s\S]*?)<\/table>/gi, (_, t: string) => [...t.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((f, i) => {
-      const celdas = [...f[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((c) => c[1].replace(/<\/p>\s*<p[^>]*>/gi, " ").replace(/<\/?p[^>]*>/gi, "").replace(/\|/g, "\\|"));
-      return `| ${celdas.join(" | ")} |` + (i ? "" : `\n|${" --- |".repeat(celdas.length)}`);
-    }).join("\n") + "\n\n")
-    .replace(/<h([1-6])[^>]*>(.*?)<\/h\1>/gis, (_, l, t) => `${"#".repeat(Math.min(6, +l + 4))} ${t}\n\n`)
-    .replace(/<\/?(strong|b)>/gi, "**")
-    .replace(/<\/?(em|i)>/gi, "*")
-    .replace(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi, (_, c: string) => "\n\n```\n" + c.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/\n$/, "") + "\n```\n\n")
-    .replace(/<(\/?)(ol|ul|li)\b([^>]*)>/gi, (m, cierra, tag: string, attrs: string) => {
-      const esLi = tag.toLowerCase() === "li", i = listas.length - 1;
-      if (cierra) { if (!esLi) listas.pop(); return m; }
-      if (!esLi) { listas.push(tag.toLowerCase() === "ol" ? Number(attrs.match(/start="(\d+)"/)?.[1] ?? 1) : null); return m; }
-      const n = listas[i];
-      if (n == null) return "- ";
-      listas[i] = n + 1;
-      return `${n}. `;
-    })
-    .replace(/<blockquote\b[^>]*>/gi, "\u0001").replace(/<\/blockquote>/gi, "\u0002\n\n")
-    .replace(/<br\s*\/?>/gi, "  \n")
-    .replace(/<hr\b[^>]*>/gi, "\n\n* * *\n\n")
-    .replace(/<\/(p|li|ul|ol)>/gi, "\n\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&")
-    .replace(/\u0001([^\u0001\u0002]*)\u0002/g, (_, c: string) => c.trim().replace(/\n{3,}/g, "\n\n").split("\n").map((l) => (l ? "> " + l : ">")).join("\n"))
-    .replace(/[\u0001\u0002]/g, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
+// The note of a citation can have italics (INV-05, citas.ts): the signs U+0002 and U+0003 are around them. Each exporter gets the pieces of a note here.
+export const trozosNota = (s: string): { t: string; i: boolean }[] => s.split(/[\u0002\u0003]/).map((t, k) => ({ t, i: k % 2 === 1 })).filter((x) => x.t);
 
 export const level: Record<Kind, number> = { blank: 0, universe: 1, saga: 2, book: 3, script: 3, part: 4, act: 4, chapter: 5, scene: 5 };
 
 // «de Autor · 2024» y la sinopsis de un nodo con metadatos.
 export const lineaMeta = (m?: Meta) => [m?.author && `${getLang() === "en" ? "by" : "de"} ${m.author}`, m?.year].filter(Boolean).join(" · ");
-
-// El encabezado de la raíz es # y los demás bajan según su nivel; un libro suelto sigue empezando en #.
-export function toMarkdown(n: Node, base = level[n.kind] - 1): string {
-  const own = `${"#".repeat(Math.min(6, level[n.kind] - base))} ${n.title}\n\n${n.meta ? [lineaMeta(n.meta) && `*${lineaMeta(n.meta)}*`, n.meta.blurb && "> " + n.meta.blurb.replace(/\n+/g, " ")].filter(Boolean).join("\n\n") + "\n\n" : ""}${conTexto(n.kind) ? htmlToMd(n.content) + "\n\n" : ""}`;
-  return own + n.children.map((c) => toMarkdown(c, base)).join("");
-}
 
 // Ficha del mundo (personaje, lugar...).
 export type CardType = "character" | "place" | "object" | "faction";
@@ -364,23 +314,10 @@ export const wrapIn = (root: Node, kind: "saga" | "universe", title: string): No
 
 const STOP = new Set(("para como pero porque cuando donde desde entre hasta sobre este esta esto estos estas aquel aquella aquello tenía había fue era son muy más también sino cada todo toda todos todas hacia sin con por los las del que una uno unos unas ese esa eso esos esas ellos ellas ella él nos les sus mis tus nuestro vuestro alguno alguna ninguno otro otra otros otras mismo misma así aún ahora antes después luego entonces siempre nunca todavía bien mal solo sola tan tanto cuanto quien quién cual cuál qué cómo dónde cuándo ser estar tener haber hacer poder decir ir ver dar saber querer llegar pasar deber poner parecer quedar creer hablar llevar dejar seguir encontrar llamar venir pensar salir volver tomar conocer vivir sentir tratar mirar contar empezar esperar buscar existir entrar trabajar escribir perder producir ocurrir entender pedir recibir recordar terminar permitir aparecer conseguir comenzar servir sacar necesitar mantener resultar leer caer cambiar presentar crear abrir considerar oír acabar convertir ganar formar traer partir morir aceptar realizar suponer comprender lograr explicar preguntar tocar reconocer estudiar alcanzar nacer dirigir correr utilizar pagar ayudar gustar jugar escuchar cumplir ofrecer descubrir levantar intentar the and that with have this from they were their there what when which").split(" "));
 
-export interface Style { words: number; sentences: number; avgSentence: number; longest: number; adverbs: number; top: [string, number][]; near: [string, number][]; readability: number }
-
-// Sílabas aproximadas en español: grupos de vocales; dos vocales fuertes o una débil acentuada hacen hiato.
-function syllables(word: string): number {
-  const strong = "aeoáéó", vow = "aeiouáéíóúü";
-  let n = 0;
-  for (let i = 0; i < word.length; i++) {
-    const c = word[i];
-    if (!vow.includes(c)) continue;
-    const p = word[i - 1];
-    if (!p || !vow.includes(p) || (strong.includes(p) && strong.includes(c)) || "íú".includes(c) || "íú".includes(p)) n++;
-  }
-  return Math.max(n, 1);
-}
+export interface Style { words: number; sentences: number; avgSentence: number; longest: number; adverbs: number; top: [string, number][]; near: [string, number][]; readability: number | null } // null: the language has no formula
 
 // `names`: nombres de fichas; se excluyen de "más repetidas" (los personajes siempre dominan).
-export function analyze(text: string, names: string[] = []): Style {
+export function analyze(text: string, names: string[] = [], lang = "es"): Style {
   const words = text.toLowerCase().match(/[\p{L}']+/gu) ?? [];
   const sentences = text.split(/[.!?…]+/).map((x) => x.trim()).filter(Boolean).map((x) => (x.match(/[\p{L}']+/gu) ?? []).length);
   const skip = new Set(names.flatMap((n) => n.toLowerCase().match(/[\p{L}']+/gu) ?? []));
@@ -394,19 +331,20 @@ export function analyze(text: string, names: string[] = []): Style {
     if (w.length > 4 && i - (last.get(w) ?? -99) <= 25) near.set(w, (near.get(w) ?? 0) + 1);
     last.set(w, i);
   });
-  const syl = words.reduce((t, w) => t + syllables(w), 0);
+  const formula = formulaDe(lang), veces = new Map<string, number>();
+  if (formula) for (const w of words) veces.set(w, (veces.get(w) ?? 0) + 1); // each different word, one time: a book repeats them
+  const syl = [...veces].reduce((t, [w, n]) => t + n * silabas(w, lang.slice(0, 2).toLowerCase()), 0);
   const top = (m: Map<string, number>, n: number) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n);
   const avg = sentences.length ? words.length / sentences.length : 0;
   return {
     words: contar(text), // el mismo número que la barra de estado
     sentences: sentences.length,
     avgSentence: Math.round(avg * 10) / 10,
-    longest: Math.max(0, ...sentences),
+    longest: sentences.reduce((a, b) => Math.max(a, b), 0), // a book has too many sentences for the arguments of one call
     adverbs: words.filter((w) => w.length > 6 && w.endsWith("mente")).length,
     top: top(freq, 10),
     near: top(near, 6),
-    // Szigriszt-Pazos (INFLESZ): 206.835 − 62.3·sílabas/palabra − palabras/frase. 0-100, más alto = más fácil.
-    readability: words.length && avg ? Math.round(206.835 - 62.3 * (syl / words.length) - avg) : 0,
+    readability: formula && avg ? Math.round(Math.min(100, Math.max(0, formula.de(avg, syl / words.length)))) : null, // the formula of the language of the book (LEN-06)
   };
 }
 
@@ -435,67 +373,59 @@ export function dialogueShare(n: Node): number {
 const esc = (q: string) => q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Búsqueda con opciones (panel Buscar). `palabra`: solo palabras completas; `caso`: distingue mayúsculas.
-export interface BuscarOpc { caso?: boolean; palabra?: boolean }
+// `regex`: the text is a regular expression. `solo`: the id of one chapter. `rango`: a part of that chapter. `en`: only what the characters say, or only the rest.
+export interface BuscarOpc { caso?: boolean; palabra?: boolean; regex?: boolean; solo?: string; rango?: Rango; en?: "dialogo" | "narracion" }
+export interface Rango { ini: [bloque: number, letra: number]; fin: [bloque: number, letra: number] }
+// The soft hyphen and the spaces of zero width are not on the screen: between two letters, the search does not see them (EDI-12).
+const INVISIBLE = /[\u00ad\u200b\u2060\ufeff]/g;
+// An expression that is not correct throws a SyntaxError.
 export function patron(q: string, o: BuscarOpc = {}): RegExp | null {
-  if (!q) return null;
-  return new RegExp(o.palabra ? `(?<![\\p{L}\\p{N}_])${esc(q)}(?![\\p{L}\\p{N}_])` : esc(q), o.caso ? "gu" : "giu");
+  const limpia = q.normalize("NFC").replace(INVISIBLE, "");
+  if (!limpia) return null;
+  const fuente = o.regex ? `(?:${q.normalize("NFC")})` : [...limpia].map(esc).join("[\\u00ad\\u200b\\u2060\\ufeff]*");
+  return new RegExp(o.palabra ? `(?<![\\p{L}\\p{N}_])${fuente}(?![\\p{L}\\p{N}_])` : fuente, o.caso ? "gu" : "giu");
 }
-// Texto de cada párrafo (o título, elemento de lista…) de un HTML, como lo ve el editor: así el n-ésimo resultado coincide.
-export const bloquesTexto = (html: string): string[] =>
-  htmlFinal(html).split(/<\/(?:p|h\d|li|pre)>/i).map((b) => textoDe(b).replace(/^\n+/, "")).filter(Boolean);
-export interface Coincidencia { scene: Node; path: string; n: number; antes: string; texto: string; despues: string }
-// Todas las coincidencias del libro, en orden; `n` = número de la coincidencia dentro de su capítulo.
+export const antesDe = (a: [number, number], b: [number, number]) => a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1]);
+export function hallar(b: { texto: string }, k: number, re: RegExp, { rango, en }: BuscarOpc): RegExpMatchArray[] {
+  if (rango && (k < rango.ini[0] || k > rango.fin[0])) return [];
+  const dicho = en && dichoEn(b.texto);
+  return [...b.texto.matchAll(re)].filter((m) => m[0] && (!rango || (antesDe(rango.ini, [k, m.index!]) && antesDe([k, m.index! + m[0].length], rango.fin)))
+    && (!dicho || dicho.some(([x, y]) => m.index! >= x && m.index! < y) === (en === "dialogo")));
+}
+export interface Coincidencia { scene: Node; path: string; bloque: number; ini: number; fin: number; antes: string; texto: string; despues: string }
+// Todas las coincidencias del libro, en orden. `bloque`, `ini` y `fin`: su sitio en el capítulo, igual en el HTML que en el editor.
 export function coincidencias(book: Node, q: string, o: BuscarOpc = {}, max = 1000): Coincidencia[] {
   const re = patron(q, o), out: Coincidencia[] = [];
   if (!re) return out;
   for (const { scene, path } of scenes(book)) {
-    let n = 0;
-    for (const b of bloquesTexto(scene.content ?? "")) for (const m of b.matchAll(re)) {
+    if (o.solo && scene.id !== o.solo) continue;
+    for (const [k, b] of bloquesDe(scene.content).entries()) for (const m of hallar(b, k, re, o)) {
       if (out.length >= max) return out;
-      const i = m.index!;
-      out.push({ scene, path, n: n++, antes: (i > 40 ? "…" : "") + b.slice(Math.max(0, i - 40), i), texto: m[0], despues: b.slice(i + m[0].length, i + m[0].length + 60) });
+      const i = m.index!, fin = i + m[0].length;
+      out.push({ scene, path, bloque: k, ini: i, fin, antes: (i > 40 ? "…" : "") + b.texto.slice(Math.max(0, i - 40), i), texto: m[0], despues: b.texto.slice(fin, fin + 60) });
     }
   }
   return out;
 }
 
-// Reemplaza solo en el texto, nunca dentro de etiquetas HTML. Devuelve [libro nuevo, nº de reemplazos].
-// El texto se compara ya decodificado (como lo ve el panel Buscar) y el reemplazo se escapa: «<» o «&» no rompen el HTML.
-// A result can have tags inside (half of it in italics, or with a comment): the tags stay, and the new text goes where the old one started.
-// `marca`: the ids of the change when the revision is on (REV-01). The old text stays as deleted, and the new one is marked as inserted.
-const aHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\u00a0/g, "&nbsp;");
-export function replaceAll(book: Node, q: string, r: string, o: BuscarOpc = {}, marca?: () => { del: string; ins: string }): [Node, number] {
-  const re = patron(q, o), nuevo = aHtml(r);
-  if (!re) return [book, 0];
-  let count = 0;
-  const enBloque = (html: string) => {
-    if (!textoDe(html).match(re)) return html; // sin coincidencias, el tramo queda tal cual
-    const { texto, origen } = mapaDe(html);
-    let out = "", i = 0;
-    for (const m of texto.matchAll(re)) {
-      if (!m[0]) continue;
-      count++;
-      const ids = marca?.();
-      out += html.slice(i, (i = origen[m.index!])) + (ids ? "" : nuevo);
-      let viejo = "";
-      const cerrar = () => { if (viejo) out += `<del data-r="${ids!.del}">${viejo}</del>`; viejo = ""; };
-      for (let k = m.index!; k < m.index! + m[0].length; k++) {
-        const p = origen[k], fin = p + (html[p] === "<" ? 0 : html.slice(p, p + 12).match(/^&[#\w]+;/)?.[0].length ?? 1);
-        if (p > i) { cerrar(); out += html.slice(i, p); }
-        if (ids) viejo += html.slice(p, fin);
-        i = Math.max(i, fin);
-      }
-      cerrar();
-      if (ids && nuevo) out += `<ins data-r="${ids.ins}">${nuevo}</ins>`;
-    }
-    return out + html.slice(i);
-  };
+// Changes the text of the chapters of a book. Devuelve [libro nuevo, nº de cambios]. `f` and `marca`: see `editar`.
+export function editarLibro(book: Node, f: (b: Bloque, n: number, cap: Node) => Edicion[], marca?: () => { del: string; ins: string }, solo?: string): [Node, number] {
+  let total = 0;
   const go = (n: Node): Node => {
     if (!conTexto(n.kind)) return conHijos(n, n.children.map(go));
-    const antes = count, content = (n.content ?? "").split(/(?<=<\/(?:p|h\d|li|pre)>)/i).map(enBloque).join("");
-    return count === antes ? n : { ...n, content };
+    if (solo && n.id !== solo) return n;
+    const [content, k] = editar(n.content ?? "", (b, i) => f(b, i, n), marca);
+    total += k;
+    return k ? { ...n, content } : n;
   };
-  return [go(book), count];
+  return [go(book), total];
+}
+// Reemplaza solo en el texto, nunca dentro de etiquetas HTML. En una expresión regular, `$1` es el primer grupo y `$&` es todo lo hallado.
+const conGrupos = (r: string, m: RegExpMatchArray) => r.replace(/\$([$&]|\d{1,2})/g, (todo, g) => (g === "$" ? "$" : g === "&" ? m[0] : +g && +g < m.length ? m[+g] ?? "" : todo));
+export const reemplazoDe = (r: string, m: RegExpMatchArray, o: BuscarOpc) => (o.regex ? conGrupos(r, m) : r);
+export function replaceAll(book: Node, q: string, r: string, o: BuscarOpc = {}, marca?: () => { del: string; ins: string }): [Node, number] {
+  const re = patron(q, o);
+  return re ? editarLibro(book, (b, k) => hallar(b, k, re, o).map((m) => ({ ini: m.index!, fin: m.index! + m[0].length, por: reemplazoDe(r, m, o) })), marca, o.solo) : [book, 0];
 }
 
 // Nombre + apodos de una ficha (separados por comas), sin vacíos ni repetidos.
@@ -610,7 +540,16 @@ export function conDia(q: Project, antes: Project, day = today()): Project {
   return log === q.log ? q : { ...q, log };
 }
 
-export const writtenOn = (log: Record<string, DayLog>, day: string) => Math.max(0, (log[day]?.end ?? 0) - (log[day]?.start ?? 0));
+// The words of an import, a restored version or the trash are not written today: the day starts with them, and its balance stays (EDI-05).
+export function sinEscribir(antes: Project, q: Project, day = today()): Project {
+  const dif = totalWords(q.book) - totalWords(antes.book), d = conDia(antes, antes, day).log[day];
+  return dif ? { ...q, log: { ...q.log, [day]: { start: d.start + dif, end: d.end + dif } } } : q;
+}
+
+// Negative: the day has more words deleted than written.
+export const writtenOn = (log: Record<string, DayLog>, day: string) => (log[day]?.end ?? 0) - (log[day]?.start ?? 0);
+// All the written words of the project. A session measures with it, so an import does not count for it.
+export const escritas = (log: Record<string, DayLog>) => Object.keys(log).reduce((n, d) => n + writtenOn(log, d), 0);
 
 // ---------- Comparar versiones ----------
 export interface Diff { added: Scene[]; removed: Scene[]; changed: Scene[]; wordDelta: number }

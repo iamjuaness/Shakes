@@ -21,7 +21,9 @@ export async function idbGet<T>(key: string): Promise<T | undefined> {
 }
 
 // Todo lo que haga `f` es una sola operación: termina entera o no cambia nada.
+let vacio = false; // the user deleted all the data: this page, which still has a project open, writes no more until it loads again
 async function escribir(f: (s: IDBObjectStore) => void): Promise<void> {
+  if (vacio) return;
   const db = await open();
   return new Promise((res, rej) => {
     const t = db.transaction("kv", "readwrite");
@@ -32,6 +34,7 @@ async function escribir(f: (s: IDBObjectStore) => void): Promise<void> {
   });
 }
 export const idbSet = (key: string, value: unknown) => escribir((s) => s.put(value, key));
+export function vaciar(): Promise<void> { const r = escribir((s) => s.clear()); vacio = true; return r.catch((e) => { vacio = false; throw e; }); }
 export const idbDel = (key: string) => escribir((s) => s.delete(key));
 export const idbCambiar = (key: string, f: (v: any) => unknown) => escribir((s) => { const r = s.get(key); r.onsuccess = () => s.put(f(r.result), key); });
 export async function idbClaves(): Promise<string[]> {
@@ -59,7 +62,8 @@ export const almacenIdb = { get: (k: string) => idbGet<unknown>(k), set: idbSet 
 
 // Proyectos guardados en este equipo.
 const texto = (() => { try { return localStorage; } catch { return null; } })();
-export const locales = crearLocales({ ...almacenIdb, borrar: idbDel, cambiar: idbCambiar, claves: idbClaves }, texto);
+const diario = texto && { getItem: (k: string) => texto.getItem(k), setItem: (k: string, v: string) => { if (!vacio) texto.setItem(k, v); }, removeItem: (k: string) => texto.removeItem(k) };
+export const locales = crearLocales({ ...almacenIdb, borrar: idbDel, cambiar: idbCambiar, claves: idbClaves }, diario);
 
 // Un proyecto listo para mostrarse. `granted`: su archivo aún tiene permiso. `lectura`: otra pestaña lo está escribiendo.
 export interface Abierto { project: Project; handle: any; granted: boolean; lectura: boolean }

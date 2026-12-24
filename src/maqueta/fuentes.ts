@@ -5,7 +5,8 @@
 import { unzlibSync } from "fflate";
 
 export type Estilo = "r" | "i" | "b" | "bi";
-export interface Datos { sfnt: Uint8Array; upm: number; caja: number[]; ascenso: number; descenso: number; angulo: number; avance: (g: number) => number }
+// cff: the outlines are CFF, thus the PDF embeds that table (MAQ-06). entera: its license does not let the app embed only some glyphs.
+export interface Datos { cff?: boolean; entera?: boolean; sfnt: Uint8Array; upm: number; caja: number[]; ascenso: number; descenso: number; angulo: number; avance: (g: number) => number }
 export interface Glifo { p: number; g: number; kx: number; t: string } // p: archivo; kx: ajuste tras el glifo, en emes; t: texto original
 export interface Fuente {
   ancho(s: string): number; // en emes (multiplicar por el cuerpo), con interletraje y ligaduras
@@ -14,8 +15,19 @@ export interface Fuente {
   capAlto: number; // altura de mayúscula, en emes
   partes: Datos[]; // vacío en Courier
   courier?: string; // nombre PDF de la fuente estándar
+  con?(rasgo: string): Fuente | null; // the same font with an OpenType feature that changes one glyph for another. null: it does not have it
 }
-export type Familia = Record<Estilo, Fuente>;
+export type Familia = Record<Estilo, Fuente> & { reserva?: Familia }; // reserva: where a character that is missing comes from
+// The letter of a piece of text: a style of the family, a style of its reserve («xr»), «v», its small capitals, or «c», the code of a text, which
+// is always Courier (EXP-01).
+export type Letra = Estilo | `x${Estilo}` | "v" | "c";
+export const letraDe = (familia: Familia, f: Letra): Fuente => (f === "c" ? COURIER.r : f === "v" ? familia.r.con?.("smcp") ?? familia.r : f[0] === "x" ? (familia.reserva ?? familia)[f.slice(1) as Estilo] : familia[f as Estilo]);
+export const tieneVersalitas = (familia: Familia) => !!familia.r.con?.("smcp");
+export const tieneCifras = (familia: Familia) => !!familia.r.con?.("onum");
+// The family as the settings ask for it.
+export const vestir = (familia: Familia, a: { elzevirianas: boolean }): Familia => (a.elzevirianas ? conCifras(familia) : familia);
+// The family with old-style figures.
+export const conCifras = (familia: Familia): Familia => ({ ...familia, ...(Object.fromEntries((["r", "i", "b", "bi"] as const).map((e) => [e, familia[e].con?.("onum") ?? familia[e]])) as Record<Estilo, Fuente>) });
 
 export function woffASfnt(woff: Uint8Array): Uint8Array {
   const v = new DataView(woff.buffer, woff.byteOffset, woff.byteLength);
@@ -42,14 +54,15 @@ export function woffASfnt(woff: Uint8Array): Uint8Array {
   return out;
 }
 
-function tablasDe(sfnt: Uint8Array) {
+export function tablasDe(sfnt: Uint8Array) {
   const v = new DataView(sfnt.buffer, sfnt.byteOffset, sfnt.byteLength);
-  const dir: Record<string, number> = {};
+  const dir: Record<string, number> = {}, largo: Record<string, number> = {};
   for (let i = 0; i < v.getUint16(4); i++) {
-    const p = 12 + i * 16;
-    dir[String.fromCharCode(...sfnt.subarray(p, p + 4))] = v.getUint32(p + 8);
+    const p = 12 + i * 16, tag = String.fromCharCode(...sfnt.subarray(p, p + 4));
+    dir[tag] = v.getUint32(p + 8);
+    largo[tag] = v.getUint32(p + 12);
   }
-  return { v, dir };
+  return { v, dir, largo };
 }
 
 // ---------- OpenType: cobertura, clases y listas de GPOS/GSUB ----------
@@ -151,6 +164,14 @@ function ligaduras(v: DataView, dir: Record<string, number>): Map<number, { rest
   return out;
 }
 
+// A feature that changes each glyph for one other: small capitals (smcp) and old-style figures (onum).
+function sustituciones(v: DataView, dir: Record<string, number>, rasgo: string): Map<number, number> {
+  const out = new Map<number, number>();
+  if (dir.GSUB) for (const subs of consultas(v, dir.GSUB, [rasgo], 1, 7)) for (const s of subs) for (const [g, i] of cobertura(v, s + v.getUint16(s + 2)))
+    if (!out.has(g)) out.set(g, v.getUint16(s) === 1 ? (g + v.getInt16(s + 4)) & 0xffff : v.getUint16(s + 6 + i * 2));
+  return out;
+}
+
 function leerParte(archivo: Uint8Array) {
   const sfnt = woffASfnt(archivo);
   const { v, dir } = tablasDe(sfnt);
@@ -190,7 +211,9 @@ function leerParte(archivo: Uint8Array) {
     capAlto: os2 && v.getUint16(os2) >= 2 ? v.getInt16(os2 + 88) / upm : 0.66,
     kern: interletraje(v, dir),
     ligas: ligaduras(v, dir),
+    rasgo: (r: string) => sustituciones(v, dir, r),
     datos: {
+      ...(dir["CFF "] ? { cff: true } : {}), ...(os2 && v.getUint16(os2 + 8) & 0x100 ? { entera: true } : {}),
       sfnt, upm, avance,
       caja: [36, 38, 40, 42].map((o) => v.getInt16(head + o)),
       ascenso: v.getInt16(hhea + 4), descenso: v.getInt16(hhea + 6),
@@ -199,11 +222,13 @@ function leerParte(archivo: Uint8Array) {
   };
 }
 
-export function leerFuente(...archivos: Uint8Array[]): Fuente {
-  const partes = archivos.map(leerParte);
+export const leerFuente = (...archivos: Uint8Array[]): Fuente => crear(archivos.map(leerParte));
+// `cambios`: for each file, the glyphs that a feature changes.
+function crear(partes: ReturnType<typeof leerParte>[], cambios: Map<number, number>[] = []): Fuente {
+  const rasgos = new Map<string, Fuente | null>();
   const de = (c: number) => Math.max(0, partes.findIndex((x) => x.glifo(c)));
   function formar(s: string): Glifo[] {
-    const letras = [...s].map((t) => { const c = t.codePointAt(0)!, p = de(c); return { p, g: partes[p].glifo(c), kx: 0, t }; });
+    const letras = [...s].map((t) => { const c = t.codePointAt(0)!, p = de(c); let g = partes[p].glifo(c); g = cambios[p]?.get(g) ?? g; return { p, g, kx: 0, t }; });
     const out: Glifo[] = [];
     for (let i = 0; i < letras.length; i++) {
       const x = letras[i];
@@ -223,6 +248,10 @@ export function leerFuente(...archivos: Uint8Array[]): Fuente {
   return {
     formar, capAlto: partes[0].capAlto, partes: partes.map((x) => x.datos),
     tiene: (c) => partes.some((x) => x.glifo(c)),
+    con(rasgo) {
+      if (!rasgos.has(rasgo)) { const suyos = partes.map((x) => x.rasgo(rasgo)); rasgos.set(rasgo, suyos.some((x) => x.size) ? crear(partes, suyos.map((x, p) => (cambios[p]?.size ? new Map([...cambios[p], ...x]) : x))) : null); }
+      return rasgos.get(rasgo)!;
+    },
     ancho: (s) => {
       let w = cache.get(s);
       if (w === undefined) {
@@ -237,15 +266,14 @@ export function leerFuente(...archivos: Uint8Array[]): Fuente {
 
 // ---------- Fuentes propias ----------
 export interface InfoFuente { familia: string; estilo: Estilo; error?: "formato" | "licencia" }
-// Solo TrueType (.ttf, también dentro de WOFF 1) con permiso de incrustación.
+// TrueType (.ttf) y OpenType con contorno CFF (.otf), también dentro de WOFF 1, con permiso de incrustación (`fsType`).
 export function infoFuente(archivo: Uint8Array): InfoFuente {
   const mal: InfoFuente = { familia: "", estilo: "r", error: "formato" };
   try {
-    const { v, dir } = tablasDe(woffASfnt(archivo));
-    const magia = new DataView(woffASfnt(archivo).buffer).getUint32(0);
-    if ((magia !== 0x00010000 && magia !== 0x74727565) || !dir.glyf || !dir.cmap || !dir.hmtx || !dir["OS/2"] || !dir.name) return mal;
+    const { v, dir } = tablasDe(woffASfnt(archivo)), magia = v.getUint32(0);
+    if (!(magia === 0x4f54544f ? dir["CFF "] : (magia === 0x00010000 || magia === 0x74727565) && dir.glyf) || !dir.cmap || !dir.hmtx || !dir["OS/2"] || !dir.name) return mal;
     const os2 = dir["OS/2"], n = dir.name;
-    const sel = v.getUint16(os2 + 62);
+    const sel = v.getUint16(os2 + 62), permiso = v.getUint16(os2 + 8);
     const estilo: Estilo = sel & 32 ? (sel & 1 ? "bi" : "b") : sel & 1 ? "i" : "r";
     let familia = "";
     for (let i = 0; i < v.getUint16(n + 2); i++) {
@@ -258,7 +286,7 @@ export function infoFuente(archivo: Uint8Array): InfoFuente {
       if (s && (id === 16 || !familia)) familia = s;
       if (id === 16) break;
     }
-    return { familia: familia || "Fuente", estilo, error: (v.getUint16(os2 + 8) & 15) === 2 ? "licencia" : undefined };
+    return { familia: familia || "Fuente", estilo, error: (permiso & 15) === 2 || permiso & 0x200 ? "licencia" : undefined }; // 2: the license prohibits it. 0x200: only pictures of the letters
   } catch { return mal; }
 }
 

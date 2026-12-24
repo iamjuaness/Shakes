@@ -4,25 +4,24 @@ import { scenes, totalWords, writtenOn } from "./tree.ts";
 import type { DayLog, Node, Project } from "./tree.ts";
 
 export const MODOS = [
-  { id: "planificar", tabs: ["cards", "map", "cork", "timeline", "historia"] },
+  { id: "planificar", tabs: ["cards", "map", "estructura", "escaleta", "timeline", "historia", "fuentes", "argumento", "correspondencia", "convocatoria"] },
   { id: "escribir", tabs: ["book", "versions"] },
-  { id: "editar", tabs: ["style", "review", "mesa-edicion"] },
+  { id: "editar", tabs: ["style", "editorial", "review"] },
   { id: "publicar", tabs: ["layout", "kit-publicacion", "envios", "serial", "proceso"] },
 ] as const;
 export type Modo = (typeof MODOS)[number]["id"];
 // The tools by purpose. Each group belongs to a mode, so an open tool shows where it is.
 export const GRUPOS: readonly { id: string; modo: Modo; tools: readonly string[] }[] = [
   { id: "personajes", modo: "planificar", tools: ["generador-personajes", "entrevista-personaje", "arcos-personaje", "arbol-genealogico", "generador-nombres"] },
-  { id: "mundo", modo: "planificar", tools: ["biblia-mundo", "cronologia-mundo", "mapa-lugares", "generador-lugares", "idiomas", "magia"] },
-  { id: "trama", modo: "planificar", tools: ["calendario", "taller-creativo", "resumen-escenas"] },
-  { id: "texto", modo: "escribir", tools: ["borrador", "guion", "chat-stories", "emociones"] },
-  { id: "revision", modo: "editar", tools: ["mesa-edicion"] },
+  { id: "mundo", modo: "planificar", tools: ["biblia-mundo", "mapa-lugares", "generador-lugares", "idiomas", "magia"] },
+  { id: "trama", modo: "planificar", tools: ["taller-creativo", "resumen-escenas"] },
+  { id: "texto", modo: "escribir", tools: ["guion", "chat-stories", "emociones"] },
   { id: "publicacion", modo: "publicar", tools: ["kit-publicacion", "envios", "serial", "proceso"] },
 ];
 export const grupoDe = (tool: string) => GRUPOS.find((g) => g.tools.includes(tool));
 export const modoDe = (tab: string): Modo | undefined => MODOS.find((m) => (m.tabs as readonly string[]).includes(tab))?.id ?? grupoDe(tab)?.modo;
 // Las pestañas de la interfaz sencilla: lo justo para escribir una historia. El resto sigue a mano con Ctrl+K o «Todas las herramientas».
-export const ESENCIALES = ["book", "cards", "cork", "style"];
+export const ESENCIALES = ["book", "cards", "escaleta", "style"];
 
 export type PasoId = "datos" | "personajes" | "estructura" | "escribir" | "revisar" | "maquetar" | "publicar";
 export interface Paso { id: PasoId; tab: string; hecho: boolean; n: number; de: number } // n de de: avance, para mostrarlo
@@ -37,9 +36,9 @@ export function pasos(p: Project, obra: Node): Paso[] {
   return [
     paso("datos", "datos", Number(!!obra.meta?.author) + Number(!!obra.title.trim()), 2),
     paso("personajes", "cards", personajes, 1),
-    paso("estructura", "cork", caps.length, 3),
+    paso("estructura", "escaleta", caps.length, 3),
     paso("escribir", "book", palabras, meta),
-    paso("revisar", "mesa-edicion", revisados, Math.max(1, caps.length)),
+    paso("revisar", "editorial", revisados, Math.max(1, caps.length)),
     paso("maquetar", "layout", Number(!!p.ext?.maqueta?.[obra.id]), 1),
     paso("publicar", "kit-publicacion", Number(!!p.ext?.publicacion?.[obra.id]), 1),
   ];

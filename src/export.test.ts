@@ -1,8 +1,11 @@
 // Ejecutar: node src/export.test.ts
 import assert from "node:assert/strict";
 import { unzipSync, strFromU8 } from "fflate";
+import { validarEpub } from "./validar.ts";
 import { parseBlocks, printHtml, toDocxFiles, toEpubFiles, xhtmlBody, zip } from "./export.ts";
+import { leerDocumento } from "./importar.ts";
 import { addChild, sampleBook, update } from "./tree.ts";
+import { toMarkdown } from "./markdown.ts";
 
 let b = sampleBook();
 const sid = b.children[0].id;
@@ -37,7 +40,7 @@ console.log("export ok");
 
 // ---- metadatos y portada ----
 {
-  const { wrapIn, toMarkdown } = await import("./tree.ts");
+  const { wrapIn } = await import("./tree.ts");
   const { toFountain, toLatex } = await import("./formatos.ts");
   const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
   let libro = sampleBook();
@@ -46,7 +49,7 @@ console.log("export ok");
   const sagaM = { ...saga, meta: { author: "Ana Pérez", blurb: "Tres libros", cover: png, cw: 1, ch: 1 } };
   const ep = toEpubFiles(sagaM);
   assert.ok(ep["OEBPS/cover.png"] instanceof Uint8Array, "portada como binario en el EPUB");
-  assert.ok((ep["OEBPS/content.opf"] as string).includes("<dc:creator>Ana Pérez</dc:creator>") && (ep["OEBPS/content.opf"] as string).includes('properties="cover-image"'));
+  assert.ok((ep["OEBPS/content.opf"] as string).includes('<dc:creator id="autor">Ana Pérez</dc:creator>') && (ep["OEBPS/content.opf"] as string).includes('properties="cover-image"'));
   assert.ok(Object.keys(unzipSync(await zip(ep))).includes("OEBPS/cover.png"), "el zip lleva la portada");
   const dx = toDocxFiles(sagaM);
   assert.ok(dx["word/media/portada.png"] instanceof Uint8Array && (dx["word/document.xml"] as string).includes("r:embed=\"rIdCover\""), "portada en Word");
@@ -84,9 +87,24 @@ console.log("export ok");
 assert.deepEqual(parseBlocks('<p><span data-nota="revisar" class="nota">texto</span></p>')[0].runs.map((r) => [r.t, r.nota]), [["texto", undefined]]);
 console.log("margen ok");
 
+{ // a footnote with two lines (EDI-07) keeps them in each format, and Word gives them back
+  const con = update(b, sid, (n) => ({ ...n, content: `<p>a<span data-pie="${encodeURIComponent("uno <1>\ndos")}"></span></p>` })), word = toDocxFiles(con), epub = Object.values(toEpubFiles(con)).join("");
+  assert.ok((word["word/footnotes.xml"] as string).includes('>uno &lt;1&gt;</w:t><w:br/><w:t xml:space="preserve">dos</w:t>'));
+  assert.ok(epub.includes(". uno &lt;1&gt;<br/>dos</p></aside>") && printHtml(con).includes("[uno &lt;1&gt;<br/>dos]"));
+  assert.ok(toMarkdown(con).includes("a^[uno <1><br>dos]"));
+  assert.ok(JSON.stringify(leerDocumento("x.docx", await zip(word)).bloques).includes(encodeURIComponent("uno <1>\ndos")));
+}
+
+{ // EXP-01 and EXP-02 in the EPUB. The round trip of the other formats is in scripts/ida-vuelta.mjs.
+  const x = toEpubFiles(update(b, sid, (n) => ({ ...n, content: '<p><u>a</u> <s>b</s> <code>c</code> <a href="https://faro.example/?a=1&amp;b=2">d</a></p><ol start="3"><li><p>e</p><ul><li><p>f</p></li></ul></li></ol><h2>g</h2><blockquote><p>h</p></blockquote>' })));
+  const s = Object.values(x).join("");
+  for (const y of ["<u>a</u> <s>b</s> <code>c</code>", '<a href="https://faro.example/?a=1&amp;b=2">d</a>', '<ol start="3"><li><p>e</p><ul><li><p>f</p></li></ul></li></ol>', "<blockquote><p>h</p></blockquote>"]) assert.ok(s.includes(y), y);
+  assert.deepEqual(validarEpub(x), []);
+}
+
 // ---- texto difícil: nada se pierde y el XML es válido ----
 {
-  assert.deepEqual(parseBlocks("<ol><li><p>a</p><ul><li><p>a1</p></li></ul></li><li><p>b</p></li></ol>").map((x) => x.num), [1, 2], "las listas numeradas llevan número");
+  assert.deepEqual(parseBlocks("<ol><li><p>a</p><ul><li><p>a1</p></li></ul></li><li><p>b</p></li></ol>").map((x) => x.num), [1, undefined, 2], "las listas numeradas llevan número");
   assert.equal(parseBlocks("<pre><code>uno\ndos &lt;</code></pre>")[0].runs.map((r) => r.t).join(""), "uno\ndos <", "el bloque de código sale con sus saltos");
   const raro = update(b, sid, (n) => ({ ...n, content: "<p>a\u0001b\u000bc\ud800d 😀</p>" }));
   assert.ok((toDocxFiles(raro)["word/document.xml"] as string).includes("abcd 😀"), "sin caracteres que XML prohíbe; los emojis siguen");

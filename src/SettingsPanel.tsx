@@ -4,12 +4,15 @@ import type { Key, Lang } from "./i18n";
 import { DENSIDADES, LETRAS, getBackupDir, getProjectsDir, saveSettings, setBackupDir, setProjectsDir, useSettings } from "./settings";
 import type { Letra } from "./settings";
 import { Update, checkUpdate, openUpdate } from "./update";
-import { confirmAsk } from "./dialog";
+import { choose, confirmAsk } from "./dialog";
 import { enTauri } from "./tauriFs";
-import { idbClaves, idbGet } from "./store";
+import type { Apartada } from "./datosEquipo";
+import { hayOtras } from "./locales";
 import { saveBlob } from "./fileio";
 import { ESPACIOS } from "./espacios";
 import { MARCAS, poner } from "./resaltar";
+import { Atajos } from "./AjustesAtajos";
+import { AjustesDiccionario } from "./AjustesDiccionario";
 import { Switch } from "./ui/Switch";
 import { safeName } from "./newProject";
 import { anotar, borrarSucesos, comoTexto, sucesos } from "./diagnostico";
@@ -20,6 +23,7 @@ import type { IconName } from "./ui/Icon";
 
 const w = window as any;
 export const APP_VERSION: string = version;
+const datosEquipo = () => import("./datosEquipo"); // it reads whole projects: the start screen does not need it
 const actualizar = (u: Update) => openUpdate(u, () => confirmAsk(t("up.confirm", { v: u.version })));
 
 // Aviso de versión nueva: se muestra arriba en todas las pantallas. «Actualizar» descarga el instalador de la release.
@@ -35,8 +39,8 @@ export function UpdateBar({ update, onHide, onNotes }: { update: Update; onHide:
   );
 }
 
-export type Seccion = "general" | "writing" | "saving" | "recovery" | "updates" | "about";
-const SECCIONES: [Seccion, IconName, Key][] = [["general", "settings", "set.general"], ["writing", "pen", "set.writing"], ["saving", "save", "set.saving"], ["recovery", "shield", "set.recovery"], ["updates", "refresh", "set.updates"], ["about", "info", "set.changelog"]];
+export type Seccion = "general" | "writing" | "keys" | "saving" | "recovery" | "privacy" | "updates" | "about";
+const SECCIONES: [Seccion, IconName, Key][] = [["general", "settings", "set.general"], ["writing", "pen", "set.writing"], ["keys", "keyboard", "at.titulo"], ["saving", "save", "set.saving"], ["recovery", "shield", "set.recovery"], ["privacy", "lock", "pri.titulo"], ["updates", "refresh", "set.updates"], ["about", "info", "set.changelog"]];
 
 // Una opción: qué es y para qué sirve a la izquierda, el control a la derecha.
 function Opcion({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: React.ReactNode }) {
@@ -63,24 +67,10 @@ function Diagnostico() {
   </>;
 }
 
-// Copias que la app apartó antes de tocar algo: un proyecto dañado (`rescate:<fecha>`) o el original de un archivo 1.x o 2.x (`bak:<id>`).
-interface Apartada { clave: string; titulo: string; at: string; texto: string }
 function Apartadas() {
   const [lista, setLista] = useState<Apartada[]>([]);
   const [msg, setMsg] = useState("");
-  useEffect(() => {
-    void (async () => {
-      const out: Apartada[] = [];
-      for (const clave of (await idbClaves()).filter((k) => /^(rescate|bak):/.test(k))) {
-        const v = await idbGet<any>(clave), suelto = typeof v === "string"; // hasta la 2.1, `bak:` guardaba solo el texto
-        const texto = suelto ? v : typeof v?.texto === "string" ? v.texto : JSON.stringify(v ?? null), at = clave.startsWith("rescate:") ? clave.slice(8) : suelto ? "" : String(v?.at ?? "");
-        let titulo = "";
-        try { titulo = JSON.parse(texto)?.book?.title ?? ""; } catch { /* dañado: se ofrece igual */ }
-        out.push({ clave, titulo: String(titulo) || t("wl.untitled"), at, texto });
-      }
-      setLista(out.sort((a, b) => b.at.localeCompare(a.at)));
-    })().catch((e) => { anotar("recuperacion.lista", e); setMsg(t("err.noDatos")); });
-  }, []);
+  useEffect(() => { datosEquipo().then((d) => d.apartadas()).then(setLista, (e) => { anotar("recuperacion.lista", e); setMsg(t("err.noDatos")); }); }, []);
   const fecha = (at: string) => (Number.isNaN(Date.parse(at)) ? t("apa.sinFecha") : new Date(at).toLocaleString());
   const bajar = (x: Apartada) => saveBlob(`${safeName(x.titulo) || "Shakes"} ${t("apa.nombre")}.shks`, new Blob([x.texto], { type: "application/json" })).catch((e) => { anotar("recuperacion.bajar", e); setMsg(t("w.export")); });
   return <>
@@ -103,6 +93,36 @@ function Espacio() {
       {fijo === false && <button onClick={() => void navigator.storage.persist().then(setFijo)}>{t("esp.pedir")}</button>}
     </Opcion>
   );
+}
+
+// What the app sends and to where, with a switch for each connection (PRI-01), and how to delete all that is in this computer.
+function Privacidad() {
+  const s = useSettings();
+  const [msg, setMsg] = useState("");
+  async function borrar() {
+    setMsg("");
+    try {
+      if (await hayOtras()) return setMsg(t("pri.otras"));
+      const { recuento, guardarTodo, borrarTodo } = await datosEquipo();
+      const i = await choose(t("pri.borrar.ask", await recuento()), [t("pri.borrar.copia"), t("pri.borrar.sin")]);
+      if (i === null) return;
+      const n = i === 0 && (await guardarTodo());
+      if (n === null || !(await confirmAsk((n ? t("pri.borrar.hecha", { n }) + "\n\n" : "") + t("pri.borrar.ya"), t("pri.borrar.boton")))) return;
+      await borrarTodo();
+    } catch (e) { anotar("datos.borrar", e); setMsg(t("pri.borrar.fallo")); }
+  }
+  return <>
+    <p>{t("pri.nada")}</p>
+    <h3>{t("pri.conexiones")}</h3>
+    {enTauri() ? <Opcion titulo={t("set.updates")} ayuda={t("pri.actualizaciones")}><Switch on={s.checkUpdates} set={(v) => saveSettings({ checkUpdates: v })} label={t("set.updates")} /></Opcion>
+      : <Opcion titulo={t("set.web")} ayuda={t("pri.web")}>{null}</Opcion>}
+    <Opcion titulo={t("pri.dic")} ayuda={t("pri.dic.d")}><Switch on={s.diccionarios} set={(v) => saveSettings({ diccionarios: v })} label={t("pri.dic")} /></Opcion>
+    <Opcion titulo={t("pri.doi")} ayuda={t("pri.doi.d")}><Switch on={s.doi} set={(v) => saveSettings({ doi: v })} label={t("pri.doi")} /></Opcion>
+    <h3>{t("pri.datos")}</h3>
+    <p className="muted">{t("pri.datos.d")}</p>
+    <Opcion titulo={t("pri.borrar")} ayuda={t("pri.borrar.d")}><button className="danger" onClick={() => void borrar()}>{t("pri.borrar.boton")}</button></Opcion>
+    <p className="warn" role="alert" hidden={!msg}>{msg}</p>
+  </>;
 }
 
 // Ajustes por secciones (como las Opciones de Word). `seccion`/`onSeccion`: controlada desde fuera (pantalla de inicio).
@@ -165,17 +185,19 @@ export function SettingsPanel({ update, onUpdate, seccion, onSeccion }: { update
           </Opcion>
           <Opcion titulo={t("set.escala")} ayuda={t("set.escala.hint")}>
             <select aria-label={t("set.escala")} value={s.escala} onChange={(e) => saveSettings({ escala: Number(e.target.value) })}>
-              {[0.9, 1, 1.1, 1.25, 1.5].map((n) => <option key={n} value={n}>{Math.round(n * 100)} %</option>)}
+              {[0.8, 0.9, 1, 1.1, 1.25, 1.5].map((n) => <option key={n} value={n}>{Math.round(n * 100)} %</option>)}
             </select>
           </Opcion>
           <Opcion titulo={t("set.dir")} ayuda={t("set.dir.hint")}>{carpeta(dir, t("set.dir.none"), pick, () => setProjectsDir(null).then(() => setDir(null)))}</Opcion>
         </>}
         {sec === "writing" && <>
+          <Opcion titulo={t("set.tip")} ayuda={t("set.tip.hint")}><Switch on={s.tipografia} set={(v) => saveSettings({ tipografia: v })} label={t("set.tip")} /></Opcion>
           {MARCAS.map((m) => (
             <Opcion key={m} titulo={t("res.titulo") + ": " + t(`res.${m}`).toLowerCase()} ayuda={t(m === "ortografia" ? "set.spell.hint" : "res.ajuste")}>
               <Switch on={ESPACIOS.every((e) => s.resaltar[e].includes(m))} set={(on) => saveSettings({ resaltar: poner(s.resaltar, ESPACIOS, [m], on) })} label={t("res.titulo") + ": " + t(`res.${m}`)} />
             </Opcion>
           ))}
+          <AjustesDiccionario />
           <Opcion titulo={t("set.font")} ayuda={t("set.font.hint")}>
             <select aria-label={t("set.font")} value={s.fontSize} onChange={(e) => saveSettings({ fontSize: Number(e.target.value) })}>
               {[15, 17, 19, 21, 23, 26].map((n) => <option key={n} value={n}>{n} px</option>)}
@@ -207,6 +229,7 @@ export function SettingsPanel({ update, onUpdate, seccion, onSeccion }: { update
           <Opcion titulo={t("set.foco")} ayuda={t("set.foco.hint")}><Switch on={s.foco} set={(v) => saveSettings({ foco: v })} label={t("set.foco")} /></Opcion>
           <Opcion titulo={t("set.tour")} ayuda={t("set.tour.hint")}><button disabled={!s.tour} onClick={() => saveSettings({ tour: false })}>{t("set.tour.again")}</button></Opcion>
         </>}
+        {sec === "keys" && <Atajos />}
         {sec === "saving" && <>
           <Opcion titulo={t("set.copy")} ayuda={t("set.copy.hint")}>
             <select aria-label={t("set.copy")} value={s.copyMinutes} onChange={(e) => saveSettings({ copyMinutes: Number(e.target.value) })}>
@@ -219,6 +242,7 @@ export function SettingsPanel({ update, onUpdate, seccion, onSeccion }: { update
           {!enTauri() && <Espacio />}
         </>}
         {sec === "recovery" && <><Apartadas /><Diagnostico /></>}
+        {sec === "privacy" && <Privacidad />}
         {sec === "updates" && !enTauri() && <div className="upcard">
           <div><strong>{t("set.web")}</strong><small>{t("set.web.hint")}</small></div>
           <a className="boton-enlace" href="https://iamjuaness.github.io/Shakes/#descargar" target="_blank" rel="noreferrer">{t("set.web.download")}</a>

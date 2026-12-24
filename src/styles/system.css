@@ -1,0 +1,32 @@
+/* What the system of the user asks for: less motion, high contrast, a finger. The last file, because it corrects the others. */
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --fast: 0.01ms; --slow: 0.01ms; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+
+/* High contrast of Windows (INT-01). Tokens.css has the colours of the system. A state that was only a background needs a line here. */
+@media (forced-colors: active) {
+  :where(button) { border-color: ButtonText; }
+  .chip, .pin { border: 1px solid; }
+  :where(button.on, button[aria-pressed="true"], button[aria-checked="true"], [aria-selected="true"], [aria-current]), .item.elegido { outline: 2px solid Highlight; outline-offset: -2px; }
+  .switch { border: 1px solid ButtonText; background: Canvas; }
+  .switch span { background: ButtonText; }
+  .switch[aria-checked="true"] { background: Highlight; }
+  .switch[aria-checked="true"] span { background: HighlightText; }
+  .bar, .heat i:not(.nx), progress { border: 1px solid CanvasText; }
+  .bar, progress { background: Canvas; }
+  .heat { --line: Canvas; }
+  .stdot { background: CanvasText; }
+  .editor :is(.repe, .muleti) { text-decoration: underline double; }
+  .editor :is(.lint-larga, .lint-tipografia) { text-decoration: underline dotted; }
+  .tl-hecho, .historia .trama { border-color: CanvasText; }
+  /* The paper is white, and a sample of a theme shows its colours. The others have the colours of the system in their tokens. */
+  button.on, .boton-enlace, .heat, .pliego, .settings .muestra, .welcome .thumb { forced-color-adjust: none; }
+}
+
+/* A finger (INT-02). `--target` is 44 px: tokens.css changes it. Only what needs more than a height is here. */
+@media (pointer: coarse) {
+  .item .actions button { min-width: var(--target); }
+  .tabs [role="tab"], .seg [role="tab"] { flex: none; min-width: var(--target); }
+}

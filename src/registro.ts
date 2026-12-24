@@ -3,22 +3,27 @@
 // break before the paragraph is new, and «del:<id>» that it is deleted. An image, a table or a cut uses `rp` for the full block.
 // This file works on ProseMirror documents and does not know the app. For the HTML, «accept all» is `htmlFinal` (texto.ts).
 // Test: node src/registro.test.ts
-import { Fragment, Slice, type Mark, type MarkType, type Node as PMNode } from "@tiptap/pm/model";
-import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { Fragment, Slice, type Mark, type MarkType, type Node as PMNode, type ResolvedPos } from "@tiptap/pm/model";
+import { NodeSelection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { AddMarkStep, Mapping, RemoveMarkStep, ReplaceAroundStep, ReplaceStep, type Step, type Transform } from "@tiptap/pm/transform";
 
-export interface Cambio { id: string; tipo: "ins" | "del" | "formato" | "parrafo"; autor: string; fecha: string; antes?: string[] } // antes: the format that the text had
+// `antes`: the format that the text had. `de`: the version or the file of a comparison (REV-05). `entrante`: the change comes from that file; if
+// not, it is what the user did after that version.
+export interface Cambio { id: string; tipo: "ins" | "del" | "formato" | "parrafo" | "movido"; autor: string; fecha: string; antes?: string[]; de?: string; entrante?: boolean }
 export interface Registro { autor: string; cambios: Map<string, Cambio>; alta(c: Cambio): void } // `alta` gets each new record
 type Op = "ins" | "del";
 
 export const SIN_REGISTRO = "sinRegistro"; // a transaction with this meta is not recorded
-const FORMATOS = ["bold", "code", "italic", "strike", "underline"]; // in alphabetical order: `antes` is compared as text
+const FORMATOS = ["bold", "code", "italic", "link", "strike", "underline"]; // in alphabetical order: `antes` is compared as text
+export const esFormato = (m: Mark) => FORMATOS.includes(m.type.name);
+export function idNuevo(usados: { has(id: string): boolean }): string { let id = ""; do id = crypto.randomUUID().slice(0, 8); while (usados.has(id)); return id; }
 
 export const flags = (n: PMNode) => String(n.attrs.rp ?? "").split(" ").filter(Boolean).map((x) => ({ op: x.slice(0, 3) as Op, id: x.slice(4) }));
 const tiene = (n: PMNode, op: Op) => typeof n.attrs.rp === "string" && n.attrs.rp.includes(op + ":");
 const conRp = (n: PMNode, op: Op, id: string) => (tiene(n, op) ? n : n.type.create({ ...n.attrs, rp: [n.attrs.rp, `${op}:${id}`].filter(Boolean).join(" ") }, n.content, n.marks));
-const entero = (n: PMNode) => n.isBlock && (n.isLeaf || n.type.name === "table"); // a block that goes in or out as one piece
-const formatosDe = (n: PMNode) => n.marks.map((m) => m.type.name).filter((x) => FORMATOS.includes(x)).sort();
+export const entero = (n: PMNode) => n.isBlock && (n.isLeaf || n.type.name === "table"); // a block that goes in or out as one piece
+// The names of the formats. A link also has its address: «link:https://…».
+export const formatosDe = (n: PMNode) => n.marks.filter(esFormato).map((m) => (m.type.name === "link" ? `link:${m.attrs.href}` : m.type.name)).sort();
 const igual = (a: string[], b: string[]) => a.join() === b.join();
 
 // The text without what the revision deleted («del», the final text) or without what it inserted («ins», the original text).
@@ -97,8 +102,7 @@ export function registrar(trs: readonly Transaction[], anterior: EditorState, es
 
   const propio = (id?: string) => !!id && (r.cambios.get(id)?.autor ?? r.autor) === r.autor;
   const nuevo = (tipo: Cambio["tipo"], antes?: string[]) => {
-    let id = "";
-    do id = crypto.randomUUID().slice(0, 8); while (r.cambios.has(id) || altas.some((x) => x.id === id));
+    const id = idNuevo({ has: (x) => r.cambios.has(x) || altas.some((y) => y.id === x) });
     altas.push({ id, tipo, autor: r.autor, fecha: new Date().toISOString(), ...(antes ? { antes } : {}) });
     return id;
   };
@@ -159,7 +163,7 @@ export function registrar(trs: readonly Transaction[], anterior: EditorState, es
   // Bold, italics and the others, on text that this revision did not insert
   const ids = new Map<string, string>(), todo = new Mapping([...maps.maps, ...tr.mapping.maps]);
   pasos.forEach((s, i) => {
-    if (!(s instanceof AddMarkStep || s instanceof RemoveMarkStep) || !FORMATOS.includes(s.mark.type.name)) return;
+    if (!(s instanceof AddMarkStep || s instanceof RemoveMarkStep) || !esFormato(s.mark)) return;
     const atras = haciaAtras(maps, i), ini = atras.map(s.from, 1), fin = atras.map(s.to, -1);
     viejo.nodesBetween(ini, fin, (n, pos) => {
       const x = Math.max(pos, ini), y = Math.min(pos + n.nodeSize, fin);
@@ -207,7 +211,7 @@ export function resolver<T extends Transform>(tr: T, acepta: boolean, cambios: M
       for (const m of [b, i, f]) if (m) tr.removeMark(pos, fin, m);
       if (f && !acepta) {
         for (const x of FORMATOS) if (marks[x]?.isInSet(n.marks)) tr.removeMark(pos, fin, marks[x]);
-        for (const x of cambios.get(f.attrs.id)?.antes ?? []) if (marks[x]) tr.addMark(pos, fin, marks[x].create());
+        for (const x of cambios.get(f.attrs.id)?.antes ?? []) { const [tipo, ...href] = x.split(":"); if (marks[tipo]) tr.addMark(pos, fin, marks[tipo].create(href.length ? { href: href.join(":") } : null)); }
       }
     } else if (entero(n) && sobra(n)) tr.delete(pos, fin);
     else if (suyas(n).length && !sobra(n)) limpio(n, pos);
@@ -216,45 +220,53 @@ export function resolver<T extends Transform>(tr: T, acepta: boolean, cambios: M
   alReves((n, pos) => {
     if (!n.isTextblock || !sobra(n)) return;
     let $p = tr.doc.resolve(pos), donde = pos;
-    while (!$p.nodeBefore && $p.depth) $p = tr.doc.resolve((donde = $p.before()));
+    const sube = ($x: ResolvedPos) => $x.depth > 0 && !$x.parent.type.spec.isolating; // never out of a cell
+    while (!$p.nodeBefore && sube($p)) $p = tr.doc.resolve((donde = $p.before()));
     let previo = $p.nodeBefore;
     while (previo && !previo.isTextblock && !entero(previo) && previo.lastChild) { previo = previo.lastChild; donde--; }
     if (previo?.isTextblock) tr.delete(donde - 1, pos + 1);
-    else if (!tr.doc.nodeAt(pos)!.content.size) tr.delete(pos, pos + 2);
+    else if (!tr.doc.nodeAt(pos)!.content.size) { // nothing comes before: the paragraph goes away, with the list that had only it
+      let $a = tr.doc.resolve(pos), de = pos, a = pos + 2;
+      while (sube($a) && $a.parent.childCount === 1) { de = $a.before(); a = $a.after(); $a = tr.doc.resolve(de); }
+      tr.delete(de, a);
+    }
     else limpio(n, pos);
   });
   return tr;
 }
 
 // ---------- The changes as a list ----------
-// A deletion and an insertion together, of the same author, are one change: a substitution.
-export interface Grupo { ids: string[]; autor: string; fecha: string; antes: string; despues: string; formato?: { antes: string[]; ahora: string[] }; previo: string; siguiente: string }
+// A deletion and an insertion together, of the same author, are one change: a substitution. A paragraph that moved is one change in two places.
+// `lugares`: the positions [from, to] of each piece. A break between two paragraphs has no length.
+export interface Grupo { ids: string[]; autor: string; fecha: string; de?: string; antes: string; despues: string; formato?: { antes: string[]; ahora: string[] }; movido?: boolean; previo: string; siguiente: string; lugares: [number, number][] }
 export function grupos(doc: PMNode, cambios: Map<string, Cambio>): Grupo[] {
   const { borrado, insertado, formato } = doc.type.schema.marks, por = new Map<string, Grupo>(), piezas: { t: string; g?: Grupo; fuera?: boolean }[] = [];
   let ult: { g: Grupo; lado: string } | null = null, primero = true;
-  const autor = (id: string) => cambios.get(id)?.autor ?? "";
-  const poner = (t: string, id: string, lado: "antes" | "despues" | "formato") => {
+  const autor = (id: string) => cambios.get(id)?.autor ?? "", movido = (id: string) => cambios.get(id)?.tipo === "movido";
+  const poner = (t: string, id: string, lado: "antes" | "despues" | "formato", desde: number, hasta: number) => {
     let g = por.get(id);
-    if (!g && ult && ult.lado !== lado && lado !== "formato" && ult.lado !== "formato" && ult.g.autor === autor(id)) { g = ult.g; g.ids.push(id); }
-    if (!g) g = { ids: [id], autor: autor(id), fecha: cambios.get(id)?.fecha ?? "", antes: "", despues: "", previo: "", siguiente: "" };
+    if (!g && ult && ult.lado !== lado && lado !== "formato" && ult.lado !== "formato" && ult.g.autor === autor(id) && !movido(id) && !ult.g.movido) { g = ult.g; g.ids.push(id); }
+    if (!g) { const c = cambios.get(id); g = { ids: [id], autor: autor(id), fecha: c?.fecha ?? "", ...(c?.de ? { de: c.de } : {}), antes: "", despues: "", ...(movido(id) ? { movido: true } : {}), previo: "", siguiente: "", lugares: [] }; }
     por.set(id, g);
+    if (piezas[piezas.length - 1]?.g === g) g.lugares[g.lugares.length - 1][1] = hasta; else g.lugares.push([desde, hasta]);
     if (lado === "formato") g.antes = g.despues += t; else g[lado] += t;
     piezas.push({ t, g, fuera: lado === "antes" });
     ult = { g, lado };
   };
   const suelto = (t: string) => { piezas.push({ t }); ult = null; };
-  doc.descendants((n) => {
+  doc.descendants((n, pos) => {
+    const fin = pos + n.nodeSize;
     if (n.isInline) {
       const t = n.isText ? n.text! : n.type.name === "hardBreak" ? "\n" : "[*]", id = (x: MarkType) => (x.isInSet(n.marks) as Mark | undefined)?.attrs.id as string | undefined;
       const b = id(borrado), i = id(insertado), f = id(formato);
-      if (b) poner(t, b, "antes");
-      else if (i) poner(t, i, "despues");
-      else if (f) { poner(t, f, "formato"); por.get(f)!.formato ??= { antes: cambios.get(f)?.antes ?? [], ahora: formatosDe(n) }; }
+      if (b) poner(t, b, "antes", pos, fin);
+      else if (i) poner(t, i, "despues", pos, fin);
+      else if (f) { poner(t, f, "formato", pos, fin); por.get(f)!.formato ??= { antes: cambios.get(f)?.antes ?? [], ahora: formatosDe(n) }; }
       else suelto(t);
       return false;
     }
     const fs = flags(n), marca = n.type.name === "horizontalRule" ? "* * *" : entero(n) ? "▦" : "¶";
-    if (fs.length) fs.forEach((x) => poner(marca, x.id, x.op === "del" ? "antes" : "despues"));
+    if (fs.length) fs.forEach((x) => (entero(n) ? poner(marca, x.id, x.op === "del" ? "antes" : "despues", pos, fin) : poner(marca, x.id, x.op === "del" ? "antes" : "despues", pos + 1, pos + 1)));
     else if (n.isTextblock && !primero) suelto(" ");
     if (n.isTextblock) primero = false;
     return !(entero(n) && fs.length);
@@ -270,4 +282,19 @@ export function grupos(doc: PMNode, cambios: Map<string, Cambio>): Grupo[] {
     g.siguiente = g.siguiente.slice(0, 60);
   }
   return lista;
+}
+
+// ---------- Go from one change to the next (REV-02) ----------
+const toca = (g: Grupo, from: number, to: number) => g.lugares.some(([a, b]) => (a === b ? from <= a && a <= to : from === to ? a <= from && from <= b : from < b && to > a));
+// The changes of the selection. For a cursor between two changes, the first one.
+export const enSeleccion = (lista: Grupo[], { from, to }: { from: number; to: number }): Grupo[] => { const l = lista.filter((g) => toca(g, from, to)); return from === to ? l.slice(0, 1) : l; };
+// Where the cursor goes for a change: of a paragraph that moved, the new place.
+const lugarDe = (g: Grupo) => g.lugares[g.movido ? g.lugares.length - 1 : 0];
+export function vecino(lista: Grupo[], { from, to }: { from: number; to: number }, atras = false): Grupo | undefined {
+  const l = [...lista].sort((x, y) => lugarDe(x)[0] - lugarDe(y)[0] || lugarDe(x)[1] - lugarDe(y)[1]), otro = ([a, b]: [number, number]) => a !== from || b !== to;
+  return atras ? l.reverse().find((g) => { const x = lugarDe(g); return x[1] <= from && otro(x); }) : l.find((g) => { const x = lugarDe(g); return x[0] >= to && otro(x); });
+}
+export function seleccionar(tr: Transaction, g: Grupo): Transaction {
+  const [a, b] = lugarDe(g), n = tr.doc.nodeAt(a);
+  return tr.setSelection(n && entero(n) && a + n.nodeSize === b ? NodeSelection.create(tr.doc, a) : TextSelection.between(tr.doc.resolve(a), tr.doc.resolve(b))).scrollIntoView();
 }

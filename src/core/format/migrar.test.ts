@@ -1,5 +1,6 @@
 // Ejecutar: node src/core/format/migrar.test.ts
 import assert from "node:assert/strict";
+import { setLang } from "../../i18n.ts";
 import { newProject, normalize, sampleBook, snapshot } from "../../tree.ts";
 import { aArchivo, aProyecto, FORMAT, migrar, sanearProyecto, SCHEMA_VERSION, validarArchivo } from "./migrar.ts";
 
@@ -51,6 +52,7 @@ const dos = migrar(clon(file), ctx);
 assert.ok(dos.ok && dos.value.file.projectId === "id-1" && dos.value.versions.length === 0);
 const nuevo = migrar({ ...clon(file), schemaVersion: SCHEMA_VERSION + 1 }, ctx);
 assert.ok(!nuevo.ok && nuevo.error.code === "TOO_NEW");
+{ setLang("en"); const e = migrar({}, ctx); assert.ok(!e.ok && e.error.message === "The file has no work that Shakes can read."); setLang("es"); } // EXP-05
 const roto = migrar({ ...clon(file), cards: "no" }, ctx);
 assert.ok(!roto.ok && roto.error.code === "INVALID");
 const sinId = migrar({ ...clon(file), projectId: "" }, ctx);

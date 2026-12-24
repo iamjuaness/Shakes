@@ -11,6 +11,6 @@ const codigo = import.meta.glob<ToolPlugin>("./herramientas/*/index.{ts,tsx}", {
 export const cargarCodigo = (id: string): Promise<ToolPlugin> => (codigo[`./herramientas/${id}/index.tsx`] ?? codigo[`./herramientas/${id}/index.ts`])();
 
 // Se encienden solos la primera vez que se abre Shakes; el resto lo elige el usuario en la pestaña Herramientas.
-export const ESSENTIAL = ["fichas-auto", "dialogo-auto", "repeticiones", "notas-margen", "estructura-vogler", "taller-creativo", "mesa-edicion"];
+export const ESSENTIAL = ["fichas-auto", "estructura-vogler", "taller-creativo"];
 // Esenciales añadidos después: se encienden una vez también en las instalaciones existentes (luego el usuario manda).
-export const ESSENTIAL_NEW = ["taller-creativo", "mesa-edicion"];
+export const ESSENTIAL_NEW = ["taller-creativo"];

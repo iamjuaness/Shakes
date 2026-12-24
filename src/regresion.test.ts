@@ -10,7 +10,8 @@ import { guionPdf } from "./guion/pdf.ts";
 import { printHtml, toDocxFiles, toEpubFiles } from "./export.ts";
 import { toFountain, toLatex } from "./formatos.ts";
 import { perfilesPara } from "./publicacion.ts";
-import { FORMATOS, toMarkdown, type Formato, type Node } from "./tree.ts";
+import { FORMATOS, type Formato, type Node } from "./tree.ts";
+import { toMarkdown } from "./markdown.ts";
 import { validarDocx, validarEpub, validarPdf } from "./validar.ts";
 
 const PROSA = `<h2>Un apartado</h2><p>La lluvia <em>no</em> paraba &amp; <strong>nadie</strong> miraba el reloj.</p><p>—¿Quién es? —dijo ella—. Nadie contesta.<span data-pie="${encodeURIComponent("Una nota al pie.")}"></span></p><hr><blockquote><p>Una cita.</p></blockquote><ul><li><p>pan</p></li><li><p>sal</p></li></ul><ol><li><p>uno</p></li><li><p>dos</p></li></ol><pre><code>let x = 1;</code></pre><table><tbody><tr><th><p>Día</p></th><th><p>Hora</p></th></tr><tr><td><p>lunes</p></td><td><p>6</p></td></tr></tbody></table>`;

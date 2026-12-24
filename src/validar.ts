@@ -35,7 +35,28 @@ export function validarEpub(f: Archivos): string[] {
   if (!items.some((i) => i.props.split(/\s+/).includes("nav"))) e.push("el manifiesto no declara un documento de navegación");
   for (const m of opf.matchAll(/<itemref\b[^>]*idref="([^"]+)"/g)) if (!ids.has(m[1])) e.push(`el orden de lectura cita «${m[1]}», que no está en el manifiesto`);
   if (!/<itemref\b/.test(opf)) e.push("el orden de lectura está vacío");
-  for (const i of items) if (/\.x?html$/.test(i.href)) { const m = bienFormado(txt(f[base + i.href])); if (m) e.push(`${i.href}: ${m}`); }
+  const paginas = new Map(items.filter((i) => /\.x?html$/.test(i.href)).map((i) => [i.href, txt(f[base + i.href])]));
+  const senas = new Map([...paginas].map(([k, x]) => [k, [...x.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])]));
+  for (const [href, x] of paginas) {
+    const m = bienFormado(x), suyos = senas.get(href)!;
+    if (m) e.push(`${href}: ${m}`);
+    if (!/<title>[^<]*\S[^<]*<\/title>/.test(x)) e.push(`${href}: sin título`);
+    if (new Set(suyos).size < suyos.length) e.push(`${href}: un id repetido`);
+    // Each link inside the book has a place, and each line of the index has a text.
+    for (const [, a] of x.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)) {
+      if (/^[a-z][a-z\d+.-]*:/i.test(a)) continue;
+      const [archivo, sena] = a.split("#"), de = senas.get(archivo || href);
+      if (!de || (sena && !de.includes(sena))) e.push(`${href}: el enlace «${a}» no lleva a ningún sitio`);
+    }
+    for (const [, img] of x.matchAll(/<img\b([^>]*)>/g)) {
+      const src = /\ssrc="([^"]*)"/.exec(img)?.[1] ?? "";
+      if (!items.some((i) => i.href === src)) e.push(`${href}: la imagen «${src.slice(0, 40)}» no está en el manifiesto`);
+      if (!/\salt="/.test(img)) e.push(`${href}: una imagen sin alt`);
+    }
+  }
+  const nav = paginas.get(items.find((i) => i.props.split(/\s+/).includes("nav"))?.href ?? "") ?? "";
+  if (/<a\b[^>]*>\s*<\/a>/.test(nav)) e.push("una línea del índice no tiene texto");
+  if (/<ol>\s*<\/ol>/.test(nav)) e.push("el índice está vacío");
   return e;
 }
 

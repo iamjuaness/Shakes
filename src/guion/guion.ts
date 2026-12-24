@@ -4,6 +4,8 @@
 // por la encuadernación), sangrías desde el borde izquierdo de la página: personaje 3,8" (9,65 cm), diálogo 2,6"
 // (6,6 cm, 35 caracteres de ancho), acotación 3,25" (8,26 cm), transición a la derecha.
 // Teatro, cómic y radio/pódcast usan los mismos párrafos con otros elementos (viñeta, cartela, onomatopeya, música…).
+import { parseBlocks } from "../leerHtml.ts";
+import { enMd } from "../markdown.ts";
 import { conTexto, htmlFinal, scenes } from "../tree.ts";
 import type { Formato, Node } from "../tree.ts";
 
@@ -39,7 +41,7 @@ export const siguiente = (e: Elem, f?: Formato) => (fg(f) === "comic" ? TRAS_COM
 export const ciclo = (e: Elem, dir: 1 | -1, f?: Formato) => { const l = elementos(f); const i = Math.max(0, l.indexOf(e)); return l[(i + dir + l.length) % l.length]; };
 
 // Reconoce el elemento por lo escrito: «INT. CASA - NOCHE», «CORTE A:», «fundido a negro», «(en voz baja)».
-const ENCABEZADO = /^(INT|EXT|INT\.?\/EXT|I\/E|EST)[.\s]/i;
+export const ENCABEZADO = /^(INT|EXT|INT\.?\/EXT|I\/E|EST)[.\s]/i;
 const TRANSICION = /^(corte|fundido|encadenado|disolvencia|barrido|cortinilla|cut|dissolve|smash cut|match cut|jump cut|fade|wipe)\b.*\b(a|to|in|out|negro|black)\b[:.]?$/i;
 export function detectar(texto: string, actual: Elem, f?: Formato): Elem {
   const s = texto.trim();
@@ -65,12 +67,12 @@ export function completar(texto: string, nombres: string[]): string | null {
   return nombres.find((n) => n.startsWith(p)) ?? null;
 }
 
-const dec = (s: string) => s.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").trim();
+const dec = (s: string) => s.replace(/<br\b[^>]*>/gi, " ").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").trim();
 // Solo negrita, cursiva y subrayado (nombres, lugares o sonidos importantes en la acción); el resto de etiquetas fuera.
-const inlineSeguro = (h: string) => h.replace(/<(\/?)(strong|em|b|i|u)\b[^>]*>|<[^>]+>/gi, (_, c, tag) => (tag ? `<${c}${tag.toLowerCase()}>` : "")).replace(/&nbsp;/g, " ").trim();
-export interface Linea { e: Elem; t: string; h: string } // t: texto plano; h: HTML seguro
+const inlineSeguro = (h: string) => h.replace(/<br\b[^>]*>/gi, " ").replace(/<(\/?)(strong|em|b|i|u)\b[^>]*>|<[^>]+>/gi, (_, c, tag) => (tag ? `<${c}${tag.toLowerCase()}>` : "")).replace(/&nbsp;/g, " ").trim();
+export interface Linea { e: Elem; t: string; h: string; html: string } // t: texto plano; h: HTML seguro; html: el del editor
 export const lineas = (html = ""): Linea[] =>
-  [...htmlFinal(html).matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)].map((m) => ({ e: elem(m[1].match(/data-sp="([a-z]+)"/)?.[1]), t: dec(m[2]), h: inlineSeguro(m[2]) })).filter((l) => l.t);
+  [...htmlFinal(html).matchAll(/<(p|h[1-6]|pre)\b([^>]*)>([\s\S]*?)<\/\1>/gi)].map((m) => ({ e: elem(m[2].match(/data-sp="([a-z]+)"/)?.[1]), t: dec(m[3]), h: inlineSeguro(m[3]), html: m[3] })).filter((l) => l.t);
 
 // Quién habla en la escena: nombres de los elementos Personaje, sin extensiones («ANA (V.O.)» = ANA).
 export const reparto = (html = "") => [...new Set(lineas(html).filter((l) => l.e === "character").map((l) => l.t.replace(/\s*\(.*\)\s*$/, "").toUpperCase()))];
@@ -95,20 +97,33 @@ export function paginas(html = ""): number {
 export type Papel = "A4" | "letter";
 export const papelPara = (lang = "") => (/^en(-US|-CA)?$|^es-US$/i.test(lang) ? "letter" : "A4") as Papel;
 
-// Fountain (https://fountain.io): el formato de texto plano de los guionistas.
+// Fountain (https://fountain.io): el formato de texto plano de los guionistas. `leerFountain.ts` reads it (EXP-06).
+const FUENTE: Parameters<typeof enMd>[1] = { u: ["_", "_"], s: ["", ""], b: ["**", "**"], i: ["*", "*"], escapar: (s) => s.replace(/[\\*_]|(?<=\[)\[/g, "\\$&"), nota: (s) => `[[${s.replace(/\s*\n\s*/g, " ")}]]`, salto: "\n", entre: "/**/" };
+// The lines of a paragraph, with its emphasis. A footnote is a note of Fountain, thus its text stays.
+const enFuente = (html: string) => enMd((parseBlocks(`<p>${html}</p>`)[0]?.runs ?? []).map(({ s: _, href: __, cod: ___, ...r }) => r), FUENTE).split("\n").map((l) => l.trim()).filter(Boolean);
+// A line of action that Fountain can read as another element starts with «!».
+const accion = (l: string, k: number, todas: string[]) => (/^(?:[!@#=>~]|\.(?!\.))/.test(l) || (!k && (ENCABEZADO.test(l) || esTransito(l) || (todas.length > 1 && esNombre(l)))) ? "!" + l : l);
+export const esNombre = (l: string) => { const s = l.replace(/\([^)]*\)/g, ""); return /\p{L}/u.test(s) && !/\p{Ll}/u.test(s); };
+export const esTransito = (l: string) => esNombre(l) && (/\s(A|TO):$/.test(l) || TRANSICION.test(l));
 export function fountain(obra: Node): string {
-  const out: string[] = [`Title: ${obra.title}`, ...(obra.meta?.author ? [`Author: ${obra.meta.author}`] : []), `Draft date: ${obra.meta?.year || new Date().toLocaleDateString("sv")}`, ""];
+  const out: string[] = [`Title: ${obra.title}`, ...(obra.meta?.author ? [`Author: ${obra.meta.author}`] : []), `Draft date: ${obra.meta?.year || new Date().toLocaleDateString("sv")}`, ...(obra.meta?.blurb?.trim() ? ["Notes:", ...obra.meta.blurb.trim().split(/\n+/).map((l) => `    ${l.trim()}`)] : []), ""];
+  const sinopsis = (n: Node) => (n.summary?.trim() ? [...n.summary.trim().split(/\n+/).map((l) => `= ${l.trim()}`), ""] : []);
   const walk = (n: Node) => {
-    if (n.kind === "act") out.push(`# ${n.title}`, "");
+    if (n.kind === "act") out.push(`# ${n.title}`, "", ...sinopsis(n));
     if (conTexto(n.kind)) {
-      for (const l of lineas(n.content)) {
-        const T = l.t.toUpperCase();
-        if (l.e === "heading") out.push(ENCABEZADO.test(l.t) ? T : "." + T, "");
-        else if (l.e === "character") out.push(/\p{Ll}/u.test(l.t.replace(/\(.*\)/, "")) ? "@" + T : T);
-        else if (l.e === "paren") out.push(l.t.startsWith("(") ? l.t : `(${l.t})`);
-        else if (l.e === "dialogue") out.push(l.t, "");
-        else if (l.e === "transition") out.push(/\s(A|TO):$/.test(T) ? T : "> " + T, "");
-        else out.push(l.t, "");
+      const ls = lineas(n.content), conNombre = !/^\S+ \d+$/.test(n.title) && n.title.toUpperCase() !== ls[0]?.t.toUpperCase();
+      // The name of the scene is a section, which does not print. A scene without a heading always has it: the import then knows where it starts.
+      const seccion = conNombre || ls[0]?.e !== "heading" || fg(obra.meta?.formato) === "comic"; // a page of a comic has a title for each panel
+      if (seccion) out.push(`## ${n.title}`, "", ...sinopsis(n));
+      for (const [k, l] of ls.entries()) {
+        const sigue = ls[k + 1]?.e, dice = sigue === "paren" || sigue === "dialogue";
+        const T = FUENTE!.escapar(l.t.toUpperCase());
+        if (l.e === "heading") out.push(ENCABEZADO.test(l.t) ? T : "." + T, "", ...(k || seccion ? [] : sinopsis(n)));
+        else if (l.e === "character") out.push(!dice || /\p{Ll}/u.test(l.t.replace(/\(.*\)/, "")) ? "@" + T : T, ...(dice ? [] : [""]));
+        else if (l.e === "paren") out.push(FUENTE!.escapar(l.t.startsWith("(") ? l.t : `(${l.t})`), ...(dice ? [] : [""]));
+        else if (l.e === "dialogue") out.push(...enFuente(l.html), ...(sigue === "dialogue" ? ["  "] : sigue === "paren" ? [] : [""])); // two spaces: the same character goes on
+        else if (l.e === "transition") out.push(esTransito(T) ? T : "> " + T, "");
+        else out.push(...enFuente(l.html).map(l.e === "music" ? (x) => "~" + x : accion), "");
       }
     }
     n.children.forEach(walk);

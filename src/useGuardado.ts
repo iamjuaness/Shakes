@@ -1,6 +1,8 @@
 // Where the project is kept: this computer, its file, the daily copy and the file of the history. Autosave, save, close and conflicts.
 import { useEffect, useRef, useState } from "react";
 import { crearCopiaCompleta } from "./copiaCompleta";
+import { copiarAdjuntos, datosAdjuntos } from "./investigacion/adjuntos";
+import { leerFuentes } from "./investigacion/fuentes";
 import { unir } from "./core/format/historial";
 import { anotar } from "./diagnostico";
 import { confirmAsk } from "./dialog";
@@ -11,7 +13,7 @@ import { activar, claveArchivo, claveVisto, soltar, tomar } from "./locales";
 import { safeName } from "./newProject";
 import { claveDePosicion } from "./posicion";
 import { getBackupDir, useSettings } from "./settings";
-import { leerDiccionario } from "./spell";
+import { leerDiccionario } from "./diccionario";
 import { almacenIdb, idbGet, idbSet, locales, recentAdd } from "./store";
 import { alCerrarVentana, historialDe } from "./tauriFs";
 import { snapshot, today, type Project } from "./tree";
@@ -213,7 +215,7 @@ export function useGuardado({ initial, handle: savedHandle, granted, dejar, onCl
       }
       if (aSalvo && !(await confirmAsk(t("d.closeFail")))) return false;
     }
-    if (!aSalvo && !(await confirmAsk(t("d.sinCopia")))) return false;
+    if (!aSalvo && !(await confirmAsk(t("d.sinCopia"), t("d.cerrarSin")))) return false;
     await copiar();
     fuera.current = true;
     await locales.marcar(id, { abierto: false }).catch((e) => anotar("cerrar.proyecto", e));
@@ -236,6 +238,7 @@ export function useGuardado({ initial, handle: savedHandle, granted, dejar, onCl
         const p = proyecto.actual(), copia: Project = { ...p, file: { ...p.file!, projectId: nuevo } };
         await locales.guardar(copia, r.handle.name);
         await idbSet(claveDePosicion(nuevo), posicion.current);
+        await copiarAdjuntos(viejo, nuevo).catch((e) => anotar("adjuntos.copiar", e)); // without them, the app asks where the PDF is
         await tomar(nuevo);
         activar(nuevo);
         setProject((x) => ({ ...x, file: { ...x.file!, projectId: nuevo } })); // `vigilar` y los guardados que sigan ya usan la identidad nueva
@@ -258,9 +261,10 @@ export function useGuardado({ initial, handle: savedHandle, granted, dejar, onCl
 
   async function exportarTodo() {
     try {
-      const datos = await crearCopiaCompleta(proyecto.actual(), leerDiccionario());
+      const p = proyecto.actual(), { datos: pdfs, faltan } = await datosAdjuntos(p.file!.projectId, leerFuentes(p.ext)), datos = await crearCopiaCompleta(p, leerDiccionario(), pdfs);
       const n = await saveBlob(`${safeName(book.title) || "Shakes"} - ${t("file.copiaCompleta.nombre")}.zip`, new Blob([datos as BlobPart], { type: "application/zip" }));
       if (n) setStatus(t("st.exported", { n }));
+      if (n && faltan.length) flash(t("pdf.faltan", { l: faltan.join(", ") }));
     } catch (e) { anotar("copia.completa", e); flash(t("w.export")); }
   }
   return { fileName, pending, conflicto, resolver, reconnect, saveNow, saveAs, cerrar, exportarTodo };

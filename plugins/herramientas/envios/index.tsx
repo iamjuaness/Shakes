@@ -38,7 +38,7 @@ function Panel({ host }: { host: ToolHost }) {
               <td><select aria-label={L("Estado", "Status")} value={e.estado} onChange={(x) => cambiar(e.id, { estado: x.target.value as Estado })}>{ESTADOS.map((t) => <option key={t} value={t}>{estadoN(t)}</option>)}</select></td>
               <td><input type="number" min={0} className="goal" aria-label={L("Semanas", "Weeks")} title={limite(e) ? L(`Hasta el ${limite(e)}`, `Until ${limite(e)}`) : ""} value={e.semanas || ""} onChange={(x) => cambiar(e.id, { semanas: Math.max(0, Math.floor(Number(x.target.value))) || 0 })} /></td>
               <td><input aria-label={L("Notas", "Notes")} value={e.notas} onChange={(x) => cambiar(e.id, { notas: x.target.value })} /></td>
-              <td><button className="icon" aria-label={L("Quitar", "Remove")} title={L("Quitar", "Remove")} onClick={async () => { if (await confirmAsk(L(`¿Quitar el envío a «${e.destino || "—"}»?`, `Remove the submission to “${e.destino || "—"}”?`))) poner(lista.filter((y) => y.id !== e.id)); }}><Icon name="close" /></button></td>
+              <td><button className="icon" aria-label={L("Quitar", "Remove")} title={L("Quitar", "Remove")} onClick={async () => { if (await confirmAsk(L(`¿Quitar el envío a «${e.destino || "—"}»? No se puede deshacer.`, `Remove the submission to “${e.destino || "—"}”? You cannot undo this.`), L("Quitar", "Remove"))) poner(lista.filter((y) => y.id !== e.id)); }}><Icon name="close" /></button></td>
             </tr>
           ))}</tbody>
         </table>

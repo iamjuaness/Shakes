@@ -15,7 +15,7 @@ const L = (h: ToolHost, es: string, en: string) => (h.lang === "en" ? en : es);
 const lado = (s: string, h: ToolHost) => s.split("|")[h.lang === "en" ? 1 : 0];
 const ajustes = (h: ToolHost): Ajustes => ({ ...DEF, ...h.project.ext?.taller });
 // Lo generado va al libro: sale en el idioma de la obra (español si el libro está en español; si no, inglés).
-const ctx = (h: ToolHost): Ctx => { const a = ajustes(h); return { genero: a.genero, epoca: a.epoca, cultura: a.cultura || undefined, en: !/^es(-|$)/i.test(h.bookLang ?? h.lang), cards: h.cards, premisa: h.project.ext?.borrador?.premisa?.trim() || undefined }; };
+const ctx = (h: ToolHost): Ctx => { const a = ajustes(h); return { genero: a.genero, epoca: a.epoca, cultura: a.cultura || undefined, en: !/^es(-|$)/i.test(h.bookLang ?? h.lang), cards: h.cards, premisa: h.project.ext?.estructura?.premisa?.trim() || undefined }; };
 
 // Sprint: vive fuera del panel para seguir contando aunque se cambie de pestaña.
 let sprint: { fin: number; desde: number } | null = null;
