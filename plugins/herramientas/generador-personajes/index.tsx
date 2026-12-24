@@ -32,6 +32,7 @@ function Panel({ host: h }: { host: ToolHost }) {
     setCard(previo ? { ...n, ...Object.fromEntries([...bloq].filter((k) => previo[k] !== undefined).map((k) => [k, previo[k]])) } : n);
   };
   const guardar = (cs: Card[], abrir = false) => { cs.forEach((c) => h.addCard(c)); h.notify(L(h, `${cs.length} ficha(s) de personaje creada(s)`, `${cs.length} character card(s) created`)); if (abrir && cs[0]) h.openCard(cs[0].id); };
+  const nombre = (id: string) => { const c = [...grupo, ...h.cards].find((x) => x.id === id); return c?.alias ?? c?.name; }; // a link can go to a card of the project
   const culturas = a.cultura ? CULTURAS : culturasDe(a.epoca);
   const num = (k: "min" | "max", es: string, en: string) => <label>{L(h, es, en)}<input type="number" min={0} max={120} style={{ width: 70 }} value={p[k]} onChange={(e) => setP({ ...p, [k]: e.target.value })} /></label>;
   return (
@@ -66,7 +67,7 @@ function Panel({ host: h }: { host: ToolHost }) {
         {([["familia", "Familia", "Family"], ["pareja", "Pareja", "Couple"], ["banda", "Banda", "Crew"]] as [Grupo, string, string][]).map(([t, es, en]) => <button key={t} onClick={() => setGrupo(crearGrupo(ctx(h), t, tam, pedido()))}>{L(h, es, en)}</button>)}
       </div>
       {grupo.length > 0 && <>
-        <ul className="pg-grupo">{grupo.map((c) => <li key={c.id}><b>{c.name}</b> ({c.age}) — {c.job}<br /><span className="muted">{(c.links ?? []).map((l) => `${l.label} ${grupo.find((x) => x.id === l.to)?.alias ?? grupo.find((x) => x.id === l.to)?.name}`).join(" · ")}</span></li>)}</ul>
+        <ul className="pg-grupo">{grupo.map((c) => <li key={c.id}><b>{c.name}</b> ({c.age}) — {c.job}<br /><span className="muted">{(c.links ?? []).map((l) => `${l.label} ${nombre(l.to)}`).join(" · ")}</span></li>)}</ul>
         <div className="row"><button className="on" onClick={() => { guardar(grupo); setGrupo([]); }}>{L(h, "Guardar todos", "Save all")}</button></div>
       </>}
     </div>

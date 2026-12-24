@@ -306,6 +306,8 @@ import { readFileSync } from "node:fs";
   const C = await import("./taller-creativo/crear.ts");
   let k = 7; const rnd = () => ((k = (k * 9301 + 49297) % 233280) / 233280);
   assert.equal(C.oficioEs("programadora", "m"), "programador");
+  assert.equal(C.oficioEs("profesora de instituto", "m"), "profesor de instituto");
+  assert.equal(C.oficioEs("abogado defensor", "f"), "abogada defensora");
   assert.equal(C.oficioEs("enfermero de urgencias", "f"), "enfermera de urgencias");
   assert.equal(C.oficioEs("ladrona de reliquias", "m"), "ladrón de reliquias");
   assert.equal(C.oficioEs("aprendiz de maga", "m"), "aprendiz de mago");

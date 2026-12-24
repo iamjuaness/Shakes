@@ -132,8 +132,7 @@ export function lugarProfundo(o: Opc, tipo: string, padre?: Sitio, rnd?: Rnd): S
   });
   const N = gente[0].nombre, A = o.cards.find((c) => c.type === "character")?.name ?? (en ? "the protagonist" : "la protagonista");
   const sub = (s: string) => s.replace(/\{N\}/g, N).replace(/\{A\}/g, A);
-  const ganchos = [sub(may(frase(GANCHOS, r, en, g)))];
-  if (r() < 0.5) ganchos.push(sub(may(frase(GANCHOS, r, en, g))));
+  const ganchos = [...new Set([sub(may(frase(GANCHOS, r, en, g))), ...(r() < 0.5 ? [sub(may(frase(GANCHOS, r, en, g)))] : [])])]; // chance can give the same one twice
   const rumor = sub(may(frase(RUMORES, r, en, g)));
   const secreto = sub(may(lado(pick(SECRETOS_LUGAR, r), en)));
   const el = en ? "The" : g === "f" ? "La" : "El";

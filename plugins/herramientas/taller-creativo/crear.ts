@@ -23,8 +23,8 @@ function palabra(w: string, g: "f" | "m"): string {
   const e = ESPECIAL[w.toLowerCase()];
   if (e) return e[g === "f" ? 0 : 1];
   if (INVARIABLE.has(w.toLowerCase())) return w;
-  if (g === "m") return w.replace(/dora$/, "dor").replace(/tora$/, "tor").replace(/ona$/, "ón").replace(/era$/, "ero").replace(/(?<!ist|ent|l)a$/, "o");
-  return w.replace(/(d|t)or$/, "$1ora").replace(/ón$/, "ona").replace(/ero$/, "era").replace(/o$/, "a");
+  if (g === "m") return w.replace(/([dts])ora$/, "$1or").replace(/ona$/, "ón").replace(/era$/, "ero").replace(/(?<!ist|ent|l)a$/, "o");
+  return w.replace(/([dts])or$/, "$1ora").replace(/ón$/, "ona").replace(/ero$/, "era").replace(/o$/, "a");
 }
 export function oficioEs(s: string, g: "f" | "m"): string {
   const ws = s.split(" ");

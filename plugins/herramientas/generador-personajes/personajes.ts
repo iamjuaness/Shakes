@@ -50,16 +50,16 @@ export function crearGrupo(c: Ctx, tipo: Grupo, n: number, p: Pedido = {}): Card
     cards = [padre, ap ? conApellidos(madre, ap) : madre];
     links.push([0, 1, en ? "husband of" : "esposo de"]);
     for (let i = 0; i < hijos; i++) {
-      const edad = entre(5, Math.max(6, Number(padre.age) - 20), r);
+      const edad = entre(5, Math.max(6, Math.min(Number(padre.age), Number(madre.age)) - 20), r);
       const hijo = conApellidos(base({ edadMin: edad, edadMax: edad, rol: i ? "secundario" : "protagonista" }), ap);
       cards.push(hijo);
       links.push([0, i + 2, en ? "father of" : "padre de"], [1, i + 2, en ? "mother of" : "madre de"]);
-      if (i) links.push([2, i + 2, hijo.sex === "f" ? (en ? "sister of" : "hermana de") : en ? "brother of" : "hermano de"]);
+      if (i) links.push([2, i + 2, cards[2].sex === "f" ? (en ? "sister of" : "hermana de") : en ? "brother of" : "hermano de"]);
     }
   } else {
     const roles: Rol[] = ["protagonista", "aliado", "aliado", "rival", "embaucador", "mentor", "guardian"];
     cards = Array.from({ length: Math.max(2, Math.min(7, n)) }, (_, i) => base({ rol: roles[i % roles.length] }));
-    for (let i = 1; i < cards.length; i++) links.push([0, i, en ? "companion of" : cards[i].sex === "f" ? "compañera de" : "compañero de"]);
+    for (let i = 1; i < cards.length; i++) links.push([0, i, en ? "companion of" : cards[0].sex === "f" ? "compañera de" : "compañero de"]);
   }
   for (const [a, b, label] of links) cards = enlazar(cards, cards[a].id, cards[b].id, label);
   return cards;
