@@ -35,7 +35,7 @@ Tus datos son tuyos: archivos JSON abiertos, sin cuenta ni nube.</p>
     <td><img src="docs/screenshots/mapa.png" alt="Mapa de conexiones entre personajes"><br><sub><b>Conexiones</b> · fichas y vínculos</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/edicion.png" alt="Mesa de edición: revisión paso a paso"><br><sub><b>Mesa de edición</b> · revisión paso a paso</sub></td>
+    <td><img src="docs/screenshots/edicion.png" alt="Revisión editorial: revisión paso a paso"><br><sub><b>Revisión editorial</b> · paso a paso</sub></td>
     <td><img src="docs/screenshots/manuscrito-oscuro.png" alt="Tema oscuro"><br><sub><b>Tema oscuro</b> · sigue al del sistema</sub></td>
   </tr>
 </table>
@@ -69,10 +69,13 @@ Hay un proyecto de ejemplo listo para abrir: [`ejemplos/La_ultima_farola.shks`](
 **Para cualquier tipo de escrito**
 - Novela, cuento, poemario, ensayo / no ficción, artículos / blog, diario, novela epistolar, guion de cine, teatro, cómic / novela gráfica y radio / pódcast. Cada tipo llama a sus piezas por su nombre (capítulo, poema, entrada, carta, página…).
 - Libros por partes y capítulos, con cambios de escena (⁂) dentro del capítulo; sagas y universos con fichas compartidas.
-- Guion con formato de industria: Tab / Intro entre elementos, autocompletado de personajes, desglose, PDF propio (Courier 12, Carta o A4) y Fountain.
+- Poesía con las sílabas y la rima de cada verso en el margen. Un clic rompe o une una sinalefa.
+- Ensayo y artículo con su argumento: tesis, afirmaciones, evidencias con su fuente y objeciones.
+- Diario con fechas y días sin entrada; cartas con remitente, destinatario y respuesta; cuento con el límite de palabras de la convocatoria.
+- Guion con formato de industria: Tab / Intro entre elementos, autocompletado de personajes, desglose propio para cine, teatro, cómic y audio, PDF propio (Courier 12, Carta o A4) y Fountain.
 
 **Escritura cómoda**
-- Interfaz sencilla al empezar: manuscrito, fichas, corcho y estadísticas. Las demás herramientas aparecen con un clic cuando las necesitas.
+- Interfaz sencilla al empezar: manuscrito, fichas, escaleta y estadísticas. Las demás herramientas aparecen con un clic cuando las necesitas.
 - Corrector ortográfico en el idioma de cada libro (unos 90 idiomas); menú «Resaltar» para elegir qué marcas ves.
 - Modo concentración, foco en el párrafo, tamaño, ancho e interlineado del texto, y letras legibles (Atkinson Hyperlegible, OpenDyslexic).
 - Metas por capítulo, libro y día; racha de días escribiendo, calendario de palabras y fecha límite con la cuota diaria. Retomas donde lo dejaste.
@@ -86,26 +89,33 @@ Hay un proyecto de ejemplo listo para abrir: [`ejemplos/La_ultima_farola.shks`](
 
 **Mundo y personajes**
 - Biblia del mundo: 62 preguntas guía en 11 áreas (geografía, historia, religión, poder, economía, costumbres, tecnología, especies, magia, conflictos) y entradas propias; se guarda como Markdown.
-- Cronología del mundo con años, eras y calendario propio, vinculada a las fichas.
 - Entrevista de personaje (27 preguntas) que pasa a las notas de la ficha, y Emociones y sentidos para mostrar en vez de contar.
 - Relaciones recíprocas: si A es amiga de B, B es amiga de A; si A es padre de B, B es hijo o hija de A.
 - Creador de idiomas paso a paso (sonido, orden, letras, palabras esenciales), sistemas de magia, mapa de lugares y árbol genealógico.
 
 **Planificación y revisión**
-- Corcho, cronología de escenas, acontecimientos y hechos del mundo, estructuras clásicas, fichas del mundo con detección de apariciones y mapa de conexiones entre personajes.
+- Escaleta con todas las escenas, en tarjetas o en una tabla que se edita, y comparación del plan con el texto.
+- Estructura: premisa, tema, final y beats que pasan a escenas.
+- Fuentes, notas de investigación y citas en APA 7, MLA 9, Chicago 18, IEEE e ISO 690, con bibliografía automática. Importa y exporta BibTeX, RIS y CSL-JSON.
+- Cronología de escenas, acontecimientos y hechos del mundo, con eras, calendario propio y horas de viaje entre lugares.
+- Estructuras clásicas, fichas del mundo con detección de apariciones y mapa de conexiones entre personajes.
 - Estadísticas, repeticiones y muletillas, búsqueda en panel lateral con resaltado y reemplazo, versiones con comparación y restauración.
 
 **Edición**
-- Mesa de edición (informe, correcciones, gramática, punto de vista, voces, revisión paso a paso) Todo en tu equipo, sin IA ni servicios externos.
-- Control de cambios con lo que devuelven tus lectores y comentarios sobre el texto.
+- Revisión editorial: informe, correcciones con su motivo, punto de vista, voces, plan paso a paso, reglas y hoja de estilo. Todo en tu equipo, sin IA ni servicios externos.
+- Gramática y estilo en español, inglés, portugués, francés y alemán.
+- Control de cambios: registro de lo que escribes, comparación con una versión o con el archivo de un lector, historial de decisiones y comentarios sobre el texto.
 - Lectores beta: una copia en `.html` para comentar desde el navegador; Shakes junta las respuestas y te dice dónde dejan de leer.
 
 **Salida**
-- Maquetación completa de libros (notas al pie, imágenes, tablas, fuentes propias) y cubierta, con vista previa y PDF.
-- Word (`.docx`), EPUB, PDF, Markdown, LaTeX, HTML y Fountain; importación desde Word y Markdown.
+- Maquetación completa de libros y cubierta, con vista previa: páginas maestras, notas, tablas, imágenes con pie, índice analítico, glosario y fuentes propias.
+- PDF para pantalla o para imprenta, con sangrado, marcas de corte y el perfil de color de la imprenta (PDF/X-4).
+- Control previo: cada aviso lleva a su sitio en el texto.
+- Word (`.docx`), EPUB, PDF, Markdown, LaTeX, HTML y Fountain; importación desde Word, Markdown, HTML y Fountain.
+- Los cambios registrados y los comentarios van y vuelven en Word, con su autor y su fecha.
 
 **Extensible**
-- [Herramientas, estructuras y temas](#plugins): 32 herramientas que enciendes y apagas, 15 estructuras narrativas y 18 temas. La web explica [cada uno](https://iamjuaness.github.io/Shakes/plugins.html) (`docs/plugins.html`).
+- [Herramientas, estructuras y temas](#plugins): 24 herramientas que enciendes y apagas, 15 estructuras narrativas y 18 temas. La web explica [cada uno](https://iamjuaness.github.io/Shakes/plugins.html) (`docs/plugins.html`).
 
 ## Web y tutoriales
 
@@ -135,7 +145,10 @@ Descarga desde la [**web de Shakes**](https://iamjuaness.github.io/Shakes/) o de
 - El proyecto se guarda automáticamente en el almacenamiento local de la app (IndexedDB).
 - Con **Guardar como…** o **Abrir** se vincula a un archivo `.shks` (JSON) que también se autoguarda. Se abren además `.shakes` y `.json` antiguos.
 - Copias automáticas antes de eliminar, reemplazar o restaurar.
-- Todo funciona sin conexión; no se envía nada a ningún servidor.
+- Tus datos y tus copias **no están cifrados**. Quien use tu cuenta del equipo puede leerlos.
+- Todo funciona sin conexión. Tu texto no se envía a ningún servidor.
+- Shakes solo usa la red para buscar actualizaciones, descargar el diccionario de otro idioma y consultar un DOI. «Buscar DOI» envía solo el DOI a Crossref, cuando lo pides. Cada conexión se apaga en **Ajustes › Privacidad**.
+- **Borrar todos los datos de este equipo**, en Ajustes › Privacidad, ofrece antes una copia de todo.
 
 Hay un proyecto de ejemplo en [`ejemplos/La_ultima_farola.shks`](ejemplos/La_ultima_farola.shks).
 
@@ -150,7 +163,8 @@ El instalador de Windows se compila desde este repositorio en GitHub Actions (`.
 
 **Privacidad:** este programa no transfiere información a otros sistemas en red, salvo cuando lo pide quien lo usa o lo instala (*This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it*). Las únicas conexiones son estas, y ninguna envía tus textos:
 - buscar actualizaciones en GitHub (se desactiva en Ajustes);
-- descargar el diccionario ortográfico de un idioma distinto del español o el inglés desde jsDelivr.
+- consultar un DOI en Crossref, solo cuando lo pides (se desactiva en Ajustes);
+- descargar el diccionario ortográfico de un idioma que no viene incluido, desde jsDelivr (se desactiva en Ajustes). Español, inglés, portugués, francés y alemán vienen incluidos.
 
 ## Plugins
 
@@ -196,7 +210,7 @@ Ejemplo completo: [`plugins/temas/bosque_y_terror.json`](plugins/temas/bosque_y_
 
 **Stack:** Tauri 2 · React 19 · TypeScript · Vite · TipTap · fflate.
 
-**Requisitos:** Node 24 (los tests usan `node archivo.ts`), Rust estable y, en Windows, MSVC (workload «Desarrollo para el escritorio con C++») con Windows SDK; en Mac, Xcode Command Line Tools (`xcode-select --install`). El `.dmg` se compila en una Mac (o en GitHub Actions): `npm run tauri build -- --target universal-apple-darwin --bundles app,dmg`.
+**Requisitos:** Node 24 (los tests usan `node archivo.ts`), Rust 1.94 o posterior (`rustup update stable`) y, en Windows, MSVC (workload «Desarrollo para el escritorio con C++») con Windows SDK; en Mac, Xcode Command Line Tools (`xcode-select --install`). El `.dmg` se compila en una Mac (o en GitHub Actions): `npm run tauri build -- --target universal-apple-darwin --bundles app,dmg`.
 
 ```bash
 npm install
@@ -225,16 +239,29 @@ npx tsc --noEmit
 | `src/App.tsx`, `src/useApp.ts` | La ventana del proyecto y su estado, repartido en `src/use*.ts` |
 | `src/SceneEditor.tsx`, `src/textoVivo.ts` | Editor de un capítulo y paso de su texto al proyecto |
 | `src/comun/`, `src/guion/` | Utilidades que comparten la app y las herramientas |
-| `src/Views.tsx` | Corcho, mapa, estilo, versiones |
+| `src/Views.tsx` | Mapa, estilo, versiones |
+| `src/estructura.ts`, `src/usePiezas.ts`, `src/TreeView.tsx` | Operaciones con capítulos y escenas, y árbol |
+| `src/escaleta.ts`, `src/PanelEscaleta.tsx` | Escaleta en tarjetas y en tabla |
+| `src/contraste.ts`, `src/PanelContraste.tsx` | Comparación del plan con el texto |
+| `src/esqueleto.ts`, `src/PanelEsqueleto.tsx` | Página «Estructura»: premisa, beats e ideas |
+| `src/metrica.ts`, `src/versoEnTexto.ts` | Medida y rima de un poema, y sus marcas en el editor |
+| `src/formas/` | Argumento, diario, cartas y convocatoria |
+| `src/investigacion/` | Fuentes, notas, estilos de cita, bibliografía, PDF y control de citas |
 | `src/tramos.ts`, `src/marcas.ts` | Escenas de un capítulo y marcas del texto en el editor |
-| `src/registro.ts`, `src/CambiosRegistrados.tsx` | Registro de cambios y su página |
+| `src/registro.ts`, `src/cambios.ts` | Registro de cambios en el texto y en el proyecto |
+| `src/BarraRevision.tsx`, `src/CambiosRegistrados.tsx` | Barra de la revisión, y página de cambios y decisiones |
 | `src/cronologia.ts`, `src/PanelCronologia.tsx` | Cronología, eras y calendario propio |
 | `src/fichas.ts`, `src/PanelFichas.tsx` | Tipos de ficha, campos y formulario |
 | `src/core/format/` | Formato del archivo, migración e historial (`docs/formato-shks.md`) |
-| `src/export.ts` | DOCX / EPUB / HTML |
-| `src/maqueta/`, `src/Maqueta.tsx` | Composición en páginas, cubierta y PDF |
-| `src/revision.ts`, `src/guardado.ts`, `src/progreso.ts` | Control de cambios, guardado seguro y guía |
+| `src/export.ts`, `src/word.ts`, `src/markdown.ts` | Exportar a EPUB y HTML, a Word y a Markdown |
+| `src/importar.ts`, `src/leer*.ts`, `src/guion/leerFountain.ts` | Importar Word, Markdown, HTML y Fountain |
+| `src/maqueta/`, `src/Maqueta.tsx`, `src/MaquetaPartes.tsx` | Composición en páginas, cubierta y PDF |
+| `src/publicacion.ts`, `src/validar.ts` | Control previo y comprobación de cada archivo |
+| `src/indice.ts` | Propuestas para el índice analítico |
+| `src/revision.ts`, `src/decisiones.ts` | Comparación de dos textos e historial de decisiones |
+| `src/guardado.ts`, `src/progreso.ts` | Guardado seguro y guía |
 | `scripts/test.mjs` | Todas las pruebas (`npm test`) |
+| `scripts/ida-vuelta.mjs` | Exporta e importa cada elemento del editor, y declara lo que pierde cada formato |
 | `src/store.ts` | IndexedDB |
 | `src-tauri/` | Shell nativo (Rust) |
 
@@ -265,5 +292,9 @@ Lo que escribes con Shakes sigue siendo tuyo. La licencia cubre el software, no 
 Texto completo en [LICENSE](LICENSE).
 
 El tesauro de sinónimos (`public/tesauro-es.txt`) es OpenThesaurus es, de Marcelo Garrone, en la versión de [LibreOffice](https://github.com/LibreOffice/dictionaries/tree/master/es). Está bajo la [LGPL 2.1](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html). Se regenera con `node scripts/tesauro.mjs th_es_v2.dat`.
+
+Los diccionarios del corrector son de [wooorm/dictionaries](https://github.com/wooorm/dictionaries). Cada paquete `dictionary-*` lleva su licencia. El español usa GPL-3.0, LGPL-3.0 o MPL-1.1, y el inglés usa MIT y BSD. El portugués usa LGPL-3.0 o MPL-2.0, el francés MPL-2.0 y el alemán GPL-2.0 o GPL-3.0.
+
+Los léxicos de la gramática (`public/lexico-*.bin`) salen de otras obras, cada una con su licencia. El español y el portugués están bajo la LGPL 2.1. El francés y el alemán están bajo CC BY-SA 4.0. El inglés está bajo MIT y BSD. [`public/lexicos.txt`](public/lexicos.txt) da los autores, las fuentes y los cambios. Se regeneran con `node scripts/lexico.mjs`.
 
 © 2026 [iamjuaness](https://github.com/iamjuaness).

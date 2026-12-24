@@ -75,5 +75,12 @@ Los originales que Shakes apartó están en Ajustes › Recuperación, en «Copi
 
 ## Datos locales
 
-- Shakes funciona sin conexión. Solo usa la red para buscar actualizaciones y para descargar el diccionario de otro idioma.
+**Advertencia:** Tus datos y tus copias no están cifrados. Quien use tu cuenta del equipo, o abra una copia, puede leerlos.
+
+- Shakes guarda el proyecto en el almacenamiento de la app. En la web, es el almacenamiento del navegador para esa página.
+- Si borras los datos del navegador, borras los proyectos que no tienen archivo. Guarda cada proyecto en un `.shks`.
+- El `.shks`, el `.shks-historial` y las copias diarias están en las carpetas que tú eliges.
+- «Borrar todos los datos de este equipo», en Ajustes › Privacidad, ofrece antes una copia de todo. No borra tus archivos `.shks` ni tus copias.
+- Shakes funciona sin conexión. Solo usa la red para buscar actualizaciones, descargar el diccionario de otro idioma y consultar un DOI cuando lo pides.
+- Los PDF de tus fuentes no van en el `.shks`. Van en la copia completa.
 - Tu texto vive en tu equipo. Puedes exportarlo a Markdown, Word, EPUB, PDF, HTML, LaTeX o Fountain en cualquier momento.

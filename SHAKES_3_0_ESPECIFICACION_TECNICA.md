@@ -208,6 +208,8 @@ Una tarea larga bloquea la ventana más de 50 ms. El navegador solo informa de e
 | F62 | HTML y Fountain no se pueden importar. | R | EXP-06 |
 | F63 | Un verso largo pasa a la línea siguiente sin sangría. | R | MAQ-12 |
 | F64 | Los diccionarios se descargan sin versión fija ni comprobación. | L | PRI-03 |
+| F65 | El corrector de inglés no carga su diccionario en el escritorio. Vite mete el archivo pequeño en el código como `data:`, y la política de seguridad lo bloquea. | R (en Edge, con la misma política) | PRI-03 |
+| F66 | Al arrancar en el escritorio, la ventana sale negra con un rectángulo blanco durante casi un segundo. Con el tema oscuro sigue un destello blanco. | R (en Windows 11) | — |
 
 ## 5. Datos a salvo
 
@@ -1254,7 +1256,7 @@ Un nombre de entrada con ruta absoluta o `..` detiene la importación. Un límit
 
 ### PRI-03. Diccionarios comprobados
 
-La dirección de cada diccionario lleva versión exacta. `src/lenguas.ts` guarda su SHA-256. Un archivo que no coincide se descarta. Portugués, francés y alemán se incluyen en el instalador de escritorio, así la corrección funciona sin conexión desde el inicio.
+La dirección de cada diccionario lleva versión exacta. `src/huellas.ts` guarda su SHA-256. Un archivo que no coincide se descarta. Portugués, francés y alemán se incluyen en el instalador de escritorio, así la corrección funciona sin conexión desde el inicio.
 
 ## 17. Formato de archivo 3
 
@@ -1344,7 +1346,7 @@ Cada bloque es una rama desde `develop`, con un commit por requisito y un PR. `d
 | 14 | Interfaz | EDI-09, INT-04, INT-01, INT-02, INT-03 |
 | 15 | Cierre | PRI-01, PRI-02, PRI-03, NUC-05, NUC-06, REN-08, QA-04, QA-05 |
 
-**Avance.** Los bloques 1, 2, 3, 4 y 5 están implementados en la rama `feat/base-3.0`, salvo NUC-04. REN-04 cambió de forma: su sección lo explica. Las menciones se calculan cuando el texto pasa al proyecto, 400 ms después de la última letra. El historial de deshacer es del editor principal: la vista continua y el lado derecho de la vista dividida tienen el suyo, que termina al cerrar esa vista. El bloque 14 y EDI-08 se adelantaron con el rediseño de la interfaz (`docs/ux/interface-audit.md`). `src/ui/` sustituye a `src/Estado.tsx`, y la interfaz se escala por CSS, sin el zoom del webview. De INT-03 faltan los nombres accesibles de las marcas y el recorrido con NVDA y VoiceOver. De INT-04 falta el progreso con porcentaje. Dividir, unir y duplicar entran en la pila de SEG-06 cuando existan (bloque de estructura). La copia completa de SEG-11 llevará los adjuntos cuando exista INV-03.
+**Avance.** Los bloques 1, 2, 3, 4 y 5 están implementados en la rama `feat/base-3.0`. NUC-04 se hizo al final, en `feat/editor-3.0`. Los bloques 6 a 15 están en la rama `feat/editor-3.0`. REN-04 cambió de forma: su sección lo explica. Las menciones se calculan cuando el texto pasa al proyecto, 400 ms después de la última letra. El historial de deshacer es del editor principal: la vista continua y el lado derecho de la vista dividida tienen el suyo, que termina al cerrar esa vista. Una parte del bloque 14 y EDI-08 se adelantaron con el rediseño de la interfaz (`docs/ux/interface-audit.md`). `src/ui/` sustituye a `src/Estado.tsx`, y la interfaz se escala por CSS, sin el zoom del webview. De INT-03 falta el recorrido con NVDA y VoiceOver, que hace una persona. Dividir, unir y duplicar entran en la pila de SEG-06 cuando existan (bloque de estructura). La copia completa de SEG-11 llevará los adjuntos cuando exista INV-03.
 
 **Avance del bloque 4.** `docs/formato-shks.md` describe el formato 3. Estas decisiones completan la especificación:
 
@@ -1373,7 +1375,220 @@ Cada bloque es una rama desde `develop`, con un commit por requisito y un PR. `d
 - **Tamaño.** `App-*.js` mide 417 kB.
 - **Medidas.** La mediana y el percentil 95 cumplen el límite del 10 %. El máximo con 501 000 palabras es de una sola letra de cada 40: de 78 a 97 ms. El bloque 4 dio de 55 a 94 ms. Queda por estudiar en REN-08.
 
+**Avance del bloque 6.** Estas decisiones completan la especificación:
+
+- **Bloques de texto.** `src/bloques.ts` da el texto de cada párrafo del HTML. `bloquesDoc` en `src/Buscar.tsx` da el del editor. Una prueba con textos al azar comprueba que son iguales.
+- **Buscar.** Una coincidencia no pasa de un párrafo a otro. El texto que el registro marca como borrado no cuenta. Solo la expresión regular va al Worker.
+- **Palabras de hoy.** `sinEscribir` corrige el día en cada operación del árbol o del libro. «Reemplazar todo» y las operaciones en bloque tampoco cuentan.
+- **Barra.** Una sola fila. El ancho de la barra decide qué pasa al menú «Más», no el ancho de la ventana.
+- **Pegado.** El HTML de Word es real: Word 16 lo guardó. Los casos de Google Docs, LibreOffice y un navegador están escritos a mano en `src/pegado.test.ts`. Faltan muestras reales.
+- **Tipografía.** El alemán usa la semirraya (–). El portugués usa “ ” al empezar. Otros idiomas solo reciben la raya y los puntos suspensivos. Catalán, gallego, euskera, asturiano e italiano siguen al español.
+- **NFC.** Se aplica a los títulos y al texto, también al abrir un proyecto antiguo. Las fichas no cambian.
+- **Atajos.** El tachado pasa a Ctrl+Mayús+X. Título y subtítulo usan Ctrl+Mayús+1 y 2, y conservan Ctrl+Alt+1 y 2. Hay combinaciones reservadas, como Ctrl+C.
+- **Operaciones.** El registro de cambios apunta los cambios de letras. No apunta los párrafos que se quitan o se unen: la versión previa los conserva.
+- **Medidas.** Una operación en 444 000 palabras tarda de 0,04 a 1,7 s. Una búsqueda tarda como mucho 64 ms. El tecleo no cambia.
+
 Quedan para su bloque: las vistas y filtros del registro (REV-02), `ext.revision` (REV-05) y `data-nota` (UNI-04), en el bloque 8. `ext.borrador` (UNI-07) y la retirada de `calendario` y `cronologia-mundo`, en el 9. El salto de página en la maqueta (MAQ-03) y el índice (MAQ-10), en el 12.
+
+**Avance del bloque 7.** Estas decisiones completan la especificación:
+
+- **Fuente del léxico (LEN-03).** Un diccionario morfológico libre gana a las marcas de Hunspell. En español, el determinante pasa de 7 a 16 errores vistos de 17. El adjetivo pasa de 7 a 13 de 13. El sujeto pasa de 0 a 13 de 15. Los avisos falsos bajan de 5 a 0 en 238 frases.
+- **Licencias.** Español y portugués: LGPL 2.1. Francés y alemán: CC BY-SA 4.0, que admite pasar a GPL-3.0. Inglés: MIT y BSD, con el diccionario que la app ya tenía. `public/lexicos.txt` cita cada fuente.
+- **Tamaño.** Los cinco léxicos ocupan 2,1 MB. La app lee solo el de la obra.
+- **Duda.** Una regla calla si una lectura de la palabra hace correcta la frase.
+- **Análisis (REN-07).** Un Worker hace la revisión, las métricas y la continuidad. Cada exportación tiene su propio Worker: «Cancelar» lo termina.
+- **Corrector.** El léxico no sustituye a Hunspell. La ortografía no cambia.
+- **Grafías.** Una grafía de la hoja de estilo no entra en «Corregir las seguras». «Reino» y «reino» pueden ser correctas en la misma obra.
+- **Herramientas.** Quedan 28. `ext.edicion` pasa a `ext.legado.edicion`.
+- **Fórmulas (LEN-06).** Una fuente externa confirma Flesch, Kandel-Moles, Amstad y la adaptación portuguesa. De Szigriszt-Pazos confirma la forma y el origen, pero no el coeficiente 62,3. Es el que la app ya usaba.
+
+Resultado de LEN-04. «Vistos» cuenta los errores que la regla de su familia encuentra:
+
+| Idioma | Frases correctas | Con aviso alto | Familia con menos aciertos | Vistos |
+|---|---|---|---|---|
+| es | 238 | 0 | coma entre sujeto y verbo | 6 de 7 |
+| en | 215 | 0 | sujeto con verbo | 20 de 22 |
+| pt | 216 | 0 | sujeto con verbo | 13 de 16 |
+| fr | 216 | 0 | homófonos | 26 de 30 |
+| de | 206 | 0 | mayúscula y subordinada | 11 de 12 |
+
+Las frases son del proyecto, y las reglas se ajustaron con ellas. Por eso también se midieron frases ajenas de Universal Dependencies. Estas no están en git. El aviso alto sale en el 0,2 % de las frases en español, el 1,5 % en inglés, el 0,3 % en portugués, el 1,2 % en francés y el 1,9 % en alemán. No se separó cuántos de esos avisos son errores reales.
+
+Ningún hablante nativo ha revisado las frases en portugués, francés y alemán.
+
+Quedan para su bloque: `data-nota` (UNI-04), en el bloque 8, y las metas de REN-08, en el 15.
+
+**Avance del bloque 8.** Estas decisiones completan la especificación:
+
+- **Un solo sistema (REV-05).** Una comparación marca el texto propio con los cambios de REV-01. Ya no hay una sesión aparte. `src/revision.ts` compara, y `src/cambios.ts` lo aplica al proyecto.
+- **Qué texto es el nuevo.** Con el archivo de un lector, el texto nuevo es el suyo. Con una versión anterior, el texto nuevo es el propio. En los dos casos, «Rechazar» devuelve el texto viejo.
+- **Cambios sin resolver.** Una comparación nueva los acepta antes. La app pregunta primero y guarda una versión.
+- **«Dejar la comparación».** Quita las diferencias de la comparación y conserva el texto propio. No es una decisión: no entra en el historial.
+- **Seguridad.** La comparación lee los dos textos en el resultado. Si uno no coincide, marca el capítulo entero como borrado e insertado. En 3000 pares al azar no hizo falta.
+- **Bloque de código.** El propio no lleva marcas y no se compara. El que llega entra como párrafo.
+- **Vistas (REV-02).** «Final» y «Original» son solo para leer. El editor espera oculto, con su texto y su historial de deshacer. Buscar, F7 y abrir una escena vuelven a «Con marcas».
+- **Barra.** Sale solo si el capítulo tiene cambios. Con el teclado sustituye al globo.
+- **Historial (REV-03).** Ctrl+Z devuelve un cambio al texto, pero la decisión sigue en el historial. Cada texto guarda 1000 letras como máximo.
+- **Notas al margen (UNI-04).** Quedan 27 herramientas. Una versión restaurada también convierte sus notas. No repite un comentario que ya existe.
+- **Datos antiguos.** `ext.legado.revision` y `ext.legado.notas` los guardan hasta la 3.1.
+
+Con 181 000 palabras y 805 diferencias en 60 capítulos, comparar tarda 1 s y aceptar todo tarda 0,4 s. F7 llega al cambio en 0,1 s.
+
+**Avance del bloque 9.** Estas decisiones completan la especificación:
+
+- **Sitio del código (ESC-03).** Las operaciones están en `src/estructura.ts`, no en `src/tree.ts`. `src/usePiezas.ts` las une al árbol, al editor y a la escaleta.
+- **Dividir.** La segunda mitad de una escena es una escena nueva con el mismo punto de vista, lugar, personajes y fecha. Junto a un corte, el capítulo nuevo empieza con la escena que ya existe. Una tabla no se parte: va entera al capítulo nuevo.
+- **Unir.** Solo une dos capítulos de la misma parte. El título y el resumen de cada uno bajan a su escena si solo tenía una.
+- **Duplicar.** La copia lleva el texto final. Los cambios por revisar y los comentarios se quedan en el original.
+- **Mover una escena.** Conserva su `id`, sus datos y sus comentarios. Un capítulo que se queda sin escenas conserva una vacía.
+- **Deshacer en el texto.** Una operación de estructura cambia el texto de un capítulo abierto. Ctrl+Z en el editor no devuelve ese texto. Ctrl+Z en el árbol deshace la operación.
+- **Escaleta (ESC-04).** Un capítulo con una sola escena usa el título, el resumen, el estado y la meta del capítulo. Los grupos no cambian mientras se edita una celda.
+- **Ctrl+Intro** abre la escena desde la escaleta. Intro edita.
+- **Estructura (UNI-07).** Sustituye a `borrador` con una página en Planificar: `src/esqueleto.ts` y `src/PanelEsqueleto.tsx`. Quedan 24 herramientas. El formato 3 describe la conversión.
+- **Plan y texto (NAR-01).** Un nombre que comparten dos fichas no da aviso. Una escena sin texto solo avisa si una trama cuenta con ella. La meta de un capítulo con varias escenas se compara en su primera fila.
+- **Punto de vista.** Hay dos avisos. El narrador cuenta lo que piensa otro personaje. El texto va en primera persona y nombra desde fuera a su punto de vista.
+- **CON-010.** Pide un libro de seis escenas escritas como mínimo. Es informativo.
+- **CON-011.** Entre dos lugares con un viaje conocido, sustituye a CON-003 y CON-005.
+
+Con 400 escenas, la tabla sale en 0,2 s y «Plan y texto» en 0,9 s. La precisión de los avisos de NAR-01 en novelas reales no está medida.
+
+**Avance del bloque 10.** Estas decisiones completan la especificación:
+
+- **Sitio en la app.** Todo está en Planificar › Fuentes, con tres vistas: Fuentes, Notas y Control. Un proyecto con fuentes ve la página aunque su tipo de obra no la use.
+- **Texto de la cita (INV-05).** El documento guarda la fuente y la página. El editor, la maqueta, la copia para lectores y cada exportación calculan las palabras con `resolverCitas` (`src/investigacion/citas.ts`).
+- **Fuente borrada.** Su cita no se quita. Se ve como `[?]` y se puede cambiar por otra fuente.
+- **Chicago.** Los dos estilos siguen la edición 18.
+- **Orden de IEEE.** El número de una fuente depende de su primera cita en el libro. Con bibliografía por capítulo, cada capítulo empieza en 1.
+- **Guion.** Un guion no lleva bibliografía.
+- **PDF (INV-03).** El navegador abre la página de la nota. El visor del sistema no recibe la página: Shakes la dice en un mensaje. El permiso de escritorio solo abre archivos `.pdf`.
+- **Guardar como.** El proyecto nuevo recibe su propia copia de los PDF. Borrar uno no afecta al otro.
+- **Notas (INV-04).** Solo la cita textual lleva comillas. Pasa a bloque desde el límite de cada estilo.
+- **Control (INV-06).** Una página web no necesita número de página. El control previo da un error por una fuente borrada y un aviso por las otras tres listas.
+
+**Diferencia con la especificación.** Los casos de prueba siguen guías públicas de cada estilo, no el manual impreso. Quedan sin confirmar en una página oficial: las secciones en MLA, los libros traducidos en IEEE y los números de cláusula de ISO 690. La guía pide repasar la bibliografía.
+
+Quedan fuera la cita narrativa («García (2020)»), los textos de cita en idiomas distintos de español e inglés y las iniciales que separan dos autores con el mismo apellido en APA.
+
+**Avance del bloque 11.** Estas decisiones completan la especificación:
+
+- **Un lector de bloques.** `src/leerHtml.ts` lee el texto para Word, EPUB, HTML, Markdown y PDF (EXP-01, EXP-02). LaTeX conserva el suyo, y no lleva subrayado, tachado ni enlaces.
+- **Word (EXP-03, EXP-07).** `src/word.ts` escribe el archivo. Usa los ajustes de «Maquetar» solo si el usuario guardó un diseño. Un guion conserva su propio formato.
+- **Notas.** El ajuste «Notas en Word» elige `footnotes.xml` o `endnotes.xml`. La importación lee los dos.
+- **Revisiones al exportar (REV-04).** La app pregunta si el archivo lleva el texto final o los cambios con sus comentarios. Las demás salidas llevan siempre el texto final.
+- **Autor.** Word necesita un autor en cada cambio. Un cambio sin nombre lleva el autor de la obra. Si la obra no lo tiene, lleva «Shakes», y al volver queda sin nombre.
+- **Fecha.** Word no guarda los milisegundos.
+- **Páginas de Shakes.** `docProps/custom.xml` dice a qué nivel están los capítulos. El estilo `ShakesPreliminar` marca las páginas que no son del texto. En HTML lo dice `data-capitulo`.
+- **HTML (EXP-06).** `src/leerPagina.ts` usa la limpieza del pegado. El título del texto gana al de la página.
+- **Fountain (EXP-06).** La función se llama `leerFountain` (`src/guion/leerFountain.ts`). Las notas y el texto omitido pasan a comentarios. Un libro no acepta un guion.
+- **Idiomas (EXP-05).** También pasan por `i18n.ts` los mensajes de `historial.ts`, `fileio.ts`, `copiaCompleta.ts`, `locales.ts` y `update.ts`.
+- **Ida y vuelta (EXP-08).** El script prueba 25 elementos de libro y 8 de guion. La tabla `PIERDE` declara 27 pérdidas, casi todas de Fountain.
+
+**Comprobado en Word.** Word de escritorio abre cuatro archivos de prueba con la reparación desactivada. Rechaza un quinto archivo, dañado a propósito. Uno tiene siete cambios y tres comentarios, y Word muestra los mismos.
+
+Quedan fuera los saltos de página (`===`) y los números de escena de Fountain. Una saga exportada vuelve con sus libros como partes. El PDF usa la Courier estándar para el código y no la incrusta.
+
+**Avance del bloque 12.** Estas decisiones completan la especificación:
+
+- **Motor de páginas.** `src/maqueta/componer.ts` compone por líneas de la rejilla (MAQ-01, 02, 03, 05, 12). Con dos columnas, una imagen del ancho de la caja va siempre arriba.
+- **Maestras y secciones (MAQ-03).** Son solo del PDF. Word usa el diseño general. Un proyecto sin maestras ni secciones usa la maestra que sale de sus ajustes.
+- **Resultado anterior.** La cabecera de una tabla ya no queda sola al final de una página. Es la única diferencia del PDF en las obras de `src/regresion.json`.
+- **Rótulos (MAQ-04).** `src/maqueta/preliminares.ts` tiene seis idiomas. El usuario puede cambiar cada palabra.
+- **Imágenes (MAQ-05).** El tope nuevo es de 300 ppp para el ancho de la página, no de la caja. Una imagen puede ocupar la página entera.
+- **Fuentes (MAQ-06).** La fuente de reserva es EB Garamond si el usuario no elige otra. No tiene símbolos ni ideogramas, y el control previo lista lo que falta.
+- **Imprenta (MAQ-07).** `src/maqueta/pdf.ts` escribe las cajas, las marcas y la intención de salida. El usuario añade el perfil. Shakes comprueba que sea de impresión.
+- **Color.** El texto negro va en `DeviceGray`. Los demás colores y las imágenes llevan el perfil sRGB.
+- **EPUB (MAQ-09).** Los títulos de escena entran en el índice solo si el usuario lo pide. Un título puede ser una nota privada.
+- **Índice analítico (MAQ-10).** `src/indice.ts` propone los nombres de las fichas y los términos. Marca el primero de cada párrafo. El usuario elige cuáles.
+- **Glosario (MAQ-10).** La definición es el campo `nota` de cada término de la hoja de estilo.
+- **Control previo (MAQ-11).** Un error detiene el EPUB y el PDF con perfil. Los demás formatos pueden continuar. El control de las páginas sale antes de escribir el archivo.
+- **Ida y vuelta (EXP-08).** El script prueba 31 elementos de libro y 8 de guion. La tabla `PIERDE` declara 43 pérdidas.
+- **Celdas unidas.** Markdown y LaTeX no las unen. Cada celda queda en su primer sitio y las demás quedan vacías.
+
+**Comprobado.** Pasan las pruebas, el corpus y los 58 recorridos en Edge. `pdfinfo -box` da el tamaño final del interior y de la cubierta. Word de escritorio abre dos archivos con todos los elementos y la reparación desactivada.
+
+**EPUBCheck (MAQ-09).** La versión 5.4.0 da cero errores y cero avisos en los 27 EPUB del corpus y en 18 obras difíciles. Encontró un fallo: una obra sin título daba páginas con un `<title>` vacío. Está corregido, con su prueba en `src/epub.test.ts`.
+
+**Sin comprobar.** Falta una parte de la aceptación: ningún control comercial revisó el PDF/X-4 (MAQ-07). No se anuncia como aceptado por una imprenta hasta tenerlo.
+
+Quedan fuera el idioma de cada tramo al importar de Word y el salto de página en un guion. La revisión editorial también lee los tramos en otro idioma. El corrector ortográfico no los subraya.
+
+**Avance del bloque 13.** Estas decisiones completan la especificación:
+
+- **Margen del poema (FMT-02).** `src/versoEnTexto.ts` escribe en el margen, por ejemplo, «11 A». Un poema sin rima fija muestra solo el número. La cabecera del capítulo dice la forma, los versos, la medida y la rima.
+- **Sinalefas (FMT-02).** La marca `data-hiato` va sobre el espacio que el usuario rompe. No se exporta ni entra en el registro de cambios.
+- **Diéresis (FMT-02).** Una palabra como «ruido» tiene dos medidas en verso. Shakes usa la del habla. El usuario escribe «rüido» para la otra.
+- **Dónde se ve (FMT-02).** La marca «Métrica de los versos» está en el menú «Resaltar». Está encendida al empezar, salvo en «Concentración».
+- **Argumento (FMT-03).** Es una página de Planificar. `ext.argumento` guarda un argumento por ensayo o por artículo. El resumen del artículo es `summary` y la longitud es `goal`.
+- **Lugar en el texto (FMT-03).** Es un capítulo, con una cita opcional de lo que el usuario seleccionó. Si la cita cambia, «Ir al texto» abre el capítulo.
+- **Diario (FMT-04).** No tiene página propia: la cronología muestra las entradas y los días sin entrada. Un botón pasa a datos las fechas que solo están en los títulos.
+- **Cartas (FMT-04).** `remite`, `destinatario` y `responde` son datos de la escena. El lugar y la fecha son los que ya existían.
+- **Guion (FMT-05).** Las cuatro vistas están en la herramienta «Guion» 1.3.0, sobre la tabla de escenas. `src/guion/desglose.ts` hace las cuentas.
+- **Reparto (FMT-05).** La descripción va en `meta.reparto`, por nombre. El PDF del guion añade esa lista después de la portada.
+- **Avisos del cómic (FMT-05).** Son 35 palabras por viñeta y 210 por página. No son límites: Shakes no impide escribir más.
+- **Duración del audio (FMT-05).** La voz cuenta 150 palabras por minuto. Un sonido suma solo si el texto dice cuánto dura: «Lluvia (10 s)».
+- **Convocatoria (FMT-06).** Es una página de Planificar. Reparte las secciones por su nombre o por su lugar, y el usuario lo puede cambiar.
+- **Pestañas.** «Argumento», «Correspondencia» y «Convocatoria» salen solo en su tipo de obra. «Ver todas» las muestra en los demás.
+
+**Aceptación (FMT-02).** En los 100 versos de la prueba, Shakes acierta 97. En otros 88, elegidos después de escribir las reglas, acierta 83 (94 %). Todos están en `src/metrica.test.ts`. En portugués acierta 20 de 22 y en francés 28 de 28.
+
+**Comprobado.** Pasan las pruebas, el corpus y los 63 recorridos en Edge. Una letra en un poema de 1000 versos ocupa 88 ms con la métrica y 46 sin ella.
+
+**Sin comprobar.** Nadie probó este bloque en la ventana de escritorio ni con un lector de pantalla. Las palabras clave y el resumen de un artículo no salen en los archivos exportados.
+
+**Avance del bloque 14.** Estas decisiones completan la especificación:
+
+- **Barra sencilla (EDI-09).** Muestra el estado del guardado, las palabras del capítulo y las de hoy. El botón «Guardar en un archivo…» sigue ahí mientras el proyecto no tiene archivo. Una sesión en curso no sale en el modo sencillo: la termina el menú Vista.
+- **Sesión (EDI-09).** Está en el menú Vista y en la paleta, en los dos modos.
+- **Piezas comunes (INT-04).** `src/ui/States.tsx` tiene cuatro: `Empty`, `Loading`, `Progress` y `Failure`. `Progress` muestra la cuenta de capítulos en lugar de un porcentaje.
+- **«Reintentar» (INT-04).** Está en los análisis, en la maqueta y en las herramientas. `useAnalisis` devuelve `reintentar`.
+- **Preguntas (INT-04).** Una pregunta que borra nombra el elemento. Luego dice «Desde ahí puedes devolverlo» o «No se puede deshacer».
+- **Contraste (INT-01).** `tokens.test.ts` revisa todos los temas en los dos modos, y también las palabras de los mapas. `scripts/screenshots.mjs` mide el contraste de cada texto con el fondo que tiene detrás.
+- **Alto contraste (INT-01).** Los tokens toman los colores del sistema. `src/styles/system.css` añade los estados que solo eran un fondo.
+- **Tamaño (INT-02).** El token `--target` vale 24 px, y 44 px con pantalla táctil. No sigue la escala de la interfaz. Un enlace dentro de una frase no tiene mínimo, como permite WCAG 2.2.
+- **Dibujos (INT-03).** `src/ui/keyboard.ts` da teclado a los mapas y a las tramas. El tabulador entra una vez y las flechas recorren el dibujo.
+- **Marcas (INT-03).** Una falta lleva `aria-invalid`. Las demás marcas llevan `role="mark"` y un título. Ese texto está solo en la pantalla: el archivo no lo guarda.
+- **Sugerencias (INT-03).** Mayús+F10 o la tecla de menú abren el menú de la palabra subrayada.
+
+**Comprobado.** Pasan las pruebas, el corpus y los 69 recorridos en Edge. La auditoría de 88 módulos y estados no encuentra fallos (`docs/ux/interface-audit.md`). El árbol de accesibilidad de Edge tiene el nombre de cada marca. Una letra ocupa 19 ms de mediana con 180 000 palabras.
+
+**Sin comprobar.** Nadie hizo los 25 recorridos de `docs/prueba-accesibilidad.md` con NVDA ni con VoiceOver. Nadie probó este bloque en la ventana de escritorio ni con una pantalla táctil real: Edge la simula.
+
+**Avance del bloque 15.** Estas decisiones completan la especificación:
+
+- **Conexiones (PRI-01).** Ajustes › Privacidad muestra tres: actualizaciones, diccionarios y DOI. Cada una tiene su interruptor. El de las actualizaciones apaga solo la consulta al abrir la app.
+- **Imágenes de fuera (PRI-01).** Shakes nunca descarga una imagen externa. La especificación permitía preguntar. La política no deja cargar imágenes de `https:`.
+- **Borrar todo (PRI-01).** El botón ofrece antes una copia de todos los proyectos. No funciona si otra ventana tiene un proyecto abierto.
+- **Política en la web (PRI-01).** La versión web lleva la misma política que el escritorio, en una etiqueta `meta`. La prueba en Edge falla si la política bloquea algo.
+- **Límites (PRI-02).** `src/limites.ts` los reúne. Una copia completa de Shakes no usa el límite de 60 MB, porque sus PDF pueden pasarlo. Usa su propio tamaño más 500 MB.
+- **Diccionarios (PRI-03).** `src/huellas.ts` guarda la versión y las dos huellas de los 90 idiomas. No van en `src/lenguas.ts`, porque la pantalla de inicio carga ese archivo. La copia que guardó una versión anterior se borra, porque nadie la comprobó.
+- **Motor del corrector (PRI-03).** `nspell` escribe todas las formas de cada palabra antes de responder. Con el portugués no terminaba en 90 s. `src/hunspell.ts` conserva sus reglas y calcula cada forma cuando hace falta.
+- **Sin conexión (NUC-06).** La versión web guarda la app y los diccionarios de español e inglés. Los otros tres se guardan la primera vez que se usan. Una versión nueva espera a que el usuario la acepte.
+- **Velocidad (REN-08).** Las estadísticas van en el Worker. Un resultado largo se dibuja después de la respuesta a la tecla. `scripts/generar-estres.mjs` crea los tres libros.
+- **EPUB (QA-05).** Un trabajo de CI pasa EPUBCheck 5.4.0 a cuatro EPUB. La publicación espera a ese trabajo. Las pruebas leen el PDF de imprenta del ejemplo desde sus bytes.
+- **Escritorio (QA-04).** `docs/prueba-escritorio.md` tiene 15 rutas para Windows y macOS. Al escribirlas apareció una falla: en macOS, guardar podía sustituir un archivo de solo lectura. `atomico.rs` ya lo rechaza.
+- **Documentos (NUC-05).** Una prueba comprueba que existe cada archivo que citan los documentos técnicos.
+
+**Medidas del bloque 15.** Con 500 000 palabras, la espera de la tecla al cuadro es de 8 ms de mediana y 20 ms de percentil 95. Las metas son 33 y 50. Ningún análisis bloquea la ventana 50 ms. Buscar una palabra tarda 31 ms. `docs/architecture/performance-baseline.md` tiene la tabla completa.
+
+El corrector nuevo abre el portugués en 1,7 s, el francés en 0,5 s y el español en 0,4 s. `nspell` tardaba 7 s con el francés y 2 s con el español. Las sugerencias tardan más: de 0,05 a 0,9 s, en el Worker. Un caso raro del francés tarda 4 s. Los dos motores dieron las mismas respuestas en 1,38 millones de comparaciones. La única diferencia son ocho formas alemanas con un guion en cada extremo, que el editor nunca consulta.
+
+**Comprobado.** Pasan las pruebas, el corpus (474 controles) y los 75 recorridos en Edge. EPUBCheck no encuentra errores en los cuatro EPUB. Una prueba con un diccionario alterado confirma que Shakes lo descarta.
+
+**Sin comprobar.** Nadie hizo las 15 rutas de escritorio. En este bloque, el código de Rust se probó sin Tauri, con `rustc --test`. Las pruebas completas corrieron después, con NUC-04. El trabajo `epub` no se ha ejecutado en GitHub. Falta que un control comercial o una imprenta acepte el PDF/X-4.
+
+**Avance de NUC-04.** Se hizo después del bloque 15:
+
+- **Actualizados.** TipTap 3.35.3, Vite 8.4.4, `@vitejs/plugin-react` 6.3.1, jsdom 31.3.0, `fflate` 0.8.4, `@types/react` 19.3.4 y las cinco fuentes 5.3.1.
+- **Tauri.** La crate `tauri` está en 2.13.1 y `@tauri-apps/api` en 2.13.0. Los plugins de archivos (2.8.0) y de diálogos (2.9.0) tienen la misma versión en JavaScript y en Rust. `persisted-scope` está en 2.5.0.
+- **Rust 1.94.** Los plugins nuevos no compilan con una versión anterior. El CI usa la última estable.
+- **Edad mínima.** Solo entraron versiones con cinco días publicadas, en npm y en crates.io. Por eso Vite no está en la 8.4.6, que salió el mismo día. Dos crates indirectas, `cargo-platform` y `dom_query`, se quedaron en la versión anterior.
+- **Arranque de la ventana (F66).** La ventana empieza oculta y toma el color del tema. `mostrarVentana` (`src/tauriFs.ts`) la abre con la primera pantalla lista. Si la página falla, `src-tauri/src/lib.rs` la abre a los cinco segundos. Medido con fotos de la ventana, con los dos temas.
+- **Próxima actualización de Tauri.** Actualiza JavaScript y Rust a la vez: deben tener la misma versión menor. Después ejecuta `cargo test` y `npm run tauri build`. Solo la compilación detecta una diferencia.
+- **`fflate` 0.8.4.** Rechaza un `.zip` que declara un tamaño imposible para sus bytes. El límite de Shakes sigue activo para los demás.
+- **Integración continua.** El trabajo `auditoria` ejecuta `npm audit` y `cargo audit`. Falla con gravedad alta o crítica, y la publicación lo espera. Un aviso de Rust sin gravedad también falla.
+- **Comprobado.** `npm audit` no encuentra vulnerabilidades. Pasan las pruebas, el corpus, los 75 recorridos y EPUBCheck. El tecleo mide igual que antes. Las 7 pruebas de Rust pasan con la app entera, antes y después de subir Tauri.
+- **Ventana real.** Un guion abrió la app compilada en Windows 11, con otro identificador. Abrió un libro con el diálogo, escribió, guardó y cerró con cambios. El corrector marcó la falta en los cinco idiomas, también en inglés (F65). El archivo de solo lectura y el cambio externo dieron su aviso, y el archivo no cambió.
+- **Sin comprobar.** `cargo audit` no se ha ejecutado nunca con este proyecto. Lo hará la primera ejecución del CI. Nadie ha compilado la app para macOS con el Tauri nuevo, ni ha hecho el instalador.
 
 **Por qué el formato va en el bloque 4.** Una sola versión permite una sola migración. Todas las marcas nuevas del texto entran a la vez. Los bloques siguientes las usan sin tocar el esquema.
 
@@ -1400,10 +1615,10 @@ Quedan para su bloque: las vistas y filtros del registro (REV-02), `ext.revision
 
 La sección 17 de `AUDITORIA_2_1_0.md` da la lista completa. Estos puntos afectan al diseño:
 
-- No se ejecutó la app de escritorio. SEG-02, SEG-07, SEG-10 e INT-02 necesitan una prueba en Windows y en macOS.
+- La app de escritorio solo se abrió con un guion, en Windows 11. SEG-02, SEG-07, SEG-10 e INT-02 necesitan una persona en Windows y en macOS.
 - No se probó con lector de pantalla.
 - No se leyó el texto de ISO 15930-7. MAQ-07 usa fuentes secundarias.
-- No se comprobó la licencia de ningún léxico ni perfil ICC.
-- Las fórmulas de legibilidad de LEN-06 se citan de memoria. Confírmalas con su fuente antes de escribirlas.
-- Las metas de REN-08 y LEN-04 son una propuesta. Ninguna prueba demuestra todavía que se alcancen.
+- No se comprobó la licencia de ningún perfil ICC. La de los léxicos se comprobó en el bloque 7.
+- El coeficiente 62,3 de Szigriszt-Pazos no se confirmó con su fuente. Las otras fórmulas de LEN-06 sí.
+- Las metas de REN-08 se cumplen en Edge desde el bloque 15, con los tres tamaños. Nadie las midió en la ventana de escritorio ni en macOS. Las de LEN-04 se cumplen desde el bloque 7.
 - Las fallas marcadas con **L** necesitan una prueba que falle antes de corregirlas.

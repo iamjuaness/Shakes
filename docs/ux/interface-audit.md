@@ -60,8 +60,37 @@ The second pass also corrected these faults:
 - The continuous view left half a window of empty space between two chapters.
 - The page was wider than the window between 760 and 1000 px.
 
+## Second audit
+
+Date: 2026-12-24. Build: branch `feat/editor-3.0`, block 14 of the specification. This audit covers the panels that blocks 6 to 13 added.
+`scripts/screenshots.mjs` opened 88 modules and states, plus the pages of ten types of work. It ran in these conditions:
+
+| Condition | Coverage |
+|---|---|
+| Light, 1400 × 900 | All the modules and states |
+| Dark, 375 × 812, touch | All the modules and states |
+| Interface at 80 %, 1400 × 900 | All the modules |
+| Interface at 150 %, 375 × 812 | All the modules, and the main states |
+| High contrast | 17 modules and states |
+
+The first run found these faults. The last run finds none of them.
+
+| No. | Finding | Correction |
+|---|---|---|
+| B1 | Links, checkboxes, sliders and the arrows of the tree were 14 to 22 px high. On a touch screen, many controls were below 44 px. | `--target` |
+| B2 | The nodes of three maps and of the plots answered only to the mouse. | `src/ui/keyboard.ts` |
+| B3 | In high contrast, the switches, the bars and the calendar of the days showed no state. | `src/styles/system.css` |
+| B4 | The names of the plots and of the links had less than 4.5:1 in the light themes. | `tinta` |
+| B5 | The page was 411 px wide in a window of 375 px, with the interface at 125 %. | The format bar can use two lines |
+| B6 | Eight tools, the layout and the analyses drew their own empty, loading and error texts. | `Empty`, `Progress`, `Failure` |
+| B7 | More than 20 questions before a loss of data did not name the thing, did not say how to get it back, or had the button «Accept». | The texts and `confirmAsk` |
+| B8 | The focus went to the top of the page after a side panel or a menu closed. | `useFocusBack`, `Menu` |
+
+The start screen is higher than a small window, and it scrolls. That is not a fault.
+
 ## Limits
 
+- WebKit does not know `calc-size()`. On Linux and macOS with a touch screen, a button with one or two letters can be narrower than 44 px.
 - Nobody has tested the redesign with a screen reader. [prueba-accesibilidad.md](../prueba-accesibilidad.md) has the routes.
 - Nobody has tested the redesign in the desktop window or on macOS. The captures come from Edge.
 - The images in `docs/screenshots/` show the interface of version 2.1.

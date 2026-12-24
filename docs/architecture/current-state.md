@@ -1,70 +1,88 @@
-# Estado actual de Shakes (línea base S0)
+# Estado actual de Shakes 3.0.0
 
-- **Commit base:** `d6e79a3` (rama `develop`).
-- **Versión:** 1.4.0.
-- **Fecha de medición:** 2026-12-19.
-- **Equipo de medición:** Intel Core i7-8665U, 16 GB, Windows 11, Node v24.4.1.
+- **Rama:** `feat/editor-3.0`. Hasta la publicación, los manifiestos tienen la versión 2.1.0.
+- **Fecha:** 2026-12-24.
+- **Tecnología:** TypeScript, React 19, TipTap 3, Vite 8 y Tauri 2. Licencia GPL-3.0.
 
-## Resultado de la línea base
+El mapa de módulos está en `docs/architecture/domain-map.md`. Las medidas están en `docs/architecture/performance-baseline.md`.
+La línea base de la 1.4.0 está en el historial de git de este archivo.
 
-| Comprobación | Resultado | Tiempo |
+## Las dos versiones
+
+Shakes es una sola app web. Se entrega de dos formas:
+
+| Forma | Arranque | Archivos | Sin conexión |
+|---|---|---|---|
+| Escritorio (Windows y macOS) | `src-tauri/src/lib.rs` | `src/tauriFs.ts` y dos comandos propios en `src-tauri/src/atomico.rs` | Siempre |
+| Web | `src/main.tsx` | File System Access API en Chrome y Edge. En otros navegadores, descarga. | `src/web/sw.js` guarda todos los archivos de una versión |
+
+`src/web/version.ts` avisa de una versión web nueva. La app no se recarga sola.
+
+## Dónde viven los datos
+
+**Advertencia:** Ningún dato está cifrado. Quien use la misma cuenta del equipo puede leerlos.
+
+| Dato | Lugar | Módulo |
 |---|---|---|
-| `npm ci` | 165 paquetes, 0 vulnerabilidades | 22 s |
-| `npx tsc --noEmit` | Sin errores | 15 s |
-| `npm test` | "Todas las pruebas pasan." | 23 s |
-| `npm run build` | Correcto. El chunk `App` pesa 1 378 kB (gzip 503 kB). | 19 s |
-| Build de Tauri (Windows, macOS) | No ejecutado en S0. | — |
+| Proyecto abierto y proyectos sin archivo | IndexedDB, base `shakes`, clave `proj:<id>` | `src/locales.ts` |
+| Versiones de un proyecto | IndexedDB, clave `rev:<id>` | `src/core/format/archivo.ts` |
+| Lo último escrito, si la ventana se cierra antes de guardar | `localStorage`, clave `shakes.diario:<id>` | `src/locales.ts` |
+| Archivo del proyecto | `<nombre>.shks`, donde lo pone el usuario | `src/guardado.ts` |
+| Historial, solo en el escritorio | `<nombre>.shks-historial`, junto al proyecto | `src/fileio.ts` |
+| Copia diaria | La carpeta que elige el usuario | `src/guardado.ts` |
+| Copia antes de una migración | IndexedDB, clave `bak:<id>`. En el escritorio, también un `.bak`. | `src/fileio.ts` |
+| PDF de las fuentes | IndexedDB, clave `pdf:<proyecto>:<id>` | `src/investigacion/adjuntos.ts` |
+| Diccionarios que se descargan | IndexedDB, clave `dic:<idioma>@<versión>` | `src/spell.ts`, `src/huellas.ts` |
+| Ajustes | IndexedDB, clave `settings` | `src/settings.ts` |
+| Registro de fallos | `localStorage`, clave `shakes.diagnostico` | `src/diagnostico.ts` |
 
-El build avisa de dos importaciones dinámicas ineficaces: `fflate` y `src/export.ts` también se importan de forma estática.
+`src/datosEquipo.ts` guarda una copia de todo y borra todo. No toca los archivos `.shks` ni la carpeta de copias.
 
-`node_modules` no estaba instalado al empezar. Ejecute `npm ci` antes de cualquier prueba.
+## Guardado
 
-## Tamaño de los módulos
-
-| Archivo | Líneas |
-|---|---|
-| `src/App.tsx` | 632 |
-| `src/tree.ts` | 515 |
-| `src/Views.tsx` | 370 |
-| `src/export.ts` | 289 |
-| `src/i18n.ts` | 242 |
-| `src/Welcome.tsx` | 232 |
-| `src/revision.ts` | 216 |
-
-El total de `src/*.ts(x)` es de 6 462 líneas. `tree.ts` mezcla modelo, Markdown, plantillas y migración de fichas.
-
-## Persistencia
-
-- **Web:** IndexedDB, base `shakes`, almacén `kv`. Claves `project`, `handle` y `recent`. Ver `src/store.ts`.
-- **Escritorio:** `src/tauriFs.ts` imita la File System Access API con `plugin-fs`. No hay comandos Rust propios.
-- **Escritura:** `src/guardado.ts` serializa con una cola y compara `lastModified`. No usa archivo temporal.
-- **Copias:** una por día en otra carpeta. Nunca se borran.
-- **Versiones:** `Project.versions` guarda copias completas dentro del `.shks`.
+1. El editor pasa el texto a `src/textoVivo.ts` mientras se escribe.
+2. `src/useGuardado.ts` guarda en este equipo 600 ms después de la última letra, y como máximo cada 3 s.
+3. `src/guardado.ts` escribe el archivo en serie. Antes comprueba si otro programa lo cambió.
+4. En el escritorio, `src-tauri/src/atomico.rs` escribe un temporal y lo pone en el lugar del archivo.
+5. Un archivo de solo lectura no se reemplaza.
 
 ## Editor
 
-Extensiones que cambian el esquema ProseMirror:
+- `src/SceneEditor.tsx` monta TipTap. `src/editorExtra.ts` declara siempre todos los elementos del texto. Así, un archivo no pierde contenido.
+- `src/marcas.ts` tiene las marcas del formato 3: escenas, comentarios, cambios registrados, citas e índice.
+- El formato del archivo está en `docs/formato-shks.md`.
 
-- `StarterKit` de TipTap 3.
-- `SpAttr` (atributo `sp` en párrafos, para guion). Ver `src/App.tsx:48`.
-- `EXTRAS` de `src/editorExtra.ts`: `pie`, `imagen`, `table`, `tableRow`, `tableCell`, `tableHeader`.
+## Trabajo fuera de la ventana
 
-`Verso`, `Resaltar`, `ParrafoActual`, `comentariosEnTexto`, el corrector y las extensiones de plugins no cambian el esquema.
+Estos Workers evitan que la ventana se pare:
 
-## Plugins
+| Worker | Trabajo |
+|---|---|
+| `src/analisisWorker.ts` | Revisión, continuidad, estadísticas y exportación a PDF, Word y EPUB |
+| `src/buscarWorker.ts` | Expresiones regulares del usuario, con un límite de 2 s |
+| `src/spellWorker.ts` | Corrector ortográfico (`src/hunspell.ts`) |
 
-- Hay 35 herramientas en `plugins/herramientas/`. Las 35 llevan `"main"` y son código ejecutable.
-- Hay 15 estructuras, 1 archivo de plantillas de escena y 1 tema declarativos.
-- `TOOLS` en `plugins/index.ts` no contiene herramientas compiladas con la app.
-- Los plugins guardan datos en `Project.ext.<id>`.
-- Claves de `ext` en uso: `comentarios`, `taller`, `publicacion`, `maqueta`, `borrador`, `proceso`, `entrevista`, `serial`, `personajes`, `metas`, `lugares`, `envios`, `edicion`, `cronologia`, `biblia`, `arcos`, `tramas`, `magia`, `idiomas`, `mapa-lugares`.
+## Herramientas
 
-## Seguridad (resumen)
+- Cada herramienta es una carpeta de `plugins/herramientas/` con su manifiesto. Se compila con la app.
+- `plugins/index.ts` es el catálogo. `src/herramientas.tsx` las carga y da a cada una solo lo que pide su manifiesto.
+- Las estructuras y los temas son datos: `plugins/estructuras/` y `plugins/temas/`.
+- Los datos de una herramienta viven en `project.ext.<id>`.
+
+## Seguridad
 
 Ver `docs/security/threat-model.md`.
 
 ## Pruebas
 
-- Las pruebas viven junto al código: `src/*.test.ts` y `plugins/**/*.test.ts`.
-- `scripts/test.mjs` las ejecuta con Node. `scripts/ui.test.mjs` monta la app en jsdom.
-- No existen `tests/`, Playwright ni pruebas de recuperación.
+| Orden | Qué comprueba |
+|---|---|
+| `node scripts/test.mjs` | Todas las pruebas de Node y la interfaz en jsdom (`scripts/ui.test.mjs`) |
+| `node scripts/e2e.mjs` | Los recorridos en Edge, con la compilación real |
+| `node scripts/ida-vuelta.mjs` | Exportar e importar cada elemento |
+| `node scripts/corpus.mjs` | Un corpus local de proyectos, fuera de git |
+| `node scripts/bench-tecleo.mjs` | Las metas de velocidad en la ventana |
+| `node scripts/bench-proyecto.mjs` | Guardar, leer, buscar y exportar, sin ventana |
+
+`.github/workflows/build.yml` ejecuta las dos primeras y valida los EPUB de ejemplo con EPUBCheck. También ejecuta `npm audit` y `cargo audit`.
+Una persona debe hacer las pruebas de `docs/prueba-escritorio.md` y de `docs/prueba-accesibilidad.md`.

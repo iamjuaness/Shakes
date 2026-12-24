@@ -1,54 +1,101 @@
-# Mapa de módulos y dominio (S0-02)
+# Mapa de módulos y dominio de Shakes 3.0.0
 
-Commit `d6e79a3`. Fuente: imports relativos de `src/` (sin pruebas).
+Fecha: 2026-12-24. El primer mapa (1.4.0) está en el historial de git de este archivo.
 
-## Dependencias entre módulos
+## Reglas
 
-Un módulo "hoja" no importa otros módulos de `src/`.
+1. `src/` no importa de `plugins/`, salvo el catálogo `plugins/index.ts`. `src/arquitectura.test.ts` lo comprueba.
+2. Una herramienta importa del núcleo lo que da `plugins/herramientas/types.ts` y las piezas de `src/comun/`.
+3. Un módulo `.ts` del dominio no usa la página. Así, Node y un Worker lo pueden ejecutar.
+4. Una operación sobre el libro da un libro nuevo. Los capítulos sin cambios son los mismos objetos.
+5. `src/export.ts`, `src/word.ts` y `src/maqueta/` se cargan solo al exportar o maquetar.
 
-| Grupo | Módulos | Importan |
-|---|---|---|
-| Hojas | `cjs`, `i18n`, `imagen`, `mapLayout`, `spellWorker`, `tauriFs`, `toolIcons`, `maqueta/ajustes`, `maqueta/fuentes`, `maqueta/silabas` | Nada |
-| Modelo | `tree` | `i18n`, `relations` |
-| Sobre el modelo | `beta`, `newProject`, `pluginApi`, `plugins`, `progreso`, `relations`, `revision` | `tree` (y `revision` en `beta`) |
-| Persistencia | `store` → `tauriFs`; `guardado` → `newProject`, `tree`; `fileio` → `newProject`, `settings`, `tree`; `settings` → `i18n`, `store` | — |
-| Exportación | `export` → `ajustes`, `preliminares`, `tree`; `exporting` → `ajustes`, `fileio`, `tree`; `maqueta/*` → `export`, `tree`, `store` | — |
-| Plugins | `extTools` → `cjs`, `dialog`, `export`, `i18n`, `pluginApi`, `plugins`, `relations`, `spell`, `tree`; `remote` → `plugins` | — |
-| Interfaz | `App` importa 31 módulos. `Welcome`, `Maqueta`, `Views`, `PanelRevision` importan entre 7 y 10. | — |
+## Manuscrito
 
-## Hallazgos
+| Parte | Módulo |
+|---|---|
+| Libro, partes, capítulos, fichas y proyecto | `src/tree.ts` |
+| Escenas dentro de un capítulo y sus datos | `src/tramos.ts`, `src/escena.ts` |
+| Partir, unir y mover capítulos y escenas | `src/estructura.ts` |
+| Texto plano, bloques y ediciones que conservan las etiquetas | `src/texto.ts`, `src/bloques.ts` |
+| Operaciones sobre la selección o todo el libro | `src/operaciones.ts` |
+| Papelera y deshacer | `src/papelera.ts`, `src/deshacer.ts` |
 
-1. **`tree.ts` es el centro.** Casi todos los módulos lo importan. Mezcla el modelo (`Node`, `Card`, `Project`), Markdown, plantillas, formatos y migración de fichas. Debe dividirse (ver tabla de destino).
-2. **Ciclo solo de tipos:** `tree.ts` importa `relations.ts`. `relations.ts` usa `import type` de `tree.ts` (`src/relations.ts:4`). No hay ciclo en ejecución, pero los tipos `Card` y `Link` deben vivir en el dominio, fuera de `tree.ts`.
-3. **El modelo depende de `i18n`.** `tree.ts` importa `getLang` y `t` para nombrar piezas. El dominio de 2.0 no debe depender de textos de interfaz (spec 7.1).
-4. **`store.ts` solo guarda pares clave-valor.** No existe un repositorio de proyecto. `App.tsx` y `fileio.ts` llaman a IndexedDB y a los handles de archivo.
-5. **`guardado.ts` y `fileio.ts` dependen de `newProject.ts`** solo por `safeName`. Esa función pertenece a una utilidad compartida.
-6. **Los plugins importan módulos del núcleo por `require` cerrado** (`extTools.ts`): `tree`, `dialog`, `i18n`, `export`, `fflate`, `react`, `tiptap`. Esa lista es la API pública real de hoy.
-7. **`App.tsx` orquesta todo.** Persistencia, plugins, editor, pestañas y copias automáticas viven en un solo componente.
+## Mundo e historia
 
-## Destino por módulo (spec 7.3)
+| Parte | Módulo |
+|---|---|
+| Tipos de ficha propios y su búsqueda | `src/fichas.ts` |
+| Relaciones y su mapa | `src/relations.ts`, `src/mapLayout.ts` |
+| Menciones en el texto | `src/menciones.ts` |
+| Fechas y cronología | `src/fecha.ts`, `src/cronologia.ts` |
+| Tramas, acontecimientos y conocimiento | `src/relato.ts` |
+| Premisa y puntos de la estructura | `src/esqueleto.ts` |
+| Escaleta y comparación del plan con el texto | `src/escaleta.ts`, `src/contraste.ts` |
+| Continuidad | `src/reglas.ts` |
 
-| Hoy | Mañana | Nota |
-|---|---|---|
-| `tree.ts` (modelo, `Kind`, `ACEPTA`, operaciones) | `core/domain/manuscript` | Quitar `i18n`. Las etiquetas pasan a `FORMATOS` en la capa de presentación. |
-| `tree.ts` (`Card`, `fixCards`) | `core/domain/entity` | — |
-| `tree.ts` (`toMarkdown`, `htmlToMd`) | `infrastructure/export` | — |
-| `tree.ts` (plantillas) | `core/domain/manuscript` o `plugins/` | — |
-| `relations.ts` | `core/domain/relation` | Mover los tipos `Card` y `Link` al dominio. |
-| `revision.ts`, `beta.ts` | `core/domain/revision`, `features/edit` | — |
-| `progreso.ts` | `features/statistics` | — |
-| `store.ts`, `tauriFs.ts`, `fileio.ts`, `guardado.ts` | `infrastructure/persistence` | Detrás de `ProjectRepository` y `FileSystemPort`. |
-| `export.ts`, `exporting.ts`, `maqueta/*` | `infrastructure/export`, `features/publish` | — |
-| `importing.ts`, `importar.ts` | `infrastructure/import` | Añadir límites (T8). |
-| `plugins.ts`, `extTools.ts`, `remote.ts`, `cjs.ts`, `pluginApi.ts` | `plugins/` | Separar validación, registro y runtime. |
-| `spell.ts`, `spellWorker.ts`, `lenguas.ts` | `infrastructure/spellcheck` | — |
-| `App.tsx` | `app/AppShell` y `features/write` | Reducir a composición. |
-| `Views.tsx` | `features/world`, `features/write` | Una vista por archivo. |
+## Lengua y revisión
 
-## Contextos del dominio actual
+| Parte | Módulo |
+|---|---|
+| Motor de reglas, y las reglas y el léxico de cada idioma | `src/lengua/motor.ts`, `src/lengua/idiomas.ts` |
+| Corrector ortográfico y palabras propias | `src/spell.ts`, `src/diccionario.ts` |
+| Revisión editorial, plan y hoja de estilo | `src/pasadas.ts`, `src/plan.ts`, `src/estilo.ts` |
+| Tipografía de cada idioma | `src/tipografia.ts` |
+| Comentarios | `src/anclas.ts` |
+| Cambios registrados y decisiones | `src/registro.ts`, `src/cambios.ts`, `src/decisiones.ts` |
+| Comparación de versiones | `src/revision.ts` |
+| Lectores beta | `src/beta.ts` |
 
-- **Manuscrito:** `Node`, `Kind`, `Formato`, `Meta`, `Status`.
-- **Mundo:** `Card`, `Link`, `CardType`, mapa de conexiones.
-- **Historia:** `Version`, `snapshot`, comparación.
-- **Progreso:** `goal`, `dailyGoal`, `log`.
-- **Plugin:** `Project.ext.<id>`, extensiones de editor, paneles.
+## Investigación
+
+| Parte | Módulo |
+|---|---|
+| Fuentes y notas | `src/investigacion/fuentes.ts` |
+| Citas y estilos de cita | `src/investigacion/citas.ts`, `src/investigacion/estilos.ts` |
+| BibTeX, RIS, CSL-JSON y Crossref | `src/investigacion/intercambio.ts` |
+| Control de las citas | `src/investigacion/control.ts` |
+
+## Formas de obra
+
+| Parte | Módulo |
+|---|---|
+| Páginas de cada tipo de obra | `src/formas/paginas.ts` |
+| Ensayo, cartas, diario y cuento | `src/formas/argumento.ts`, `src/formas/cartas.ts`, `src/formas/diario.ts`, `src/formas/cuento.ts` |
+| Guion | `src/guion/guion.ts`, `src/guion/desglose.ts` |
+| Métrica de un poema | `src/metrica.ts` |
+
+## Archivos
+
+| Parte | Módulo |
+|---|---|
+| Leer y escribir el formato 3 | `src/core/format/archivo.ts` |
+| Migrar y reparar un archivo | `src/core/format/migrar.ts` |
+| Rescatar un archivo dañado | `src/core/format/rescate.ts` |
+| Historial sin texto repetido | `src/core/format/historial.ts` |
+| Proyectos en este equipo | `src/store.ts`, `src/locales.ts` |
+| Archivo en el disco | `src/fileio.ts`, `src/guardado.ts`, `src/tauriFs.ts` |
+| Copia completa y borrado de todo | `src/copiaCompleta.ts`, `src/datosEquipo.ts` |
+| Importar | `src/importar.ts`, `src/leerWord.ts`, `src/leerPagina.ts`, `src/leerMarkdown.ts`, `src/guion/leerFountain.ts` |
+| Límites al importar | `src/limites.ts` |
+| Exportar | `src/export.ts`, `src/word.ts`, `src/markdown.ts`, `src/latex.ts`, `src/formatos.ts` |
+| Maquetar y escribir el PDF | `src/maqueta/componer.ts`, `src/maqueta/pdf.ts` |
+| Control antes de publicar | `src/publicacion.ts`, `src/validar.ts` |
+
+## Interfaz
+
+| Parte | Módulo |
+|---|---|
+| Arranque, inicio y ventana de un proyecto | `src/Root.tsx`, `src/Welcome.tsx`, `src/App.tsx` |
+| Estado de un proyecto abierto | `src/useApp.ts`. Une los módulos `use` de `src/`. |
+| Página de la pestaña abierta | `src/Paginas.tsx` |
+| Editor | `src/SceneEditor.tsx`, `src/ordenes.ts` |
+| Teclas y paleta | `src/atajos.ts`, `src/acciones.ts` |
+| Piezas comunes | `src/ui/` |
+| Colores, tamaños y estilos | `src/styles/tokens.css` |
+| Textos en español e inglés | `src/i18n.ts` |
+
+## Deuda conocida
+
+- `src/tree.ts` tiene el modelo, las plantillas y la búsqueda. Usa `src/i18n.ts` para dar nombre a las piezas nuevas.
+- `src/maqueta/componer.ts` es el módulo más largo de la lógica.
