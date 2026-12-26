@@ -10,16 +10,46 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 
 
-## [Sin publicar]
-**Precaución.** Esta versión escribe un formato de archivo nuevo. Shakes 2.1 no abre esos archivos. Shakes guarda una copia del original antes de convertirlo.
+## [3.0.0] - 2026-12-24
+**Precaución.** Esta versión escribe un formato de archivo nuevo. Shakes 2.0 y 2.1 no abren esos archivos. Shakes guarda una copia del original antes de convertirlo.
+
+La 2.1.0 no llegó a publicarse. Si vienes de la 2.0.0, esta versión incluye también los cambios de la 2.1.0.
+
+**Lo principal:**
+- **Interfaz nueva**, igual en toda la app, con más sitio para la hoja.
+- **Menos riesgo de perder texto**: un sitio para cada proyecto, papelera, recuperación de archivos dañados y copia completa.
+- **Escribir en un libro largo es mucho más rápido.**
+- **Escenas dentro del capítulo**, con escaleta, cronología y comparación del plan con el texto.
+- **Registro de cambios y comentarios**, que van y vuelven en Word.
+- **Revisión editorial** con gramática en cinco idiomas, en tu equipo.
+- **Fuentes, citas y bibliografía** en APA, MLA, Chicago, IEEE e ISO 690.
+- **PDF para imprenta**, índice analítico, glosario y páginas maestras.
 
 ### Añadido
 - **Menú «Resaltar»** en la barra del texto. Enciende y apaga cada marca: ortografía, fichas, repeticiones, muletillas, estilo y comentarios. Shakes recuerda tu elección en cada espacio. En «Borrador» y «Concentración», al principio solo se marca la ortografía.
 - **Tramas en Historia**: línea de tiempo por capítulos, tipo, descripción, personajes y fases. Shakes avisa de una trama sin resolver, abandonada o con muchos capítulos sin avanzar.
-- **Descanso en la sesión de escritura**: 5 minutos cada 25. Actívalo en el menú Proyecto.
+- **Descanso en la sesión de escritura**: 5 minutos cada 25. Actívalo en el menú Vista.
 - **Aviso de ojos y pelo** en Historia › Continuidad. Compara cada escena con la ficha, en español e inglés.
-- **Registro de cambios.** El botón del lápiz activa el registro. Lo nuevo sale subrayado y lo borrado sigue a la vista, tachado. En «Cambios» aceptas o rechazas un cambio, un capítulo o todo el libro.
+- **Registro de cambios.** El botón del lápiz activa el registro. Lo nuevo sale subrayado y lo borrado sigue a la vista, tachado. En «Cambios» aceptas o rechazas un cambio, un capítulo, los de un autor o todo el libro.
+- **Revisión sin salir del texto.** F7 va al cambio siguiente y Mayús+F7 al anterior, también entre capítulos. Un clic en un cambio muestra su autor, su fecha y los botones «Aceptar» y «Rechazar».
+- **Tres vistas del texto revisado**: «Con marcas», «Final» y «Original». Las dos últimas son solo para leer.
+- **Historial de decisiones** en «Cambios». Guarda los últimos 5000 cambios que aceptaste o rechazaste. Puedes buscar, filtrar y exportar a CSV.
 - **Escenas dentro del capítulo.** Cada separador empieza una escena. El árbol muestra las escenas del capítulo abierto. Cada una tiene título, resumen, fecha, meta y sus propios datos.
+- **Dividir el capítulo en el cursor** con Ctrl+Mayús+Intro. La escena partida conserva su punto de vista, su lugar, sus personajes y su fecha.
+- **Menú de cada pieza del árbol**, con el botón «⋯» o el botón derecho: insertar antes o después, duplicar, unir con el siguiente, renombrar, mover y eliminar.
+- **Elegir varias piezas** en el árbol con Ctrl+clic, Mayús+clic o Mayús+flechas. Puedes moverlas y eliminarlas juntas.
+- **Mover una escena a otro capítulo**: arrástrala en el árbol. Una línea muestra dónde cae. La escena conserva sus datos y sus comentarios.
+- **Escaleta** sustituye a «Corcho». Muestra todas las escenas en tarjetas o en una tabla que se edita. Agrupa por parte, capítulo, punto de vista, estado o trama, y filtra por texto, punto de vista, estado o etiqueta.
+- **Plan y texto**, en Escaleta. Compara los datos de cada escena con lo que dice su texto: personajes, meta, momentos de una trama y punto de vista.
+- **Estructura**, en Planificar: premisa, tema, final, beats con tres plantillas y preguntas para encontrar ideas. Un beat pasa a escena con un clic.
+- **Aviso de personaje ausente** en Historia › Continuidad: aparece en tres escenas o más y falta en el último tercio del libro. «Salida intencionada» lo quita.
+- **Viajes**, en Cronología: las horas entre dos lugares. Shakes avisa si un personaje llega antes de lo posible.
+- **Fuentes**, en Planificar: libros, artículos, páginas web y otros cinco tipos. Busca, ordena y filtra la lista. Shakes señala dos fuentes con el mismo DOI o ISBN.
+- **Citas en el texto** con Ctrl+Alt+F. Shakes escribe la cita y la bibliografía en APA 7, MLA 9, Chicago 18, IEEE o ISO 690. Si cambias la fuente o el estilo, cambian todas.
+- **Importar y exportar fuentes** en BibTeX, RIS y CSL-JSON. «Buscar DOI» completa una fuente con los datos de Crossref. Solo envía el DOI, y solo cuando lo pides.
+- **Notas de investigación**: cita textual, paráfrasis o idea, con su fuente, su página y sus capítulos. Un botón las inserta en el texto con comillas o como bloque.
+- **PDF de una fuente.** En la web se abre en la página de la nota. En el escritorio se abre en el visor del sistema, y Shakes te dice la página.
+- **Control de citas**: fuentes borradas, fuentes sin citar y citas textuales sin fuente o sin página. El control previo a exportar también lo avisa.
 - **Cronología** sustituye a «Línea». Reúne escenas, acontecimientos y hechos del mundo en tres vistas: lista, mes y eras. Puedes crear un calendario propio y guardar todo como Markdown.
 - **Fechas del mundo**: solo un año, un año y un mes, o un día con su hora. Los años pueden ser negativos.
 - **Tipos de ficha y campos propios.** Crea un tipo (hechizo, especie, nave) y añade los campos que quieras. Un campo borrado conserva sus valores hasta que confirmas.
@@ -29,16 +59,79 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 - **Sin archivo.** La pantalla de inicio muestra los proyectos que aún no tienen archivo. Solo el botón «Borrar» los quita.
 - **Rescatar un archivo dañado.** Shakes muestra cuántos capítulos y palabras puede leer. También ofrece la última copia. Nunca escribe sobre el archivo dañado.
 - **Aviso de archivo alterado.** Cada archivo lleva una suma de comprobación. Shakes avisa si el libro cambió fuera de la app.
-- **Copia completa** en el menú Archivo: un `.zip` con el proyecto, su historial y tu diccionario. «Abrir» lo acepta.
+- **Copia completa** en el menú Archivo: un `.zip` con el proyecto, su historial, los PDF de sus fuentes y tu diccionario. «Abrir» lo acepta.
 - **Restaurar una parte de una versión**: un solo capítulo o solo las fichas. La comparación muestra cada palabra que cambió.
 - **El historial viaja en el escritorio.** Shakes lo guarda junto al proyecto, en `<nombre>.shks-historial`. Copia los dos archivos si cambias de equipo.
 - **Copias apartadas** en Ajustes › Recuperación. Son los originales que Shakes guarda antes de una reparación o de una conversión.
-- **Densidad de la interfaz** en Ajustes › General: cómoda, predeterminada o compacta. También puedes cambiar su tamaño. El texto del manuscrito tiene sus propios ajustes.
+- **Densidad de la interfaz** en Ajustes › General: cómoda, predeterminada o compacta. También puedes cambiar su tamaño, del 80 al 150 %. El texto del manuscrito tiene sus propios ajustes.
+- **Búsqueda avanzada.** Busca con una expresión regular. Elige el libro, el capítulo o la parte seleccionada, y solo los diálogos o solo la narración. Shakes detiene una expresión que tarda más de 2 segundos.
+- **Operaciones en el texto** en el menú «Más»: comillas y rayas, espacios dobles, párrafos vacíos, líneas cortadas, caracteres ocultos y mayúsculas. Ves cada cambio antes de aceptarlo. Shakes guarda una versión previa.
+- **Tipografía del idioma del libro** al escribir: comillas, raya, puntos suspensivos y apóstrofo, más los espacios del francés. Ctrl+Z devuelve lo que tecleaste. La hoja de estilo puede cambiar los signos.
+- **Atajos a tu gusto** en Ajustes › Atajos. Shakes no acepta un atajo repetido y dice qué acción lo usa.
+- **Pegado limpio.** Lo que copias de Word, Google Docs o una página web llega sin colores ni tipos de letra. Conserva listas, notas al pie, negritas y cursivas.
+- **Barra de formato completa**: subrayado, tachado, lista numerada y enlace. Lo que no cabe está en el menú «Más».
+- **Insertar un carácter** en el menú «Más»: rayas, espacios duros, comillas y símbolos, con los últimos que usaste.
+- **Caracteres ocultos** en el menú «Resaltar»: espacios duros o dobles, guiones blandos y otros signos que no se ven.
+- **Notas al pie y comentarios de varias líneas.** Intro añade una línea y Ctrl+Intro acepta. Word, EPUB y PDF conservan las líneas de una nota.
+- **Revisión editorial** en el modo Editar: informe por capítulo, correcciones con su motivo, voces, plan paso a paso, reglas y hoja de estilo. Se hace en tu equipo.
+- **Gramática en cinco idiomas**: español, inglés, portugués, francés y alemán. Shakes revisa el determinante, el adjetivo, el sujeto con su verbo, los homófonos y las comas. Los demás idiomas revisan tipografía, palabras dobles y repeticiones.
+- **Ignorar un aviso** solo aquí, en el capítulo o en toda la obra. También puedes apagar la regla.
+- **Perfiles de revisión**: Borrador, Narrativa, Académico, Periodístico y los que tú crees.
+- **Hoja de estilo** con términos, grafías, mayúsculas, comillas, rayas y números. Puedes exportarla e importarla en otro proyecto.
+- **Tu diccionario** en Ajustes › Escritura. Puedes verlo, editarlo, importarlo y exportarlo como `.txt`. «Añadir a la obra» guarda una palabra solo para el proyecto.
+- **Métricas por capítulo**: frases, párrafos, ritmo, vocabulario, diálogo y legibilidad, con la fórmula de cada idioma.
+- **Progreso y «Cancelar»** al crear un PDF, un Word o un EPUB. Puedes seguir escribiendo mientras tanto.
+- **Word completo.** El archivo lleva listas reales, subrayado, tachado, enlaces, código, estilos con nombre, un índice que Word actualiza y los datos del libro. La cabecera de una tabla se repite en cada página.
+- **Word con el diseño de «Maquetar».** Si elegiste un diseño, Word usa su letra, sus márgenes, su papel y su cabecera. «Manuscrito editorial» también vale para Word. «Notas en Word» pone las notas al pie o al final.
+- **Los cambios y los comentarios viajan en Word.** Al exportar, eliges el texto final o el texto con sus cambios. Word muestra los mismos cambios, con su autor y su fecha.
+- **Importar un Word con revisiones.** Shakes pregunta si las conservas, las aceptas o las rechazas. Sus comentarios llegan al mismo sitio del texto.
+- **Importar una página web y un guion de Fountain.** La página llega limpia, como un texto pegado. El guion conserva portada, actos, sinopsis, notas y énfasis.
+- **PDF para imprenta** en «Maquetar»: sangrado, marcas de corte y el perfil de color de tu imprenta. Con el perfil, el archivo sale como PDF/X-4. La cubierta usa los mismos ajustes.
+- **Páginas maestras y secciones.** Una maestra pone hasta tres textos arriba y tres abajo de cada página. También puede tener sus márgenes y dos columnas. Una sección cambia la maestra y los números desde un capítulo.
+- **Índice analítico y glosario.** Marca palabras en el menú «Más», o deja que Shakes proponga los nombres de tus fichas. El glosario sale de las definiciones de la hoja de estilo.
+- **Imágenes con pie**, descripción, tamaño y sitio en la página. PDF, Word, EPUB y HTML llevan el pie.
+- **Salto de página** e **idioma de una frase** en el menú «Más». El corrector ortográfico no subraya una frase en otro idioma.
+- **Datos de la edición**: ISBN, editorial, colección, número, materias, derechos y colaboradores.
+- **Palabras del libro en seis idiomas.** «Capítulo», «Índice» o «Notas» salen en el idioma de la obra. Puedes cambiar cada una.
+- **Letra de reserva y fuentes `.otf`.** Un carácter que falta en tu letra sale con otra. Shakes no usa una fuente si su licencia prohíbe incrustarla.
+- **El control previo lleva al sitio.** Haz clic en una línea y Shakes abre el capítulo, la imagen o el dato. También revisa las páginas: texto fuera de la caja, caracteres sin letra, imágenes pobres, márgenes y lomo.
+- **Poesía: sílabas y rima en el margen.** Cada verso muestra su medida y su letra, como «11 A». La cabecera reconoce la forma: soneto, romance, décima y otras. En inglés y alemán, el número es una estimación y no hay letra.
+- **Romper o unir una sinalefa** con un clic en el poema. Shakes guarda tu elección. Una diéresis («rüido») separa dos vocales de una palabra. Apaga las marcas en Resaltar › Métrica de los versos.
+- **Argumento**, en Planificar, para ensayos y artículos: tesis, afirmaciones, evidencias y objeciones. Cada evidencia puede llevar su fuente, su página y su lugar en el texto. Shakes avisa de lo que falta.
+- **Datos del artículo**: resumen, palabras clave y longitud. Son para ti: no salen en los archivos exportados.
+- **Diario con fechas.** Cada entrada nueva guarda su fecha. Cronología muestra los días sin entrada. Shakes avisa de una entrada fuera de orden.
+- **Novela epistolar.** Cada carta dice quién la escribe, a quién, desde dónde y a qué carta responde. **Correspondencia**, en Planificar, muestra las cartas de cada pareja. Shakes avisa si una respuesta es anterior a su carta.
+- **Convocatoria**, en Planificar, para cuentos: mínimo y máximo de palabras, y el peso de cada parte frente a una plantilla.
+- **Una vista para cada guion**, en la herramienta «Guion». Cine: escenas por lugar y momento. Teatro: parlamentos y palabras por personaje y acto. Cómic: palabras por viñeta, con aviso. Audio: sonidos, músicas y duración.
+- **Descripción de cada personaje o voz** en «Guion». El PDF añade esa lista después de la portada.
+- **Mapas y tramas con el teclado.** En Conexiones, Historia, Árbol genealógico y Arcos de personaje, las flechas van de un elemento a otro e Intro lo abre. En Conexiones, Mayús y una flecha mueven la ficha.
+- **Sugerencias con el teclado.** Pon el cursor en una palabra subrayada y pulsa Mayús+F10. Elige con las flechas e Intro. Escape vuelve al texto.
+- **Lector de pantalla.** Las faltas, los comentarios y los cambios registrados tienen un nombre que el lector puede leer. Nadie lo ha probado aún con NVDA ni con VoiceOver.
+- **Alto contraste de Windows** en toda la app: interruptores, barras, marcas y calendario de constancia.
+- **«Reintentar»** cuando falla un análisis, una herramienta o la maqueta. Un análisis largo muestra cuántos capítulos lleva.
+- **Privacidad**, en Ajustes. Muestra cada conexión a internet, qué envía y cuándo. Cada una se puede apagar.
+- **Borrar todos los datos de este equipo**, en Ajustes › Privacidad. Shakes te ofrece antes una copia de todos tus proyectos. No toca tus archivos `.shks`.
+- **Corrector de portugués, francés y alemán sin conexión.** Los tres diccionarios vienen con la app, como los de español e inglés.
+- **La versión web se abre sin conexión.** Cuando hay una versión nueva, Shakes te avisa y espera a que la aceptes.
 - **Registro de fallos** en Ajustes › Recuperación. Guarda los últimos 200 fallos en tu equipo, sin tu texto ni tus rutas. Shakes no lo envía.
 
 ### Cambiado
 - **Plugins se llama «Herramientas».** Cada herramienta tiene un interruptor y ya no se instala. Las tuyas siguen encendidas. Al apagar una, sus datos se quedan en el proyecto.
 - **Las herramientas dependen del tipo de obra.** Un poemario no muestra la biblia del mundo ni el árbol genealógico. «Ver todas» las muestra. Cambiar de tipo no borra nada.
+- «Diálogo y comillas» ya no es una herramienta. Ahora es la tipografía del idioma, en Ajustes › Escritura. Si la tenías apagada, sigue apagada.
+- **Comparar deja marcas en tu texto.** Las diferencias con una versión o con el archivo de un lector son ahora cambios registrados. Un cambio de formato dice cuál es, y un párrafo que cambió de sitio sale como «movido». Una revisión a medias de la 2.x se convierte al abrir el proyecto.
+- **Los datos de la escena siguen al cursor**, en la cabecera del capítulo y en el panel Contexto.
+- El botón «+» del árbol añade la pieza después de la elegida, no al final.
+- «Borrador de historia» ya no es una herramienta. La premisa y los beats están en Estructura, y las ideas en la bandeja de ideas. Sus escenas pendientes pasan a capítulos vacíos al final del libro.
+- «Calendario» y «Cronología del mundo» ya no son herramientas. La página Cronología tiene sus datos y sus vistas.
+- «Rellenar sinopsis vacías» también rellena las escenas de un capítulo con varias.
+- «Notas al margen» ya no es una herramienta. Tus notas pasan a comentarios, en el mismo sitio del texto.
+- «Mesa de edición», «Linter de estilo» y «Repeticiones y muletillas» ya no son herramientas. La primera es la Revisión editorial. Las otras dos están en el menú «Resaltar».
+- Lo que ignoraste, tus puntos hechos y tus notas de «Mesa de edición» siguen en la revisión. Shakes guarda también los datos originales dentro del proyecto.
+- La revisión por pasadas sale de «Cambios» y la hoja de estilo sale de «Historia». Las dos están en «Revisión editorial».
+- **La legibilidad puede cambiar al actualizar.** Cada idioma usa su fórmula y su cuenta de sílabas. Un idioma sin fórmula no muestra el dato.
+- **El atajo de tachado es Ctrl+Mayús+X.** Ctrl+Mayús+S solo hace «Guardar como».
+- Shakes une cada letra con su acento al abrir, importar o pegar. Así la búsqueda y la cuenta ven una sola letra.
 - «Tramas», «Inconsistencias» y «Sesión y pomodoro» ya no son herramientas aparte. La primera está en Historia, la segunda en Continuidad y la tercera en la sesión de escritura.
 - Las tramas antiguas pasan a Historia al abrir el proyecto. Shakes guarda también los datos originales dentro del proyecto.
 - «Resaltar» sustituye a «Sin subrayados».
@@ -47,6 +140,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 - Un comentario queda unido a su texto. Sigue en su sitio si cambias las palabras, también si comentas varios párrafos.
 - Exportar, contar palabras y las herramientas usan el texto con los cambios aceptados.
 - «Sincronizar con Obsidian» incluye las etiquetas y los campos propios.
+- Word, EPUB, HTML, Markdown y PDF conservan el subrayado, el tachado, los enlaces, el código y las listas de varios niveles. En el PDF, un enlace se puede pulsar.
+- Lo que Shakes exporta a Word, Markdown, HTML o Fountain vuelve igual. Cada formato tiene límites: Fountain, por ejemplo, no tiene listas ni enlaces.
+- Un error del control previo impide crear un EPUB y un PDF/X-4. Los demás formatos avisan y pueden continuar.
+- El EPUB lleva partes y capítulos anidados en su índice, sus zonas con nombre y datos de accesibilidad.
+- Las notas pueden ir al pie, al final de cada capítulo o al final del libro, también en Word y EPUB.
+- Una imagen nueva se guarda con 300 ppp para el ancho de tu página. Antes, el límite era 1600 píxeles.
+- El PDF incrusta solo las letras que usa.
 - **Interfaz nueva.** Una sola barra sustituye a la cinta y a la barra de iconos. Tiene los menús Archivo, Proyecto y Vista, los modos y el menú Herramientas.
 - **La hoja gana espacio.** El título, el estado y las fichas del capítulo están en la hoja y se desplazan con el texto. La fecha y la meta están en «Datos de la escena».
 - **Cada módulo tiene la misma cabecera**: dónde estás, título, descripción y acciones. Cada herramienta se abre en su modo.
@@ -54,6 +154,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 - Los tamaños, colores, botones, menús y avisos son iguales en toda la app y en las herramientas.
 - El idioma del texto se cambia en Proyecto › Idioma del texto.
 - La barra de estado muestra menos datos. «En este equipo, sin archivo» sustituye al aviso rojo «Sin guardar».
+- **La interfaz sencilla muestra tres datos abajo**: si está guardado, las palabras del capítulo y las de hoy.
+- La sesión de escritura está en el menú Vista, no en Proyecto.
+- Antes de borrar, Shakes dice qué borra y cómo recuperarlo. Si no se puede recuperar, también lo dice.
+- Con una pantalla táctil, los botones miden al menos 44 píxeles. Con ratón, al menos 24.
 - Con una ventana estrecha, el árbol y los paneles se abren sobre la hoja.
 - Seis temas tienen otra luminosidad en algunos colores para que el texto se lea bien. Shakes también actualiza los temas instalados.
 - **Las copias diarias tienen límite.** Precaución: Shakes borra las copias que sobran. Conserva las de los últimos 30 días y una por mes de las anteriores. Solo borra copias que creó él. Para guardarlas todas, activa «Conservar todas las copias» en Ajustes › Copias de seguridad.
@@ -63,10 +167,34 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 - **Escribir en un libro largo es mucho más rápido.** Con 180 000 palabras, cada letra ocupa la app 24 ms en lugar de 117. Con 500 000 palabras, 23 ms en lugar de 234.
 - **Cada capítulo conserva su propio deshacer.** Puedes ir a otro capítulo, volver y usar Ctrl+Z. Shakes recuerda los últimos 20 capítulos hasta que cierras el proyecto.
 - «Reemplazar todo» se deshace con Ctrl+Z en el capítulo abierto. Para los demás, usa Ctrl+Z en el árbol o la copia previa.
+- **El corrector se enciende antes.** El diccionario francés abre en 0,5 s en lugar de 7. El portugués no llegaba a abrirse.
+- «Estadísticas» ya no para la ventana. Con 500 000 palabras la paraba más de un segundo.
 - **El número de palabras puede cambiar al actualizar.** Una palabra con cursiva en medio cuenta como una. Una raya suelta ya no cuenta. Dos palabras unidas por un espacio de no separación cuentan como dos.
 
 ### Corregido
+- En el escritorio, el corrector de inglés no podía leer su diccionario y no marcaba nada.
+- Al arrancar, la ventana del escritorio salía negra con un rectángulo blanco. Ahora aparece con la primera pantalla lista y con el color del tema.
+- En macOS, guardar podía sustituir un archivo de solo lectura. Ahora Shakes avisa y no lo toca.
+- El número de resultados y el de reemplazos podían ser distintos si una palabra tenía cursiva en medio. Ahora son iguales. Una nota al pie dentro de la palabra se conserva.
+- «Reemplazar» volvía sobre el texto nuevo si contenía lo que buscas. Ahora avanza al resultado siguiente, también en otro capítulo.
+- Importar, restaurar o borrar un capítulo contaba como escritura de hoy. Ya no. Un día con más texto borrado que escrito muestra su signo menos.
+- La revisión no veía «los niño», «ellos dice» ni «estaban cansado». Ahora consulta un léxico y calla si duda.
+- El generador de personajes escribía «conoce a undefined» si el vínculo era con un personaje tuyo. También ponía «hermano de» en la ficha de una mujer, y «profesoro» como oficio. Una madre podía tener casi la edad de su hijo. El de lugares ya no repite el mismo gancho.
+- La revisión, la continuidad y las exportaciones paraban la ventana en un libro largo. Ahora se hacen aparte.
+- «Guardar como» con el teclado también tachaba el texto elegido.
+- Al cerrar un menú, una ventana o un panel, el teclado se quedaba sin sitio. Ahora vuelve a donde estabas.
+- Los nombres de las tramas y de las relaciones se leían mal en los temas claros.
+- La página era más ancha que una ventana de 375 píxeles si la interfaz estaba al 125 % o más.
 - Un fallo de una herramienta ya no para el editor ni cierra su página sin aviso. Solo falla esa herramienta, con los botones «Reintentar» y «Apagar». Tras dos fallos se apaga sola.
+- Importar un Word con un párrafo movido lo repetía. Un Word con revisiones aceptaba todo sin aviso.
+- Importar un Word de Shakes convertía la portada y los créditos en un capítulo.
+- Con la app en inglés, la continuidad, el control previo y los fallos de un archivo salían en español.
+- En la página web exportada, los subtítulos pequeños salían como «* * *».
+- Una nota al pie larga salía de la página. Ahora continúa en la siguiente.
+- Una fila de tabla más alta que la página salía de ella, y las celdas unidas perdían su sitio, también en Markdown y LaTeX.
+- Un verso largo salía de la caja.
+- Una imagen PNG o WebP podía faltar en el PDF sin aviso.
+- Con el registro de cambios activo, abrir un capítulo que termina en una lista añadía un cambio que no hiciste.
 - Fountain unía dos versos separados por un salto de línea. Ahora conserva el salto.
 - Un aviso breve desaparecía con el siguiente guardado automático. Ahora dura 6 segundos.
 - Poner negrita o cursiva en un capítulo largo tardaba unos 200 ms. Ahora solo se revisa el párrafo que cambia.
@@ -89,7 +217,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 ### Seguridad
 - La app ya no ejecuta código que llega de fuera ni guarda código en el equipo. Las herramientas son parte de la app.
-- La política de seguridad del escritorio ya no permite `unsafe-eval` ni el dominio de archivos sueltos de GitHub.
+- La política de seguridad del escritorio ya no permite `unsafe-eval` ni el dominio de archivos sueltos de GitHub. Tampoco permite imágenes de internet. La versión web usa la misma política.
+- Los paquetes de la app están actualizados. Una vulnerabilidad grave en uno de ellos impide publicar una versión.
+- **Diccionarios comprobados.** Shakes descarga una versión exacta de cada diccionario y comprueba su huella. Si no coincide, lo descarta y te avisa.
+- **Límites al importar.** Shakes rechaza un archivo de más de 60 MB, o de más de 200 MB descomprimido. También rechaza un `.zip` con más de 5000 entradas o con rutas peligrosas. El aviso dice qué límite pasa.
 
 ## [2.1.0] - 2026-12-21
 ### Añadido

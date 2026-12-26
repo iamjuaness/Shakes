@@ -4,6 +4,8 @@ import { findRefs } from "../fichas-auto/detect";
 import { plain } from "../../../src/comun/texto";
 import type { ToolHost, ToolPlugin } from "../types";
 import { Arco, HITOS, Hito, HitoId, TipoArco, VALOR, revisar } from "./logica";
+import { Empty } from "../../../src/ui/States";
+import { moveInDrawing, pressable } from "../../../src/ui/keyboard";
 
 const NOMBRES: Record<HitoId, [string, string, string, string]> = { // es, en, pregunta es, pregunta en
   inicio: ["Inicio", "Start", "¿Cómo es antes de que pase nada?", "Who are they before anything happens?"],
@@ -28,7 +30,7 @@ function Panel({ host }: { host: ToolHost }) {
   const chars = host.cards.filter((c) => c.type === "character");
   const c = chars.find((x) => x.id === sel) ?? chars[0];
   const presencia = useMemo(() => list.map(({ scene }) => findRefs(plain(htmlFinal(scene.content)), chars).filter((r) => r.id === c?.id).length), [host.project.book, host.cards, c?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!c || !list.length) return <p className="empty">{L("Necesitas capítulos o escenas y fichas de personaje.", "You need chapters or scenes and character cards.")}</p>;
+  if (!c || !list.length) return <Empty icon="tools" text={L("Necesitas capítulos o escenas y fichas de personaje.", "You need chapters or scenes and character cards.")} />;
 
   const arco: Arco = host.project.ext?.arcos?.[c.id] ?? { tipo: "positivo", hitos: {} };
   const guardar = (a: Arco) => host.setDatos((d) => ({ ...d, [c.id]: a }));
@@ -76,7 +78,7 @@ function Panel({ host }: { host: ToolHost }) {
       </div>
 
       <div className="grafica">
-        <svg viewBox={`0 0 ${W} 250`} width={W} height={250} role="img" aria-label={L(`Arco de ${c.name}`, `${c.name}'s arc`)}>
+        <svg viewBox={`0 0 ${W} 250`} width={W} height={250} role="group" aria-label={L(`Arco de ${c.name}`, `${c.name}'s arc`)} onKeyDown={moveInDrawing}>
           {[2, 0, -2].map((v) => (
             <g key={v}>
               <line x1={52} x2={W} y1={y(v)} y2={y(v)} stroke="var(--line)" strokeDasharray={v ? "3 5" : undefined} />
@@ -91,7 +93,7 @@ function Panel({ host }: { host: ToolHost }) {
             </g>
           ))}
           {list.map(({ scene }, i) => (
-            <g key={scene.id} className="cap" onClick={() => host.openScene(scene.id)}>
+            <g key={scene.id} className="cap" {...pressable(`${scene.title}: ${presencia[i]} ${L("menciones", "mentions")}`, () => host.openScene(scene.id), !i)} onClick={() => host.openScene(scene.id)}>
               <title>{`${scene.title}: ${presencia[i]} ${L("menciones", "mentions")}`}</title>
               <rect x={62 + i * paso} y={210} width={paso - 4} height={16} rx={4} fill={presencia[i] ? "var(--accent)" : "var(--line)"} opacity={presencia[i] ? 0.3 + (0.7 * presencia[i]) / mas : 0.6} />
               <text className="eje" x={60 + i * paso + paso / 2} y={242} textAnchor="middle">{corto(scene.title)}</text>

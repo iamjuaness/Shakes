@@ -1,73 +1,20 @@
-// Control de cambios (puro): compara dos versiones del HTML de un capítulo y permite aceptar o rechazar cada cambio.
-// Primero por bloques (párrafos, listas, tablas…) y, dentro de un párrafo retocado, palabra a palabra conservando
-// negritas, cursivas y notas. Test: node src/revision.test.ts
-import { desenvolver } from "./texto.ts";
-import { scenes } from "./tree.ts";
-import type { Node } from "./tree.ts";
+// Compares two versions of a chapter (REV-05). The result is the own text with the marks of the recorded changes (REV-01), so one system is
+// enough to compare, to review what a reader sends back and to record. First by blocks (paragraphs, lists, tables…) and, in a paragraph that
+// changed, word by word. This file works on ProseMirror documents and does not know the app: `cambios.ts` has the operations on a project.
+// Test: node src/revision.test.ts
+import { Fragment, type Mark, type Node as PMNode } from "@tiptap/pm/model";
+import { entero, esFormato, formatosDe, idNuevo, textoDoc, type Cambio } from "./registro.ts";
+import { scenes, type Node } from "./tree.ts";
 
-const ETIQUETA = /<(\/?)([a-z][\w-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
-const VACIAS = /^(br|hr|img)$/i;
-
-// Elementos de primer nivel.
-export function bloquesHtml(html: string): string[] {
-  const out: string[] = [];
-  let prof = 0, ini = 0;
-  for (const m of html.matchAll(ETIQUETA)) {
-    if (m[1]) { if (--prof === 0) out.push(html.slice(ini, m.index! + m[0].length)); continue; }
-    if (VACIAS.test(m[2])) { if (!prof) out.push(m[0]); continue; }
-    if (!prof++) ini = m.index!;
-  }
-  return out;
-}
-
-// Texto (o elemento suelto) y etiquetas de formato abiertas. `k`: what two versions compare. The anchor of a comment, an entry of the index and
-// the id of a cut are not a difference (COM-01, ESC-01): the text that does not change keeps the ones of the own version.
-interface Ficha { t: string; m: string[]; k: string }
-const PROPIA = /^<span\b[^>]* data-(?:c|idx)="/i;
-const sinId = (s: string) => s.replace(/(<hr\b[^>]*?) data-escena="[^"]*"/gi, "$1");
-const ficha = (t: string, pila: string[]): Ficha => ({ t, m: [...pila], k: pila.filter((x) => !PROPIA.test(x)).join("") + "\u0000" + sinId(t) });
-export function fichas(html: string): Ficha[] {
-  const out: Ficha[] = [];
-  const pila: string[] = [];
-  let desde = 0, nota = false;
-  const texto = (s: string) => { for (const x of s.match(/&#?\w+;|\s+|[\p{L}\p{N}]+|[^\s\p{L}\p{N}&]|&/gu) ?? []) out.push(ficha(x, pila)); };
-  for (const m of html.matchAll(ETIQUETA)) {
-    texto(html.slice(desde, m.index));
-    desde = m.index! + m[0].length;
-    const cierra = !!m[1], nombre = m[2].toLowerCase();
-    if (nombre === "span" && nota && cierra) { nota = false; continue; }
-    if (nombre === "span" && !cierra && m[3].includes("data-pie")) { nota = true; out.push(ficha(m[0] + "</span>", pila)); continue; }
-    if (VACIAS.test(nombre)) { out.push(ficha(m[0], pila)); continue; }
-    if (cierra) pila.pop();
-    else pila.push(m[0]);
-  }
-  texto(html.slice(desde));
-  return out;
-}
-
-const nombreDe = (etiqueta: string) => etiqueta.match(/^<([\w-]+)/)![1];
-function escribir(fs: Ficha[]): string {
-  let out = "";
-  let abiertas: string[] = [];
-  const hasta = (n: number) => { while (abiertas.length > n) out += `</${nombreDe(abiertas.pop()!)}>`; };
-  for (const f of fs) {
-    let k = 0;
-    while (k < abiertas.length && abiertas[k] === f.m[k]) k++;
-    hasta(k);
-    for (const e of f.m.slice(k)) { abiertas.push(e); out += e; }
-    out += f.t;
-  }
-  hasta(0);
-  return out;
-}
-
-// Tramos distintos entre dos listas (subsecuencia común más larga).
-export function diferencias(a: string[], b: string[]): { a: [number, number]; b: [number, number] }[] {
+// The parts that differ between two lists (the longest common subsequence).
+// shortcut: above 40 million cells (160 MB), all of it is one difference. It takes two texts of 6000 different paragraphs.
+export function diferencias(a: string[], b: string[], tope = 40e6): { a: [number, number]; b: [number, number] }[] {
   let ini = 0;
   while (ini < a.length && ini < b.length && a[ini] === b[ini]) ini++;
   let fa = a.length, fb = b.length;
   while (fa > ini && fb > ini && a[fa - 1] === b[fb - 1]) { fa--; fb--; }
   const n = fa - ini, m = fb - ini, an = m + 1;
+  if (n * m > tope) return [{ a: [ini, fa], b: [ini, fb] }];
   const L = new Uint32Array((n + 1) * an);
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
     L[i * an + j] = a[ini + i] === b[ini + j] ? L[(i + 1) * an + j + 1] + 1 : Math.max(L[(i + 1) * an + j], L[i * an + j + 1]);
@@ -83,143 +30,216 @@ export function diferencias(a: string[], b: string[]): { a: [number, number]; b:
   return out;
 }
 
-interface Alternativa<T> { id: number; antes: T; despues: T }
-export type Pieza =
-  | { fijo: string }
-  | Alternativa<string>
-  | { abre: string; cierra: string; trozos: (Ficha[] | Alternativa<Ficha[]>)[] };
+// `de`: the version or the file. `entrante`: a reader sends it, and to accept takes the change into the text. If not, it is an earlier version:
+// to accept keeps the text of now. `parcial`: the file cannot bring images, tables and links (a .docx or a .md). They are not a deletion.
+export interface Origen { autor: string; fecha: string; de: string; entrante: boolean; parcial?: boolean }
+export interface Comparacion { doc: PMNode; cambios: Cambio[] }
 
-const PARRAFO = /^(<(p|h[1-6]|blockquote)\b(?:"[^"]*"|'[^']*'|[^'">])*>)([\s\S]*)(<\/\2>)$/i;
-const palabrasDe = (s: string) => new Set(s.replace(ETIQUETA, " ").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
-// 0..1: cuánto se parecen dos párrafos por sus palabras.
-function parecido(a: string, b: string): number {
-  const x = palabrasDe(a), y = palabrasDe(b);
-  if (!x.size || !y.size) return 0;
-  let n = 0;
-  for (const p of x) if (y.has(p)) n++;
-  return (2 * n) / (x.size + y.size);
-}
+const PROPIOS = new Set(["escena", "rp", "colwidth"]); // attributes that are not a difference
+const atributos = (n: PMNode) => JSON.stringify(Object.entries(n.attrs).filter(([k, v]) => !PROPIOS.has(k) && v !== null));
+const palabrasDe = (n: PMNode) => new Set(n.textBetween(0, n.content.size, " ", " ").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+const MOVIDO = 3; // words that a paragraph needs to be the same one in another place. «—Sí.» can be in a chapter ten times.
 
-// `conservar`: bloques de «antes» que la otra versión no puede traer (p. ej. tablas e imágenes de un .docx importado):
-// no se proponen como borrados. `propia`: the side with the text of the project. What is the same in the two comes from it, with its marks.
-export function comparar(antes: string, despues: string, conservar?: RegExp, propia: "antes" | "despues" = "antes"): Pieza[] {
-  const A = bloquesHtml(antes), B = bloquesHtml(despues), out: Pieza[] = [], deB = propia === "despues";
-  const claves = (xs: string[]) => xs.map((x) => (/ data-(?:c|idx|escena)="/.test(x) ? desenvolver(sinId(x), (tag) => PROPIA.test(tag)) : x));
-  let id = 0, hecho = 0;
-  const entero = (x: string, y: string) => out.push(conservar?.test(x) && !y ? { fijo: x } : { id: id++, antes: x, despues: y });
-  const retocado = (x: string, y: string) => {
-    const p = x.match(PARRAFO)!, q = y.match(PARRAFO)!;
-    const fa = fichas(p[3]), fb = fichas(q[3]);
-    const difs = diferencias(fa.map((f) => f.k), fb.map((f) => f.k)).reduce<ReturnType<typeof diferencias>>((u, d) => {
-      const ult = u[u.length - 1]; // dos cambios separados solo por un espacio son uno
-      if (ult && d.a[0] - ult.a[1] <= 1 && fa.slice(ult.a[1], d.a[0]).every((f) => /^\s+$/.test(f.t))) { ult.a[1] = d.a[1]; ult.b[1] = d.b[1]; }
+// `mio` is the text of the project, with its comments and the ids of its cuts: they stay. `otro` is the other one. The two are final texts,
+// without changes to resolve. `usados`: the ids that exist.
+export function comparar(mio: PMNode, otro: PMNode, origen: Origen, usados: { has(id: string): boolean } = new Set<string>()): Comparacion {
+  const { schema } = mio.type, { insertado, borrado, formato } = schema.marks, { entrante, parcial } = origen, cambios = new Map<string, Cambio>();
+  const alta = (tipo: Cambio["tipo"], antes?: string[]) => {
+    const id = idNuevo({ has: (x) => usados.has(x) || cambios.has(x) });
+    cambios.set(id, { id, tipo, autor: origen.autor, fecha: origen.fecha, de: origen.de, ...(entrante ? { entrante } : {}), ...(antes ? { antes } : {}) });
+    return id;
+  };
+  type Lado = "mio" | "otro";
+  const op = (l: Lado) => ((l === "mio") === entrante ? "del" : "ins"); // the first text has what goes away, and the second one what comes
+  const marcaDe = (l: Lado, id: string) => (op(l) === "del" ? borrado : insertado).create({ id });
+  const enlaces = (fs: string[]) => (parcial ? fs.filter((x) => !x.startsWith("link:")) : fs);
+  const ajenas = new Set(["comentario", "indice", "nota"]);
+  // An inline node of the other text does not bring a comment or an entry of the index.
+  const limpio = (n: PMNode) => (n.marks.some((m) => ajenas.has(m.type.name)) ? n.mark(n.marks.filter((m) => !ajenas.has(m.type.name))) : n);
+  const claves = new Map<PMNode, string>();
+  const clave = (n: PMNode): string => {
+    let k = claves.get(n);
+    if (k === undefined) {
+      const hijos: string[] = [];
+      let texto = "", marcas = ""; // text with the same format can come in two nodes, if one of them has a comment
+      const cerrar = () => { if (texto) hijos.push(`${marcas}"${texto}"`); texto = ""; };
+      n.forEach((h) => { if (!h.isText) { cerrar(); hijos.push(clave(h)); return; } const m = enlaces(formatosDe(h)).join(); if (m !== marcas) cerrar(); marcas = m; texto += h.text; });
+      cerrar();
+      claves.set(n, (k = `${n.type.name}${atributos(n)}${n.isInline ? enlaces(formatosDe(n)).join() : ""}(${hijos.join("\u0000")})`));
+    }
+    return k;
+  };
+  const palabras = new Map<PMNode, Set<string>>();
+  const vocablos = (n: PMNode) => { let s = palabras.get(n); if (!s) palabras.set(n, (s = palabrasDe(n))); return s; };
+  // 0..1: how much two blocks look the same, by their words
+  const parecido = (a: PMNode, b: PMNode) => { const x = vocablos(a), y = vocablos(b); let n = 0; for (const p of x) if (y.has(p)) n++; return x.size && y.size ? (2 * n) / (x.size + y.size) : 0; };
+  const marcable = (n: PMNode) => n.type.allowsMarkType(insertado);
+
+  // A full block that goes away or comes. `id`: the one of its container, or of the paragraph that moved.
+  const suelto = (n: PMNode, l: Lado, id: string): PMNode => {
+    const rp = `${op(l)}:${id}`;
+    if (entero(n)) return n.type.create({ ...n.attrs, rp, ...(l === "otro" && "escena" in n.attrs ? { escena: null } : {}) }, n.content, n.marks);
+    if (!n.isTextblock) return n.copy(Fragment.from(hijosDe(n).map((h) => suelto(h, l, id))));
+    // shortcut: a block of code cannot have marks. The one that comes is a paragraph, and the own one stays without a mark (`poner`). Give `rp` its
+    // full content if someone writes books about code.
+    if (!marcable(n)) return schema.nodes.paragraph.create({ rp }, n.textContent.split("\n").flatMap((x, i) => [...(i ? [schema.nodes.hardBreak.create(null, null, [marcaDe(l, id)])] : []), ...(x ? [schema.text(x, [marcaDe(l, id)])] : [])]));
+    return n.type.create({ ...n.attrs, rp }, Fragment.from(hijosDe(n).map((h) => { const x = l === "otro" ? limpio(h) : h; return x.mark(marcaDe(l, id).addToSet(x.marks)); })), n.marks);
+  };
+  let falta = false; // a difference that the marks do not have
+  const nuevoBloque = (n: PMNode, l: Lado) => suelto(n, l, alta(op(l)));
+
+  // A paragraph that changed: its words, and then the format of the words that stay.
+  const retocado = (m: PMNode, o: PMNode): PMNode => {
+    const a = fichas(m), b = fichas(o), out: PMNode[] = [];
+    const difs = diferencias(a.map((f) => f.k), b.map((f) => f.k)).reduce<ReturnType<typeof diferencias>>((u, d) => {
+      const ult = u[u.length - 1]; // two changes with only a space between them are one
+      if (ult && d.a[0] - ult.a[1] <= 1 && a.slice(ult.a[1], d.a[0]).every((f) => /^\s+$/.test(f.k))) { ult.a[1] = d.a[1]; ult.b[1] = d.b[1]; }
       else u.push(d);
       return u;
     }, []);
-    const trozos: (Ficha[] | Alternativa<Ficha[]>)[] = [];
+    const sale = (fs: Ficha[], l: Lado) => { if (!fs.length) return; const x = marcaDe(l, alta(op(l))); for (const f of fs) for (const n of f.ns) { const y = l === "otro" ? limpio(n) : n; out.push(y.mark(x.addToSet(y.marks))); } };
+    let ultimo: { clave: string; marca: Mark } | null = null; // the last change of format: the next word can be in it
+    const queda = (x: Ficha[], y: Ficha[]) => { for (const [p, q] of alinear(x.flatMap((f) => f.ns), y.flatMap((f) => f.ns))) {
+      const fm = enlaces(formatosDe(p)), fo = enlaces(formatosDe(q)), antes = entrante ? fm : fo, ahora = entrante ? fo : fm;
+      if (antes.join() === ahora.join()) { ultimo = null; out.push(p); continue; }
+      const suyos = p.marks.filter((k) => !esFormato(k) || (parcial && k.type.name === "link")), k = `${antes.join()}>${ahora.join()}`, link = parcial ? p.marks.filter((z) => z.type.name === "link").map((z) => `link:${z.attrs.href}`) : [];
+      if (ultimo?.clave !== k) ultimo = { clave: k, marca: formato.create({ id: alta("formato", [...antes, ...link].sort()) }) };
+      const base = entrante ? q.marks.filter((z) => esFormato(z) && !(parcial && z.type.name === "link")).reduce((s, z) => z.addToSet(s), suyos as readonly Mark[]) : p.marks;
+      out.push(p.mark(ultimo.marca.addToSet(base)));
+    } };
     let i = 0, j = 0;
     for (const d of difs) {
-      trozos.push(deB ? fb.slice(j, d.b[0]) : fa.slice(i, d.a[0]), { id: id++, antes: fa.slice(...d.a), despues: fb.slice(...d.b) });
+      queda(a.slice(i, d.a[0]), b.slice(j, d.b[0]));
+      ultimo = null;
+      if (entrante) { sale(a.slice(...d.a), "mio"); sale(b.slice(...d.b), "otro"); } else { sale(b.slice(...d.b), "otro"); sale(a.slice(...d.a), "mio"); }
       i = d.a[1];
       j = d.b[1];
     }
-    trozos.push(deB ? fb.slice(j) : fa.slice(i));
-    out.push({ abre: p[1], cierra: p[4], trozos });
+    queda(a.slice(i), b.slice(j));
+    return m.copy(Fragment.from(out));
   };
-  let mismo = 0; // the block of B that is the same as `hecho`
-  for (const d of [...diferencias(claves(A), claves(B)), { a: [A.length, A.length] as [number, number], b: [B.length, B.length] as [number, number] }]) {
-    for (; hecho < d.a[0]; hecho++, mismo++) out.push({ fijo: deB ? B[mismo] : A[hecho] });
-    // dentro del tramo se emparejan, en orden, los párrafos que son el mismo retocado
-    let j = d.b[0];
-    for (let i = d.a[0]; i < d.a[1]; i++) {
-      const p = A[i].match(PARRAFO);
-      let k = p ? j : d.b[1];
-      while (k < d.b[1] && !(B[k].match(PARRAFO)?.[1] === p![1] && parecido(A[i], B[k]) > 0.35)) k++;
-      if (k < d.b[1]) { for (; j < k; j++) entero("", B[j]); retocado(A[i], B[k]); j = k + 1; }
-      else if (j < d.b[1] && d.a[1] - d.a[0] === 1 && d.b[1] - j === 1) { entero(A[i], B[j]); j++; } // un bloque por otro
-      else entero(A[i], "");
+
+  const casa = (x: PMNode, y: PMNode) => x.type === y.type && atributos(x) === atributos(y);
+  const mismaTabla = (x: PMNode, y: PMNode) => x.childCount === y.childCount && hijosDe(x).every((f, i) => f.childCount === y.child(i).childCount && hijosDe(f).every((c, k) => atributos(c) === atributos(y.child(i).child(k))));
+  // The same block with another text? A block that is not marked goes as a full block.
+  const retocable = (x: PMNode, y: PMNode) => casa(x, y) && !x.isLeaf && (x.type.name === "table" ? mismaTabla(x, y) : !x.isTextblock || marcable(x)) && parecido(x, y) > 0.35;
+  const fundir = (x: PMNode, y: PMNode): PMNode => {
+    if (clave(x) === clave(y)) return x;
+    if (x.isTextblock) return retocado(x, y);
+    if (x.type.name === "table" || x.type.spec.tableRole === "row") return x.copy(Fragment.from(hijosDe(x).map((h, i) => fundir(h, y.child(i)))));
+    return x.copy(Fragment.from(bloques(hijosDe(x), hijosDe(y))));
+  };
+
+  // The blocks of the two texts, in one list.
+  const bloques = (A: PMNode[], B: PMNode[]): PMNode[] => {
+    const ka = A.map(clave), kb = B.map(clave), difs = diferencias(ka, kb), out: PMNode[] = [];
+    // The same block in another place: it moved.
+    const movidos = new Map<PMNode, string>(), libres = new Map<string, PMNode[]>();
+    for (const d of difs) for (let j = d.b[0]; j < d.b[1]; j++) if (vocablos(B[j]).size >= MOVIDO) libres.set(kb[j], [...(libres.get(kb[j]) ?? []), B[j]]);
+    for (const d of difs) for (let i = d.a[0]; i < d.a[1]; i++) { const par = libres.get(ka[i])?.shift(); if (par) { const id = alta("movido"); movidos.set(A[i], id); movidos.set(par, id); } }
+    // A file that brings a table as paragraphs: the cells are not new text.
+    const celdas = new Set<string>();
+    if (parcial) for (const d of difs) for (const n of A.slice(...d.a)) if (n.type.name === "table") n.descendants((c) => { if (c.isTextblock) celdas.add(c.textContent); return !c.isTextblock; });
+    const poner = (n: PMNode, l: Lado) => {
+      if (l === "mio" && ((parcial && /^(?:imagen|table)$/.test(n.type.name)) || (n.isTextblock && !marcable(n)))) { out.push(n); falta = true; }
+      else if (parcial && l === "otro" && n.isTextblock && celdas.has(n.textContent)) return;
+      else if (movidos.has(n)) out.push(suelto(n, l, movidos.get(n)!));
+      else out.push(nuevoBloque(n, l));
+    };
+    let hecho = 0;
+    for (const d of difs) {
+      out.push(...A.slice(hecho, d.a[0]));
+      hecho = d.a[1];
+      let j = d.b[0];
+      const salen: PMNode[] = [], entran = (hasta: number) => { // what goes away comes before what takes its place
+        const nuevos = B.slice(j, hasta), [ls, x, lx, y]: [Lado, PMNode[], Lado, PMNode[]] = entrante ? ["mio", salen, "otro", nuevos] : ["otro", nuevos, "mio", salen];
+        for (const n of x) poner(n, ls);
+        for (const n of y) poner(n, lx);
+        salen.length = 0;
+        j = hasta;
+      };
+      for (let i = d.a[0]; i < d.a[1]; i++) {
+        let k = movidos.has(A[i]) ? d.b[1] : j;
+        while (k < d.b[1] && (movidos.has(B[k]) || !retocable(A[i], B[k]))) k++;
+        if (k < d.b[1]) { entran(k); out.push(fundir(A[i], B[k])); j = k + 1; } else salen.push(A[i]);
+      }
+      entran(d.b[1]);
     }
-    for (; j < d.b[1]; j++) entero("", B[j]);
-    hecho = d.a[1];
-    mismo = d.b[1];
-  }
+    out.push(...A.slice(hecho));
+    return out;
+  };
+
+  const fin = (doc: PMNode): Comparacion => { const usado = new Set<string>(); doc.descendants((n) => { for (const m of n.marks) if (m.attrs.id) usado.add(m.attrs.id); for (const x of String(n.attrs.rp ?? "").split(" ")) usado.add(x.slice(4)); }); return { doc, cambios: [...cambios.values()].filter((c) => usado.has(c.id)) }; };
+  if (clave(mio) === clave(otro)) return { doc: mio, cambios: [] };
+  const propio = entrante ? "ins" : "del", ajeno = entrante ? "del" : "ins"; // what `textoDoc` leaves out, for each side
+  try {
+    const doc = mio.copy(Fragment.from(bloques(hijosDe(mio), hijosDe(otro))));
+    doc.check();
+    // The text of the project is never lost: it is one of the two sides, letter by letter. The other side is the other text, if all of it can be here.
+    if (textoDoc(doc, propio) === textoDoc(mio) && (parcial || falta || textoDoc(doc, ajeno) === textoDoc(otro))) return fin(doc);
+  } catch { /* the two texts do not fit in one: the full text goes away and comes */ }
+  cambios.clear();
+  const suyo = hijosDe(mio).map((n) => nuevoBloque(n, "mio")), llega = hijosDe(otro).map((n) => nuevoBloque(n, "otro"));
+  return fin(mio.copy(Fragment.from(entrante ? [...suyo, ...llega] : [...llega, ...suyo])));
+}
+
+const hijosDe = (n: PMNode): PMNode[] => { const out: PMNode[] = []; n.forEach((h) => { out.push(h); }); return out; };
+
+// The words of a paragraph. `ns`: the nodes of each one, because the format can change inside a word.
+interface Ficha { k: string; ns: PMNode[] }
+function fichas(n: PMNode): Ficha[] {
+  const nodos = hijosDe(n), out: Ficha[] = [];
+  let texto = "", cola: PMNode[] = [];
+  const cerrar = () => {
+    let i = 0, usado = 0; // the node, and what is used of it
+    for (const t of texto.match(/\s+|[\p{L}\p{N}]+|[^\s\p{L}\p{N}]/gu) ?? []) {
+      const ns: PMNode[] = [];
+      for (let falta = t.length; falta; ) {
+        const x = cola[i], hasta = Math.min(x.text!.length, usado + falta);
+        ns.push(x.cut(usado, hasta));
+        falta -= hasta - usado;
+        if (hasta === x.text!.length) { i++; usado = 0; } else usado = hasta;
+      }
+      out.push({ k: t, ns });
+    }
+    texto = "";
+    cola = [];
+  };
+  for (const x of nodos) if (x.isText) { texto += x.text; cola.push(x); } else { cerrar(); out.push({ k: `\u0000${x.type.name}${atributos(x)}`, ns: [x] }); }
+  cerrar();
   return out;
 }
-
-// HTML resultante eligiendo, en cada cambio, la versión de antes o la de después.
-export function montar(piezas: Pieza[], despues: (id: number) => boolean): string {
-  return piezas.map((p) => {
-    if ("fijo" in p) return p.fijo;
-    if ("id" in p) return despues(p.id) ? p.despues : p.antes;
-    return p.abre + escribir(p.trozos.flatMap((t) => (Array.isArray(t) ? t : despues(t.id) ? t.despues : t.antes))) + p.cierra;
-  }).join("");
+// Two lists of nodes with the same text, cut in the same places.
+function* alinear(x: PMNode[], y: PMNode[]): Generator<[PMNode, PMNode]> {
+  let i = 0, j = 0, a = 0, b = 0;
+  while (i < x.length && j < y.length) {
+    const p = x[i], q = y[j];
+    if (!p.isText || !q.isText) { yield [p, q]; i++; j++; continue; }
+    const n = Math.min(p.text!.length - a, q.text!.length - b);
+    yield [p.cut(a, a + n), q.cut(b, b + n)];
+    a += n; b += n;
+    if (a === p.text!.length) { i++; a = 0; }
+    if (b === q.text!.length) { j++; b = 0; }
+  }
 }
-
-// Resolver un cambio: aceptarlo lo pasa a «antes»; rechazarlo lo quita de «después». Los demás siguen pendientes.
-// `ids` vacío = todos.
-export const resolver = (piezas: Pieza[], acepta: boolean, id?: number) => ({
-  antes: montar(piezas, (i) => acepta && (id === undefined || i === id)),
-  despues: montar(piezas, (i) => acepta || (id !== undefined && i !== id)),
-});
-
-export interface Cambio { id: number; antes: string; despues: string; previo: string; siguiente: string }
-const plano = (html: string) => html.replace(/<span\b[^>]*data-pie="([^"]*)"[^>]*><\/span>/g, (_, n) => { try { return `[${decodeURIComponent(n)}]`; } catch { return "[*]"; } })
-  .replace(/<img\b[^>]*>/gi, "🖼 ").replace(/<hr\b[^>]*>/gi, "* * *").replace(/<\/(p|li|td|th)>/gi, " ").replace(/<[^>]+>/g, "")
-  .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
-
-// Los cambios con su texto y un poco de contexto, para mostrarlos.
-export function cambios(piezas: Pieza[]): Cambio[] {
-  return piezas.flatMap((p): Cambio[] => {
-    if ("fijo" in p) return [];
-    if ("id" in p) return [{ id: p.id, antes: plano(p.antes), despues: plano(p.despues), previo: "", siguiente: "" }];
-    return p.trozos.flatMap((t, i) => (Array.isArray(t) ? [] : [{
-      id: t.id, antes: plano(escribir(t.antes)), despues: plano(escribir(t.despues)),
-      previo: plano(escribir(p.trozos[i - 1] as Ficha[])).slice(-60), siguiente: plano(escribir(p.trozos[i + 1] as Ficha[])).slice(0, 60),
-    }]));
-  });
-}
-
-// ---------- Sesión de revisión ----------
-// `otro`: el texto con el que se compara, por capítulo. `entrante`: lo trae un lector (aceptar = incorporarlo); si no,
-// es una versión anterior (aceptar = quedarse con lo actual).
-export interface Revision { nombre: string; entrante: boolean; sinTablas?: boolean; otro: Record<string, string>; nuevos: { titulo: string; html: string }[] }
 
 const normal = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
-// Empareja los capítulos de la otra versión con los propios: por identificador, por título y, si coinciden en número,
-// por orden.
-export function abrirRevision(mio: Node, otro: Node, nombre: string, entrante: boolean, sinTablas = false): Revision {
-  const mios = scenes(mio).map((s) => s.scene), suyos = scenes(otro).map((s) => s.scene);
-  const par = new Map<string, Node>(), libres = new Set(suyos);
+// Which chapter of the other version is each one: by the id, by the title and, if the two have the same number of chapters, by the order.
+// `nuevos`: the ones of the other version that this one does not have.
+export function emparejar(mio: Node, otro: Node): { pares: Map<string, Node>; nuevos: Node[] } {
+  const mios = scenes(mio).map((s) => s.scene), suyos = scenes(otro).map((s) => s.scene), pares = new Map<string, Node>(), libres = new Set(suyos);
   const casar = (criterio: (a: Node, b: Node) => boolean) => {
     for (const a of mios) {
-      if (par.has(a.id)) continue;
+      if (pares.has(a.id)) continue;
       const b = [...libres].find((x) => criterio(a, x));
-      if (b) { par.set(a.id, b); libres.delete(b); }
+      if (b) { pares.set(a.id, b); libres.delete(b); }
     }
   };
   casar((a, b) => a.id === b.id);
   casar((a, b) => normal(a.title) === normal(b.title));
   if (mios.length === suyos.length) casar((a, b) => mios.indexOf(a) === suyos.indexOf(b));
-  return {
-    nombre, entrante, sinTablas, otro: Object.fromEntries([...par].map(([id, n]) => [id, n.content ?? ""])),
-    nuevos: entrante ? [...libres].filter((n) => n.content).map((n) => ({ titulo: n.title, html: n.content! })) : [],
-  };
+  return { pares, nuevos: [...libres].filter((n) => n.content) };
 }
 
-// Cambios pendientes de un capítulo.
-export function piezasDe(r: Revision, id: string, mio: string): Pieza[] {
-  const otro = r.otro[id];
-  if (otro === undefined) return [];
-  // un .docx no trae imágenes y las tablas llegan como párrafos: no se proponen como borrados
-  const conservar = r.sinTablas ? /^<(img|table)\b/i : undefined;
-  return r.entrante ? comparar(mio, otro, conservar) : comparar(otro, mio, undefined, "despues");
-}
-
-// Aplica una decisión: devuelve el texto propio y el otro, ya actualizados.
-export function decidir(r: Revision, piezas: Pieza[], acepta: boolean, id?: number): { mio: string; otro: string } {
-  const x = resolver(piezas, acepta, id);
-  return r.entrante ? { mio: x.antes, otro: x.despues } : { mio: x.despues, otro: x.antes };
-}
-
-// ---------- Comentarios ----------
+// ---------- Comments ----------
 export interface Comentario { id: string; cap: string; cita: string; texto: string; autor: string; fecha: string; hecho?: boolean }

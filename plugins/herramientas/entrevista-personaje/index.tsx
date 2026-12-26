@@ -5,6 +5,7 @@ import { L } from "../../../src/comun/idioma";
 import { Cuestionario, aMarkdown, avance } from "../../../src/comun/preguntas";
 import type { Grupo, Respuestas } from "../../../src/comun/preguntas";
 import type { ToolHost, ToolPlugin } from "../types";
+import { Empty } from "../../../src/ui/States";
 
 export const BLOQUES = (): Grupo[] => [
   { id: "pasado", titulo: L("Pasado", "Past"), preguntas: [
@@ -52,7 +53,7 @@ function Panel({ host }: { host: ToolHost }) {
   const personajes = host.cards.filter((c) => c.type === "character");
   const [sel, setSel] = useState<string>(personajes[0]?.id ?? "");
   const ficha = personajes.find((c) => c.id === sel) ?? personajes[0];
-  if (!ficha) return <div className="panel"><p className="empty">{L("Crea antes una ficha de personaje (pestaña Fichas) para entrevistarlo.", "Create a character card first (Cards tab) to interview them.")}</p></div>;
+  if (!ficha) return <div className="panel"><Empty icon="tools" text={L("Crea antes una ficha de personaje (pestaña Fichas) para entrevistarlo.", "Create a character card first (Cards tab) to interview them.")} /></div>;
   const resp: Respuestas = host.project.ext?.entrevista?.[ficha.id] ?? {};
   const poner = (k: string, v: string) => host.setDatos((d) => ({ ...d, [ficha.id]: { ...d?.[ficha.id], [k]: v } }));
   const bloques = BLOQUES(), av = avance(bloques, resp);

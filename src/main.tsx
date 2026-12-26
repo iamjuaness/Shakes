@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { flushSync } from "react-dom";
 import Root from "./Root";
 import "./styles/index.css";
 import "@fontsource/eb-garamond/500.css"; // the titles of the interface
@@ -10,12 +11,14 @@ import "@fontsource/atkinson-hyperlegible/700.css";
 import "@fontsource/opendyslexic/400.css";
 import "@fontsource/opendyslexic/400-italic.css";
 import "@fontsource/opendyslexic/700.css";
-import { abrirLocal, locales, type Abierto } from "./store";
+import { abrirLocal, idbCambiar, idbGet, locales, type Abierto } from "./store";
 import { activar, activo, tomar } from "./locales";
 import { Limite, Recuperacion } from "./Limite";
 import { anotar } from "./diagnostico";
+import { cargarDiccionario } from "./diccionario";
 import { loadSettings } from "./settings";
-import { enTauri, instalarArchivosNativos, vigilarCierre } from "./tauriFs";
+import { enTauri, instalarArchivosNativos, mostrarVentana, vigilarCierre } from "./tauriFs";
+import { vigilarVersion } from "./web/version";
 
 window.addEventListener("error", (e) => anotar("ventana", e.error ?? e.message));
 window.addEventListener("unhandledrejection", (e) => anotar("promesa", e.reason));
@@ -32,19 +35,30 @@ async function elegir(): Promise<{ id: string; lectura: boolean } | null> {
   return null;
 }
 
+// The words of the dictionary from before 3.0.
+function diccionarioViejo(): Record<string, string[]> {
+  const pre = "shakes-diccionario-", out: Record<string, string[]> = {};
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) out[k.slice(pre.length)] = JSON.parse(localStorage.getItem(k) ?? "[]"); } catch (e) { anotar("diccionario.viejo", e); }
+  return out;
+}
+
 // Carga el proyecto y su archivo antes de pintar. Si no se puede leer, pantalla de recuperación: nunca la de inicio como si no hubiera nada.
 async function boot() {
   if (enTauri()) { // escritorio: diálogos y archivos nativos, y guardar antes de cerrar la ventana
     instalarArchivosNativos();
     vigilarCierre().catch((e) => anotar("ventana.cerrar", e));
   }
-  await loadSettings(); // idioma y tema antes del primer pintado
+  await Promise.all([ // idioma y tema antes del primer pintado
+    loadSettings(),
+    cargarDiccionario({ leer: () => idbGet("diccionario"), cambiar: (f) => idbCambiar("diccionario", f), viejas: diccionarioViejo }).catch((e) => anotar("diccionario.leer", e)),
+  ]);
   const raiz = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
-  const pintar = (inicial: Abierto | null) => raiz.render(
+  // `flushSync`: the screen and its theme are in the page when `boot` ends, and only then the window of the desktop appears.
+  const pintar = (inicial: Abierto | null) => flushSync(() => raiz.render(
     <React.StrictMode>
       <Limite origen="app" app><Root inicial={inicial} /></Limite>
     </React.StrictMode>,
-  );
+  ));
   let cual: { id: string; lectura: boolean } | null = null;
   try {
     cual = await elegir();
@@ -52,10 +66,10 @@ async function boot() {
     pintar(cual && (await abrirLocal(cual.id, cual.lectura)));
   } catch (e) {
     anotar("arranque.proyecto", e);
-    raiz.render(<Recuperacion id={cual?.id ?? null} alInicio={() => pintar(null)} />);
+    flushSync(() => raiz.render(<Recuperacion id={cual?.id ?? null} alInicio={() => pintar(null)} />));
   }
 }
-boot();
+boot().finally(() => enTauri() && mostrarVentana().catch((e) => anotar("ventana.mostrar", e)));
 
-// Versión web: se instala como app y funciona sin conexión (public/sw.js). En el escritorio no hace falta.
-if (import.meta.env.PROD && !enTauri() && "serviceWorker" in navigator) navigator.serviceWorker.register(import.meta.env.BASE_URL + "sw.js").catch((e) => anotar("sin-conexion", e));
+// Versión web: se instala como app y funciona sin conexión (src/web/sw.js). En el escritorio no hace falta.
+vigilarVersion();

@@ -1,0 +1,3 @@
+# cargo audit (NUC-04). The CI runs it in this folder, and it stops the release.
+[advisories]
+severity_threshold = "high" # an advisory without a severity counts too

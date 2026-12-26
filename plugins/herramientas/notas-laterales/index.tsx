@@ -1,5 +1,5 @@
 import { L } from "../../../src/comun/idioma";
-import { useReducer } from "react";
+import { useReducer, useRef } from "react";
 import type { ReactNode } from "react";
 import { elegir } from "../../../src/comun/guardar";
 import type { ToolHost, ToolPlugin } from "../types";
@@ -83,8 +83,10 @@ function md(src: string): ReactNode[] {
 function Overlay({ host }: { host: ToolHost }) {
   const [, force] = useReducer((x) => x + 1, 0);
   const cambia = (f: () => void | Promise<unknown>) => async () => { await f(); recordar(); force(); };
+  // The button that opens the panel and the one that hides it take each other's place, and the focus goes with them.
+  const pasa = useRef(false), abre = (si: boolean) => cambia(() => { S.abierto = si; pasa.current = true; }), enfocar = (b: HTMLButtonElement | null) => { if (b && pasa.current) { pasa.current = false; b.focus(); } };
   if (!S.abierto) {
-    return <button className="notas-lat-tab" title={L("Mostrar notas de la historia", "Show story notes")} onClick={cambia(() => { S.abierto = true; })}>{L("Notas", "Notes")}</button>;
+    return <button ref={enfocar} className="notas-lat-tab" title={L("Mostrar notas de la historia", "Show story notes")} onClick={abre(true)}>{L("Notas", "Notes")}</button>;
   }
   return (
     <aside className="fa-panel notas-lat" aria-label={L("Notas de la historia", "Story notes")} style={{ width: 340 }}>
@@ -92,7 +94,7 @@ function Overlay({ host }: { host: ToolHost }) {
         <b title={S.nombre}>{S.nombre || L("Notas de la historia", "Story notes")}</b>
         <button onClick={cambia(abrir)}>{S.nombre ? L("Cambiar", "Change") : L("Abrir .md / .txt", "Open .md / .txt")}</button>
         {S.nombre && <button title={L("Volver a leer el archivo", "Read the file again")} onClick={cambia(() => recargar(host))}>↻</button>}
-        <button className="icon" title={L("Ocultar", "Hide")} aria-label={L("Ocultar", "Hide")} onClick={cambia(() => { S.abierto = false; })}><Icon name="close" /></button>
+        <button ref={enfocar} className="icon" title={L("Ocultar", "Hide")} aria-label={L("Ocultar", "Hide")} onClick={abre(false)}><Icon name="close" /></button>
       </div>
       {S.texto
         ? <div className="notas-lat-texto" tabIndex={0}>{/\.txt$/i.test(S.nombre) ? S.texto : md(S.texto)}</div>

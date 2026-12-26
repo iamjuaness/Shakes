@@ -9,6 +9,7 @@ import { Asistente, PASOS } from "./asistente";
 import { Escrito, Escritura } from "./escritura";
 import { CLASES, type Clase, type Idioma, PRESETS, type Palabra, RASGOS, type Rasgo, cambiar, completarGramatica, dialectoAlAzar, flexiones, generar, glifo, lexicoCompleto, nuevoIdioma, palabraDe, sentidos, sonidos } from "./logica";
 import { GRAMATICALES, claseDe, conGramatica, traducir } from "./traductor";
+import { Empty } from "../../../src/ui/States";
 
 const EN_CLASE: Record<Clase, string> = { sustantivo: "noun", verbo: "verb", adjetivo: "adjective", pronombre: "pronoun", "partícula": "particle", otro: "other" };
 const NOMBRE_RASGO: Record<Rasgo, [string, string]> = {
@@ -65,9 +66,9 @@ function Panel({ host }: { host: ToolHost }) {
 
   const cabecera = (
     <Cabecera items={idiomas} actual={i} onSelect={(id) => { setSel(id); setMuestra([]); setVer(""); setDialecto(""); }} onChange={guardar} crear={(id, n) => completar(nuevoIdioma(id, n))}
-      textos={{ nuevo: L("+ Idioma", "+ Language"), pedir: L("Nombre del idioma", "Language name"), borrar: L("Borrar idioma", "Delete language"), nombre: L("Nombre del idioma", "Language name"), confirmar: (n) => L(`¿Borrar el idioma «${n}» con todas sus palabras y letras?`, `Delete the language “${n}” with all its words and letters?`) }} />
+      textos={{ nuevo: L("+ Idioma", "+ Language"), pedir: L("Nombre del idioma", "Language name"), borrar: L("Borrar idioma", "Delete language"), nombre: L("Nombre del idioma", "Language name"), confirmar: (n) => L(`¿Borrar el idioma «${n}» con todas sus palabras y letras? No se puede deshacer.`, `Delete the language “${n}” with all its words and letters? You cannot undo this.`) }} />
   );
-  if (!i) return <div className="panel relato">{cabecera}<p className="empty">{L(`Crea un idioma completo a partir del idioma de tu libro (${idiomaBase}): sonidos, diccionario entero, gramática, letras, traductor y dialectos.`, `Create a complete language based on your book's language (${idiomaBase}): sounds, full dictionary, grammar, letters, translator and dialects.`)}</p></div>;
+  if (!i) return <div className="panel relato">{cabecera}<Empty icon="tools" text={L(`Crea un idioma completo a partir del idioma de tu libro (${idiomaBase}): sonidos, diccionario entero, gramática, letras, traductor y dialectos.`, `Create a complete language based on your book's language (${idiomaBase}): sounds, full dictionary, grammar, letters, translator and dialects.`)} /></div>;
 
   const incompleto = RASGOS.some((r) => !i.afijos.some((a) => a.rasgo === r || (r === "plural" && /plural/i.test(a.nombre)))) || sonidos(i).some((s) => !i.glifos?.[s]);
   const anadir = (p: Palabra[]) => poner({ lexico: [...i.lexico, ...p] });
@@ -100,7 +101,7 @@ function Panel({ host }: { host: ToolHost }) {
         <span className="muted">{L("Idioma base: ", "Base language: ")}{idiomaBase}{base ? L(` · ${base.lemas.length.toLocaleString()} palabras`, ` · ${base.lemas.length.toLocaleString()} words`) : error ? L(" · no se pudo cargar su diccionario (¿sin conexión?)", " · its dictionary could not be loaded (offline?)") : L(" · cargando diccionario…", " · loading dictionary…")}</span>
         <span className="spacer" />
         {incompleto && <button onClick={() => poner(completar(i))}>{L("Completar gramática y letras", "Complete grammar and letters")}</button>}
-        <button onClick={async () => { if (await confirmAsk(L("¿Crear otras palabras, afijos y letras para este idioma? Tus palabras fijadas se conservan.", "Create new words, affixes and letters for this language? Your pinned words stay."))) poner(completar({ ...i, semilla: (i.semilla ?? 0) + 1, afijos: i.afijos.filter((a) => !a.rasgo), glifos: undefined })); }}>{L("Regenerar idioma", "Regenerate language")}</button>
+        <button onClick={async () => { if (await confirmAsk(L("¿Crear otras palabras, afijos y letras para este idioma? Las de ahora se pierden; tus palabras fijadas se conservan.", "Create new words, affixes and letters for this language? The current ones are lost; your pinned words stay."), L("Regenerar idioma", "Regenerate language"))) poner(completar({ ...i, semilla: (i.semilla ?? 0) + 1, afijos: i.afijos.filter((a) => !a.rasgo), glifos: undefined })); }}>{L("Regenerar idioma", "Regenerate language")}</button>
       </div>
       <div className="row seg" role="tablist">
         {SECCIONES.map((s) => <button key={s} role="tab" aria-selected={s === seccion} className={s === seccion ? "on" : ""} onClick={() => { setSeccion(s); setFiltro(""); }}>{titulos[s]}</button>)}
@@ -112,7 +113,7 @@ function Panel({ host }: { host: ToolHost }) {
         <>
           <div className="row">
             <span className="muted">{L("Partir de un estilo:", "Start from a style:")}</span>
-            {Object.entries(PRESETS).map(([n, p]) => <button key={n} onClick={async () => { if (await confirmAsk(L(`¿Sustituir los sonidos por el estilo «${n}»? Cambian las palabras generadas; las fijadas se conservan.`, `Replace the sounds with the “${n}” style? Generated words change; pinned ones stay.`))) poner(p); }}>{n}</button>)}
+            {Object.entries(PRESETS).map(([n, p]) => <button key={n} onClick={async () => { if (await confirmAsk(L(`¿Sustituir los sonidos por el estilo «${n}»? Cambian las palabras generadas; las fijadas se conservan.`, `Replace the sounds with the “${n}” style? Generated words change; pinned ones stay.`), L("Sustituir", "Replace"))) poner(p); }}>{n}</button>)}
           </div>
           <div className="columnas">
             <Campo label={L("Consonantes (separadas por espacios; las primeras salen más)", "Consonants (space separated; first ones are more frequent)")} value={i.consonantes} onChange={(v) => poner({ consonantes: v })} />
@@ -245,7 +246,7 @@ function Panel({ host }: { host: ToolHost }) {
                   <textarea rows={6} aria-label={L("Cambios de sonido", "Sound changes")} value={d.reglas} onChange={(e) => cambiarD({ reglas: e.target.value })} />
                   <div className="row">
                     <button onClick={() => cambiarD({ reglas: dialectoAlAzar(i) })}>{L("Al azar", "Random")}</button>
-                    <button onClick={async () => { if (await confirmAsk(L(`¿Borrar «${d.nombre}»?`, `Delete “${d.nombre}”?`))) poner({ dialectos: i.dialectos!.filter((x) => x.id !== d.id) }); }}>{L("Borrar", "Delete")}</button>
+                    <button onClick={async () => { if (await confirmAsk(L(`¿Borrar el dialecto «${d.nombre}»? No se puede deshacer.`, `Delete the dialect “${d.nombre}”? You cannot undo this.`), L("Borrar", "Delete"))) poner({ dialectos: i.dialectos!.filter((x) => x.id !== d.id) }); }}>{L("Borrar", "Delete")}</button>
                   </div>
                   <small className="muted">{ejemplos.map((w) => `${w} → ${cambiar(i, w, d.reglas)}`).join(" · ")}</small>
                 </fieldset>

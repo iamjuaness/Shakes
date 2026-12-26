@@ -1,11 +1,11 @@
 import type { Manifiesto } from "../types.ts";
 
 export default {
-  api: 1, id: "resumen-escenas", version: "1.2.1", zona: "planificar",
+  api: 1, id: "resumen-escenas", version: "1.3.0", zona: "planificar",
   nombre: { es: "Resumen de escenas", en: "Scene summaries" },
   descripcion: {
-    es: "Rellena las sinopsis vacías del corcho con las primeras frases de cada escena.",
-    en: "Fills the empty synopses of the corkboard with the first sentences of each scene.",
+    es: "Rellena las sinopsis vacías de la escaleta con las primeras frases de cada escena.",
+    en: "Fills the empty synopses of the outline with the first sentences of each scene.",
   },
   permisos: ["leer", "texto"],
 } satisfies Manifiesto;

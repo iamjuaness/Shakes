@@ -3,11 +3,15 @@
 // Ejecutar: node src/flujo.test.ts
 import assert from "node:assert/strict";
 import { leerProyecto, serializar } from "./core/format/archivo.ts";
-import { comparar, montar } from "./revision.ts";
+import { Transform } from "@tiptap/pm/transform";
+import { doc, p as parrafo } from "./esquemaPrueba.ts";
+import { resolver, textoDoc } from "./registro.ts";
+import { comparar } from "./revision.ts";
 import { toDocxFiles, toEpubFiles } from "./export.ts";
 import { validarDocx, validarEpub } from "./validar.ts";
 import { controlPrevio } from "./publicacion.ts";
-import { toMarkdown, newProject, update, scenes } from "./tree.ts";
+import { newProject, update, scenes } from "./tree.ts";
+import { toMarkdown } from "./markdown.ts";
 
 // 1. Crear y escribir
 let p = newProject("book", "El faro");
@@ -25,10 +29,10 @@ assert.equal(abierto.value.project.file?.projectId, p.file?.projectId, "misma id
 
 // 3. Revisar: aceptar un cambio devuelve el texto nuevo; rechazarlo conserva el original
 const antes = "<p>Ana llegó al faro.</p><p>Nadie la esperaba.</p>";
-const despues = "<p>Ana llegó al faro.</p><p>Todos la esperaban.</p>";
-const piezas = comparar(antes, despues);
-assert.ok(montar(piezas, () => true).includes("Todos"), "aceptar");
-assert.ok(montar(piezas, () => false).includes("Nadie"), "rechazar no destruye el original");
+const revisado = comparar(doc(parrafo("Ana llegó al faro."), parrafo("Nadie la esperaba.")), doc(parrafo("Ana llegó al faro."), parrafo("Todos la esperaban.")), { autor: "Eva", fecha: "", de: "eva.docx", entrante: true });
+const decidido = (si: boolean) => textoDoc(resolver(new Transform(revisado.doc), si, new Map(revisado.cambios.map((c) => [c.id, c]))).doc);
+assert.equal(decidido(true), "Ana llegó al faro.\nTodos la esperaban.", "aceptar");
+assert.equal(decidido(false), "Ana llegó al faro.\nNadie la esperaba.", "rechazar no destruye el original");
 
 // 4. Exportar: control previo sin errores, y archivos válidos
 assert.equal(controlPrevio(p.book, "epub").some((x) => x.gravedad === "error"), false);

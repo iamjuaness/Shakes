@@ -7,11 +7,12 @@ import { snapshot, type Project } from "./tree";
 import { APP_VERSION, UpdateBar } from "./SettingsPanel";
 import { Update, checkUpdate } from "./update";
 import { isDark, useSettings, useSystemDark } from "./settings";
-import { enTauri } from "./tauriFs";
+import { enTauri, pintarFondo } from "./tauriFs";
 import { t } from "./i18n";
 import { DialogHost } from "./dialog";
 import { anotar } from "./diagnostico";
 import { Loading } from "./ui/States";
+import { useVersionNueva } from "./web/version";
 
 // El editor (TipTap y las herramientas) se carga al abrir un proyecto: la pantalla de inicio arranca antes.
 const App = lazy(() => import("./App"));
@@ -47,6 +48,7 @@ export default function Root({ inicial }: { inicial: Abierto | null }) {
   useLayoutEffect(() => { document.documentElement.dataset.density = settings.densidad; document.documentElement.style.setProperty("--ui-scale", String(settings.escala)); }, [settings.densidad, settings.escala]);
   // Escritorio: la barra de título de Windows sigue el mismo tema (null = el del sistema).
   useEffect(() => { if (enTauri()) import("@tauri-apps/api/window").then((m) => m.getCurrentWindow().setTheme(settings.theme === "auto" ? null : settings.theme)).catch((e) => anotar("tema", e)); }, [settings.theme]);
+  useEffect(() => { if (enTauri()) pintarFondo().catch((e) => anotar("tema", e)); }, [dark]);
   const [s, setS] = useState<(Abierto & { n: number }) | null>(inicial && { ...inicial, n: 0 });
   // App deja aquí cómo salir de su proyecto: lo guarda todo y responde si se puede seguir.
   const dejar = useRef<() => Promise<boolean>>(async () => true);
@@ -55,6 +57,14 @@ export default function Root({ inicial }: { inicial: Abierto | null }) {
   const [hidden, setHidden] = useState(false);
   const [notes, setNotes] = useState(false);
   useEffect(() => { if (settings.checkUpdates && enTauri()) checkUpdate(APP_VERSION).then(setUpdate).catch((e) => anotar("actualizar", e)); }, [settings.checkUpdates]); // sin red: en silencio
+  const nueva = useVersionNueva(), [luego, setLuego] = useState(false); // the web version (NUC-06)
+  const web = nueva && !luego && (
+    <div className="updatebar" role="status">
+      <span>{t("up.web")}</span><span className="spacer" />
+      <button className="on" onClick={nueva}>{t("up.web.recargar")}</button>
+      <button onClick={() => setLuego(true)}>{t("up.later")}</button>
+    </div>
+  );
   const bar = update && !hidden && (
     <>
       <UpdateBar update={update} onHide={() => setHidden(true)} onNotes={() => setNotes((v) => !v)} />
@@ -95,7 +105,7 @@ export default function Root({ inicial }: { inicial: Abierto | null }) {
   }
   const alCerrar = () => { const id = activo(); if (id) soltar(id); activar(null); setS(null); };
   return <>
-    {bar}
+    {bar}{web}
     <DialogHost />
     {(!s || creating) && <Welcome update={update} onUpdate={setUpdate} onCancel={s ? () => setCreating(false) : undefined} onOpen={abrir} onOpenLocal={abrirGuardado} />}
     {s && <div style={{ display: creating ? "none" : "contents" }}>

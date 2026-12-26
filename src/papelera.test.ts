@@ -1,7 +1,8 @@
 // Ejecutar: node src/papelera.test.ts
 import assert from "node:assert/strict";
 import { cuadrar, devolver, leerPapelera, tirar, tirarFicha, vaciar } from "./papelera.ts";
-import { coincidencias, newProject, scenes, toMarkdown, totalWords, type Node, type Project } from "./tree.ts";
+import { coincidencias, newProject, scenes, totalWords, type Node, type Project } from "./tree.ts";
+import { toMarkdown } from "./markdown.ts";
 
 const cap = (id: string): Node => ({ id, kind: "chapter", title: id, content: `<p>texto ${id}</p>`, children: [] });
 const parte = (id: string, ...children: Node[]): Node => ({ id, kind: "part", title: id, children });

@@ -1,7 +1,8 @@
 // Run: node src/tramos.test.ts
 import assert from "node:assert/strict";
 import { cambiarEscena, conIds, nombreCompleto, nombreTramo, tramoDe, tramos, tramosDe } from "./tramos.ts";
-import { mismoArbol, toMarkdown, type Node } from "./tree.ts";
+import { mismoArbol, type Node } from "./tree.ts";
+import { toMarkdown } from "./markdown.ts";
 
 const cap = (content: string, mas: Partial<Node> = {}): Node => ({ id: "c", kind: "chapter", title: "Uno", content, children: [], ...mas });
 

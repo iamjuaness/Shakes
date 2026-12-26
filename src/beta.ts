@@ -13,7 +13,7 @@ export interface ComentarioBeta extends Comentario { tipo?: TipoBeta; lector?: b
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 // Notas al pie como superíndice con su texto al pasar el ratón; imágenes y tablas tal cual.
-const limpiar = (html: string) => html.replace(/<span[^>]*data-pie="([^"]*)"[^>]*>(?:<\/span>)?/g, (_, n) => { let x = n; try { x = decodeURIComponent(n); } catch { /* nota con % suelto */ } return `<sup title="${esc(x)}">*</sup>`; });
+const limpiar = (html: string) => html.replace(/<span[^>]*data-pie="([^"]*)"[^>]*>(?:<\/span>)?/g, (_, n) => { let x = n; try { x = decodeURIComponent(n); } catch { /* nota con % suelto */ } return `<sup title="${esc(x.replace(/[\u0002\u0003]/g, ""))}">*</sup>`; });
 
 const TX = {
   es: { nombre: "Tu nombre", hola: "Gracias por leer. Selecciona cualquier frase para reaccionar o comentar. Al final de cada capítulo puedes dejar tu opinión.", gusta: "Me gusta", confuso: "Confuso", aburre: "Aburrido", paro: "Aquí dejé de leer", comentar: "Comentar…", pide: "Tu comentario", general: "¿Qué te pareció este capítulo?", enviar: "Descargar mis comentarios", envia: "Descarga el archivo y envíaselo a quien escribió el libro.", n: "comentarios", n1: "comentario", borrar: "Quitar", indice: "Capítulos", falta: "Escribe tu nombre arriba antes de descargar." },

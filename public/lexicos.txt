@@ -1,0 +1,34 @@
+Shakes: sources and licences of the lexicons
+============================================
+
+The files lexico-*.bin say what each word form can be (noun, verb, gender, number, person).
+The script scripts/lexico.mjs of the Shakes source code makes them from the works below.
+Shakes changed the data: it kept one set of bits for each form, and removed the lemmas.
+Each file keeps the licence of its source.
+
+lexico-es.bin   Spanish
+  Source: Spanish dictionary tools, Jaume Ortola and contributors
+  https://github.com/jaumeortola/spanish-dict-tools (commit 56fda6b)
+  Licence: GNU LGPL 2.1. https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+
+lexico-pt.bin   Portuguese
+  Source: Portuguese POS dictionary, LanguageTool and contributors
+  https://github.com/languagetool-org/portuguese-pos-dict (commit aa4805b)
+  Licence: GNU LGPL 2.1. https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+
+lexico-fr.bin   French
+  Source: French POS dictionary, LanguageTool and contributors
+  https://github.com/languagetool-org/french-pos-dict (commit ff11b57)
+  Licence: CC BY-SA 4.0. https://creativecommons.org/licenses/by-sa/4.0/
+
+lexico-de.bin   German
+  Source: German POS dictionary, LanguageTool and contributors
+  https://github.com/languagetool-org/german-pos-dict (commit a0d7adc)
+  Licence: CC BY-SA 4.0. https://creativecommons.org/licenses/by-sa/4.0/
+
+lexico-en.bin   English
+  Source: the word list and the marks of the package dictionary-en
+  https://github.com/wooorm/dictionaries
+  Licence: MIT AND BSD
+
+The sentences that measure the rules (corpus-lengua/) are original work of Shakes.

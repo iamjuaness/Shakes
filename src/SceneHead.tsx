@@ -3,13 +3,14 @@ import { STATUSES } from "./tree";
 import type { Mencion } from "./menciones";
 import type { DatosEscena } from "./escena";
 import { MetaEscena } from "./MetaEscena";
+import { CabezaForma, type PropsCabeza } from "./formas/CabezaForma";
 import { Crumbs } from "./ui/PageHeader";
 import type { Crumb } from "./ui/PageHeader";
 import { t } from "./i18n";
 
 // The head of the open chapter. It is on the page, above the text, so it scrolls away while you write.
-export function SceneHead({ node, ext, crumbs, cards, mentions, onPatch, onMeta, onCard, onContext, onWrite }: {
-  node: Node; ext: Project["ext"]; crumbs: Crumb[]; cards: Card[]; mentions: Mencion[];
+export function SceneHead({ node, cursor, ext, crumbs, cards, mentions, forma, onPatch, onMeta, onCard, onContext, onWrite }: {
+  node: Node; cursor?: string; ext: Project["ext"]; crumbs: Crumb[]; cards: Card[]; mentions: Mencion[]; forma: Pick<PropsCabeza, "obra" | "formato" | "lang" | "metrica" | "onNuevaFicha">;
   onPatch: (patch: Partial<Node>) => void; onMeta: (patch: Partial<DatosEscena>, escena: string) => void; onCard: (id: string) => void; onContext: () => void; onWrite: () => void;
 }) {
   return (
@@ -28,7 +29,8 @@ export function SceneHead({ node, ext, crumbs, cards, mentions, onPatch, onMeta,
           {mentions.filter((m) => m.ambigua).map(({ card }) => <button key={card.id} className="chip warnchip" title={t("men.confirmar")} onClick={onContext}>{card.name} ?</button>)}
         </div>}
       </div>
-      <MetaEscena key={node.id} capitulo={node} cards={cards} ext={ext} onChange={onMeta} onPatch={onPatch} />
+      <CabezaForma key={`f${node.id}`} {...forma} {...{ node, cards, ext, onMeta }} />
+      <MetaEscena key={node.id} capitulo={node} cursor={cursor} cards={cards} ext={ext} onChange={onMeta} onPatch={onPatch} />
     </header>
   );
 }

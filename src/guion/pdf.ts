@@ -4,6 +4,7 @@
 // portada sin número y número arriba a la derecha («2.») desde la segunda página. Test: node plugins/herramientas/herramientas.test.ts
 import { scenes } from "../tree.ts";
 import type { Node } from "../tree.ts";
+import { elenco } from "./desglose.ts";
 import { MAYUS, fg, lineas, type Elem, type FormatoGuion, type Papel } from "./guion.ts";
 
 const PT = 72, LH = 12, CW = 7.2; // puntos por pulgada, alto de línea, ancho de un carácter de Courier 12
@@ -94,6 +95,18 @@ export function guionPdf(obra: Node, papel: Papel = "letter", lang = "es"): Uint
   const pag = () => paginas[paginas.length - 1];
   const libre = () => porPagina - pag().length;
   const nueva = () => paginas.push([]);
+  // The cast (FMT-05), if the user described someone: it has its own page before the text.
+  const dichos = obra.meta?.reparto ?? {}, voces = Object.values(dichos).some((d) => d.trim()) ? elenco(obra).voces : [];
+  if (voces.some((v) => dichos[v.nombre]?.trim())) {
+    const linea = (e: Elem, l: Linea) => { if (!libre()) nueva(); pag().push({ e, l }); };
+    linea("heading", [{ t: g === "audio" ? (en ? "VOICES" : "VOCES") : en ? "CHARACTERS" : "PERSONAJES", b: true }]);
+    for (const v of voces) {
+      if (libre() > 1) pag().push(null);
+      linea("heading", [{ t: v.nombre, b: false }]);
+      for (const l of cortar((dichos[v.nombre] ?? "").split(/(\s+)/).filter(Boolean).map((t) => ({ t, b: false })), 45)) linea("action", l.map((x) => (g === "theatre" ? { ...x, i: true } : x)));
+    }
+    nueva();
+  }
   bloques.forEach((b, i) => {
     const sig = bloques[i + 1];
     const blanco = pag().length ? ANTES[b.e] : 0;

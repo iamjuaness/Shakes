@@ -1,5 +1,6 @@
 // Historial de versiones sin texto repetido (SEG-07): cada texto se guarda una vez y las versiones lo citan por su número.
 // Test: node src/core/format/historial.test.ts
+import { t } from "../../i18n.ts";
 import type { Card, Node, Version } from "../../tree.ts";
 
 type NodoGuardado = Omit<Node, "content" | "children"> & { content?: number; children: NodoGuardado[] };
@@ -18,7 +19,7 @@ export function empaquetar(versions: Version[]): Historial {
 export function desempaquetar(x: any): Version[] {
   if (x === undefined || x === null) return [];
   if (Array.isArray(x)) return x;
-  if (x.formato !== 1 || !Array.isArray(x.textos) || !Array.isArray(x.versiones)) throw new Error("El historial de versiones no se puede leer.");
+  if (x.formato !== 1 || !Array.isArray(x.textos) || !Array.isArray(x.versiones)) throw new Error(t("arc.historial"));
   const nodo = ({ content, children, ...n }: NodoGuardado): Node => ({ ...n, ...(content === undefined ? {} : { content: x.textos[content] ?? "" }), children: (children ?? []).map(nodo) });
   const ficha = (c: FichaGuardada) => (typeof c?.imagen === "number" ? { ...c, imagen: x.textos[c.imagen] } : c) as Card;
   return x.versiones.map((v: VersionGuardada) => ({ ...v, book: nodo(v.book), ...(Array.isArray(v.cards) ? { cards: v.cards.map(ficha) } : {}) }) as Version);

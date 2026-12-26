@@ -1,8 +1,9 @@
 // Ejecutar: node src/publicacion.test.ts
 import assert from "node:assert/strict";
-import { PERFILES_BASE, controlPrevio, guardarPerfil, leerPerfiles, perfilesPara, quitarPerfil } from "./publicacion.ts";
+import { setLang } from "./i18n.ts";
+import { PERFILES_BASE, controlDiseno, controlPrevio, isbnValido, lineaDe, ordenados, guardarPerfil, leerPerfiles, perfilesPara, quitarPerfil } from "./publicacion.ts";
 import { FORMATOS, sampleBook, update, type Formato } from "./tree.ts";
-import { PREAJUSTES } from "./maqueta/ajustes.ts";
+import { PREAJUSTES, ajustesDe } from "./maqueta/ajustes.ts";
 
 // perfiles
 assert.deepEqual(leerPerfiles(undefined), []);
@@ -29,5 +30,20 @@ const vacia = update(b, sid, (n) => ({ ...n, content: "" }));
 assert.ok(controlPrevio({ ...vacia, children: [vacia.children[0]] }, "pdf").some((x) => x.id === "sin-texto" && x.gravedad === "error"));
 const img = update(b, sid, (n) => ({ ...n, content: '<p>x</p><img src="a.png"><img src="b.png" alt="ok">' }));
 assert.match(controlPrevio(img, "pdf").find((x) => x.id === "sin-alt")!.mensaje, /1 imagen/);
-assert.match(controlPrevio(img, "pdf", true).find((x) => x.id === "sin-alt")!.mensaje, /without alt/);
+setLang("en");
+assert.match(controlPrevio(img, "pdf").find((x) => x.id === "sin-alt")!.mensaje, /without alt/);
+setLang("es");
+// MAQ-11: the pages, the recorded changes, the pictures and the ISBN
+assert.deepEqual(["978-84-376-0494-7", "84-376-0494-X", "978-84-376-0494-8", "123"].map(isbnValido), [true, true, false, false]);
+const cambio = update(b, sid, (n) => ({ ...n, content: '<p>x <ins data-r="n0">y</ins></p>' }));
+assert.equal(controlPrevio(cambio, "epub").find((x) => x.id === "revision")?.nodoId, sid);
+assert.ok(!controlPrevio(cambio, "docx").some((x) => x.id === "revision"), "Word asks for the changes");
+assert.equal(controlPrevio(img, "epub").filter((x) => x.id === "imagen" && x.gravedad === "error").length, 2);
+const fallos = [{ que: "fuera", nodo: sid, dato: "tabla" }, { que: "glifo", dato: "漢" }, { que: "glifo", dato: "字" }, { que: "pobre", nodo: sid, dato: "Mapa" }] as const;
+const d = controlDiseno(b, ajustesDe({ int: 5, isbn: "978-84-376-0494-8" }), "ja", { paginas: 200, fallos: [...fallos] });
+assert.deepEqual(d.map((x) => [x.id, x.gravedad]), [["isbn", "aviso"], ["rotulos", "aviso"], ["fuera", "error"], ["glifo", "error"], ["ppp", "aviso"], ["margen-int", "aviso"]]);
+assert.match(d[3].mensaje, /漢 字/);
+assert.deepEqual(d.map((x) => [x.lugar, x.nodoId, x.sitio]), [["maqueta", undefined, undefined], ["maqueta", undefined, undefined], [undefined, sid, undefined], ["maqueta", undefined, undefined], [undefined, sid, 'img[alt="Mapa"]'], ["maqueta", undefined, undefined]]);
+assert.deepEqual([ordenados(d).map((x) => x.id).slice(0, 3), lineaDe(d[2]).grave, lineaDe(d[2]).ir], [["fuera", "glifo", "isbn"], true, true], "the errors first");
+assert.deepEqual([controlPrevio(img, "epub").find((x) => x.id === "sin-alt")!.sitio, controlPrevio(cambio, "epub").find((x) => x.id === "revision")!.sitio], ['img[alt=""]', "[data-r],[data-rf],[data-rp]"]);
 console.log("publicacion ok");

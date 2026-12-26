@@ -75,7 +75,8 @@
   --s4: calc(1.143rem * var(--density));
   --s5: calc(1.714rem * var(--density));
   --s6: calc(2.286rem * var(--density));
-  --control: calc(2.143rem * var(--density)); /* 30 px: height of buttons and fields */
+  --target: 24px; /* the smallest size of what you press (INT-02). It does not follow the size of the interface */
+  --control: max(var(--target), calc(2.143rem * var(--density))); /* 30 px: height of buttons and fields */
   --page-pad: var(--s6);
   --page-w: 62rem; /* the readable width of a page; a module can change it */
   --panel-w: 21.5rem;
@@ -122,5 +123,16 @@
 :root[data-density="comfortable"] { --density: 1.2; }
 :root[data-density="compact"] { --density: 0.82; }
 /* A finger needs 44 px. */
-@media (pointer: coarse) { :root { --control: max(44px, calc(2.143rem * var(--density))); } }
+@media (pointer: coarse) { :root { --target: 44px; } }
 @media (max-width: 760px) { :root { --page-pad: var(--s4); } }
+/* High contrast of Windows: the values are the colours of the system. The browser does not change a drawing in SVG, but the drawing reads these.
+   A theme writes its values in the element, so these must win. */
+@media (forced-colors: active) {
+  :root {
+    --bg: Canvas !important; --panel: Canvas !important; --surface: Canvas !important;
+    --text: CanvasText !important; --muted: CanvasText !important; --line: CanvasText !important; --control-line: ButtonText !important;
+    --accent: Highlight !important; --accent-soft: Canvas !important; --on-accent: HighlightText !important;
+    --success: CanvasText !important; --warning: CanvasText !important; --danger: CanvasText !important; --info: CanvasText !important;
+    --mark-find: Mark; --mark-find-text: MarkText;
+  }
+}

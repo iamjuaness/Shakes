@@ -1,16 +1,19 @@
 // Pestaña «Cambios»: revisar una versión anterior o lo que devuelve un lector, cambio a cambio, y los comentarios.
-import { useState, type ReactNode } from "react";
-import { abrirRevision, cambios, decidir, piezasDe } from "./revision";
-import type { Comentario, Revision } from "./revision";
+import { useMemo, useState } from "react";
+import { anadirCapitulo, comparaciones, dejarComparacion, leerNuevos, pendientesDe, type Alcance } from "./cambios";
+import { confirmAsk } from "./dialog";
+import type { Comentario } from "./revision";
 import { leerParaRevisar } from "./importing";
-import { newNode, scenes, snapshot, update } from "./tree";
+import { motivo } from "./limites";
+import { scenes, update } from "./tree";
 import type { Node, Project } from "./tree";
 import { anclarLibro, quitarAncla, sinAncla } from "./anclas";
-import { CambiosRegistrados } from "./CambiosRegistrados";
+import { CambiosRegistrados, Historial } from "./CambiosRegistrados";
 import { getLang, t } from "./i18n";
 import { ICONO, TIPOS, aComentarios, htmlLectores, leerRespuesta, resumen } from "./beta";
 import type { ComentarioBeta } from "./beta";
 import { guardar } from "./comun/guardar";
+import { resolverCitas } from "./investigacion/citas";
 
 // Varios archivos a la vez (las respuestas de todos los lectores).
 const elegirVarios = (accept: string) => new Promise<File[]>((res) => {
@@ -21,11 +24,14 @@ const elegirVarios = (accept: string) => new Promise<File[]>((res) => {
   i.click();
 });
 
-const MAX = 150; // cambios a la vista por capítulo: los siguientes salen al resolver estos
-
 // `obra`: el libro que se reparte a los lectores beta (en una saga, el actual).
-export function RevisionPanel({ project, obra, setProject, onOpen, children }: { children?: ReactNode; project: Project; obra: Node; setProject: (f: (p: Project) => Project) => void; onOpen: (id: string) => void }) {
-  const r: Revision | undefined = project.ext?.revision;
+interface Props {
+  project: Project; obra: Node; lang: string; setProject: (f: (p: Project) => Project) => void; onOpen: (id: string) => void; onAviso: (m: string) => void;
+  estructura: (nombre: string, f: (p: Project) => Project) => Project; // a change of the book with its step to undo
+  decidir: (acepta: boolean, a: Alcance) => void;
+  comparar: (libro: Node, c: { nombre: string; entrante: boolean; parcial?: boolean }) => Project;
+}
+export function RevisionPanel({ project, obra, lang, setProject, estructura, decidir, comparar, onOpen, onAviso }: Props) {
   const comentarios: Comentario[] = project.ext?.comentarios ?? [];
   const [version, setVersion] = useState("");
   const [error, setError] = useState("");
@@ -37,42 +43,30 @@ export function RevisionPanel({ project, obra, setProject, onOpen, children }: {
   // A comment from a file has only its quote. The app looks for it one time and puts the anchor in the text (COM-01).
   const conComentarios = (p: Project, mas: Comentario[]) => ({ ...ext(p, { comentarios: [...(p.ext?.comentarios ?? []), ...mas] }), book: anclarLibro(p.book, mas) });
 
+  const pendientes = useMemo(() => pendientesDe(project), [project.book, project.ext?.revisiones]); // eslint-disable-line react-hooks/exhaustive-deps
+  const abiertas = comparaciones(project, pendientes), nuevos = leerNuevos(project.ext);
   // Antes de empezar se guarda una versión: siempre se puede volver.
-  const empezar = (sesion: Revision, mas: Comentario[] = []) => setProject((p) => conComentarios(ext(snapshot(p, t("rev.snap"), true), { revision: sesion }), mas));
-  function conVersion() {
+  async function empezar(libro: Node, c: { nombre: string; entrante: boolean; parcial?: boolean }) {
+    if (pendientes.length && !(await confirmAsk(t("rev.hayPend", { l: "\n• " + pendientes.slice(0, 10).map((x) => x.nombre).join("\n• ") + (pendientes.length > 10 ? "\n…" : "") }), t("rev.seguir")))) return false;
+    const x = pendientesDe(comparar(libro, c)), n = x.reduce((k, y) => k + y.lista.length, 0);
+    onAviso(n ? t("rev.hecho", { n, c: x.length }) : t("rev.iguales", { n: c.nombre }));
+    return true;
+  }
+  async function conVersion() {
     const v = project.versions.find((x) => x.id === version) ?? project.versions[0];
-    if (v) empezar(abrirRevision(project.book, v.book, v.label, false));
+    if (v) await empezar(v.book, { nombre: v.label || t("ver.noName"), entrante: false });
   }
   async function conArchivo() {
     setError("");
     try {
       const f = await leerParaRevisar();
-      if (!f) return;
-      const sesion = abrirRevision(project.book, f.libro, f.nombre, true, f.sinTablas);
+      if (!f || !(await empezar(f.libro, { nombre: f.nombre, entrante: true, parcial: f.sinTablas }))) return;
       const por = (titulo: string) => capitulos.find((c) => c.title.trim().toLowerCase() === titulo.trim().toLowerCase()) ?? capitulos.find((c) => (c.content ?? "").includes(titulo));
-      const nuevos = f.comentarios.map((c): Comentario => ({ id: crypto.randomUUID(), cap: (por(c.capitulo) ?? capitulos.find((x) => (x.content ?? "").includes(c.cita)) ?? capitulos[0])?.id ?? "", cita: c.cita, texto: c.texto, autor: c.autor, fecha: new Date().toISOString() }));
-      empezar(sesion, nuevos);
-    } catch { setError(t("imp.bad")); }
+      const suyos = f.comentarios.map((c): Comentario => ({ id: c.id, cap: (por(c.capitulo) ?? capitulos.find((x) => (x.content ?? "").includes(c.cita)) ?? capitulos[0])?.id ?? "", cita: c.cita, texto: c.texto, autor: c.autor, fecha: c.fecha || new Date().toISOString(), ...(c.hecho ? { hecho: true } : {}) }));
+      if (suyos.length) setProject((p) => conComentarios(p, suyos));
+    } catch (e) { setError(motivo(e, t("imp.bad"))); }
   }
 
-  function resolver(cap: Node, acepta: boolean, id?: number) {
-    setProject((p) => {
-      const sesion: Revision = p.ext!.revision;
-      const actual = scenes(p.book).find((s) => s.scene.id === cap.id)?.scene;
-      if (!actual) return p;
-      const x = decidir(sesion, piezasDe(sesion, cap.id, actual.content ?? ""), acepta, id);
-      return ext({ ...p, book: update(p.book, cap.id, (n) => ({ ...n, content: x.mio })) }, { revision: { ...sesion, otro: { ...sesion.otro, [cap.id]: x.otro } } });
-    });
-  }
-  const quitarNuevo = (i: number, anadir: boolean) => setProject((p) => {
-    const sesion: Revision = p.ext!.revision, n = sesion.nuevos[i];
-    const cap = { ...newNode("chapter", 0), title: n.titulo, content: n.html };
-    const libro = !anadir ? p.book : p.book.kind === "book" ? { ...p.book, children: [...p.book.children, cap] } : { ...p.book, children: p.book.children.map((b, k, a) => (k === a.length - 1 ? { ...b, children: [...b.children, cap] } : b)) };
-    return ext({ ...p, book: libro }, { revision: { ...sesion, nuevos: sesion.nuevos.filter((_, k) => k !== i) } });
-  });
-
-  const pendientes = r ? capitulos.map((c) => ({ c, lista: cambios(piezasDe(r, c.id, c.content ?? "")) })).filter((x) => x.lista.length) : [];
-  const total = pendientes.reduce((n, x) => n + x.lista.length, 0);
   // Sin ancla: el texto marcado ya no está en su capítulo. Se conserva y se avisa; nunca se borra solo.
   const huerfano = (c: Comentario) => sinAncla(c, capitulos.find((x) => x.id === c.cap)?.content);
   const visibles = comentarios.filter((c) => (hechos || !c.hecho) && (!lector || c.autor === lector));
@@ -81,7 +75,7 @@ export function RevisionPanel({ project, obra, setProject, onOpen, children }: {
   const porCapitulo = beta.some((c) => c.lector) ? resumen(beta, obra).filter((x) => x.n) : [];
 
   async function copiaLectores() {
-    const n = await guardar(`${obra.title} - ${t("beta.archivo")}.html`, htmlLectores(obra, getLang(), obra.meta?.author ?? ""), "text/html");
+    const n = await guardar(`${obra.title} - ${t("beta.archivo")}.html`, htmlLectores(resolverCitas(obra, project.ext, lang, false), getLang(), obra.meta?.author ?? ""), "text/html");
     if (n) setAviso(t("beta.creada", { n }));
   }
   async function cargarRespuestas() {
@@ -106,63 +100,33 @@ export function RevisionPanel({ project, obra, setProject, onOpen, children }: {
   return (
     <div className="panel revision">
       <h2>{t("rev.titulo")}</h2>
-      {!r ? (
-        <>
-          <p className="muted">{t("rev.ayuda")}</p>
-          <div className="row">
-            <button className="on" onClick={conArchivo}>{t("rev.archivo")}</button>
-          </div>
-          {project.versions.length > 0 && (
-            <div className="row">
-              <label>{t("rev.version")} <select value={version} onChange={(e) => setVersion(e.target.value)}>
-                {project.versions.map((v) => <option key={v.id} value={v.id}>{v.label} · {new Date(v.at).toLocaleString(getLang())}</option>)}
-              </select></label>
-              <button onClick={conVersion}>{t("rev.comparar")}</button>
-            </div>
-          )}
-          {error && <p role="alert">{error}</p>}
-        </>
-      ) : (
-        <>
-          <div className="row">
-            <strong>{t(r.entrante ? "rev.de" : "rev.desde", { n: r.nombre })}</strong>
-            <span className="muted">{t("rev.pendientes", { n: total })}</span>
-            <span className="spacer" />
-            <button onClick={() => setProject((p) => { const { revision: _, ...resto } = p.ext ?? {}; return { ...p, ext: resto }; })}>{t("rev.terminar")}</button>
-          </div>
-          {!total && !r.nuevos.length && <p className="ok">{t("rev.nada")}</p>}
-          {r.nuevos.map((n, i) => (
-            <div key={i} className="cambio">
-              <p>{t("rev.capNuevo", { n: n.titulo })}</p>
-              <div className="row"><button className="on" onClick={() => quitarNuevo(i, true)}>{t("rev.anadir")}</button><button onClick={() => quitarNuevo(i, false)}>{t("rev.descartar")}</button></div>
-            </div>
-          ))}
-          {pendientes.map(({ c, lista }, k) => (
-            <details key={c.id} open={k === 0}>
-              <summary>{c.nombre} · {lista.length}</summary>
-              <div className="row">
-                <button onClick={() => resolver(c, true)}>{t("rev.todoSi")}</button>
-                <button onClick={() => resolver(c, false)}>{t("rev.todoNo")}</button>
-                <button onClick={() => onOpen(c.id)}>{t("rev.abrir")}</button>
-              </div>
-              {lista.slice(0, MAX).map((x) => (
-                <div key={x.id} className="cambio">
-                  <p>…{x.previo}{x.antes && <del>{x.antes}</del>}{x.antes && x.despues ? " " : ""}{x.despues && <ins>{x.despues}</ins>}{x.siguiente}…</p>
-                  <div className="row">
-                    <button onClick={() => resolver(c, true, x.id)}>{t("rev.aceptar")}</button>
-                    <button onClick={() => resolver(c, false, x.id)}>✕ {t("rev.rechazar")}</button>
-                  </div>
-                </div>
-              ))}
-              {lista.length > MAX && <p className="muted">{t("rev.mas", { n: lista.length - MAX })}</p>}
-            </details>
-          ))}
-        </>
-      )}
+      <p className="muted">{t("rev.ayuda")}</p>
+      <div className="row">
+        <button className="on" onClick={conArchivo}>{t("rev.archivo")}</button>
+        {project.versions.length > 0 && <>
+          <label>{t("rev.version")} <select value={version} onChange={(e) => setVersion(e.target.value)}>
+            {project.versions.map((v) => <option key={v.id} value={v.id}>{v.label} · {new Date(v.at).toLocaleString(getLang())}</option>)}
+          </select></label>
+          <button onClick={() => void conVersion()}>{t("rev.comparar")}</button>
+        </>}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {abiertas.map((nombre) => (
+        <div key={nombre} className="row">
+          <strong>{t("rev.con", { n: nombre })}</strong>
+          <span className="spacer" />
+          <button title={t("rev.dejarAyuda")} onClick={() => estructura(t("des.dejar", { n: nombre }), (p) => dejarComparacion(p, nombre))}>{t("rev.dejar")}</button>
+        </div>
+      ))}
+      {nuevos.map((n, i) => (
+        <div key={i} className="cambio">
+          <p>{t("rev.capNuevo", { n: n.titulo })}</p>
+          <div className="row"><button className="on" onClick={() => estructura(t("des.anadir", { t: n.titulo }), (p) => anadirCapitulo(p, i, true))}>{t("rev.anadir")}</button><button onClick={() => setProject((p) => anadirCapitulo(p, i, false))}>{t("rev.descartar")}</button></div>
+        </div>
+      ))}
 
-      <CambiosRegistrados project={project} setProject={setProject} onOpen={onOpen} />
-
-      {children}
+      <CambiosRegistrados project={project} setProject={setProject} decidir={decidir} onOpen={onOpen} />
+      <Historial project={project} onOpen={onOpen} onAviso={onAviso} />
 
       <h2>{t("beta.titulo")}</h2>
       <p className="muted">{t("beta.ayuda")}</p>

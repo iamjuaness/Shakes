@@ -4,23 +4,24 @@
 // corpus/importar: Word, Markdown y texto. Puedes copiar ahí tus propios archivos: la prueba no los modifica.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
+import { createServer } from "vite";
 import { ancla, quitarAncla } from "../src/anclas.ts";
 import { leerProyecto, serializar } from "../src/core/format/archivo.ts";
 import { rescatar } from "../src/core/format/rescate.ts";
-import { analyze, books, dialogueShare, mentions, plainText, scenes, toMarkdown, totalWords } from "../src/tree.ts";
+import { analyze, books, dialogueShare, mentions, plainText, scenes, totalWords } from "../src/tree.ts";
+import { toMarkdown } from "../src/markdown.ts";
 import { printHtml, toDocxFiles, toEpubFiles, zip } from "../src/export.ts";
 import { toFountain, toLatex } from "../src/formatos.ts";
 import { validarDocx, validarEpub, validarPdf } from "../src/validar.ts";
 import { controlPrevio } from "../src/publicacion.ts";
 import { analizar } from "../src/reglas.ts";
 import { leerHistoria } from "../src/relato.ts";
-import { comparar, montar } from "../src/revision.ts";
 import { ajustesDe } from "../src/maqueta/ajustes.ts";
 import { componer } from "../src/maqueta/componer.ts";
 import { maquetaPdf } from "../src/maqueta/pdf.ts";
 import { leerFuente } from "../src/maqueta/fuentes.ts";
 import { guionPdf } from "../src/guion/pdf.ts";
-import { estructura, leerDocumento } from "../src/importar.ts";
+import { estructura, leerDocumento, mdBloques } from "../src/importar.ts";
 import { leerFecha } from "../src/fecha.ts";
 import { textoDe } from "../src/texto.ts";
 import { tramoDe, tramosDe } from "../src/tramos.ts";
@@ -53,6 +54,20 @@ const xmlMal = (files) => Object.entries(files).filter(([k]) => /\.(xml|xhtml|op
   return e ? [`${k}: ${e.textContent.replace(/\s+/g, " ").slice(0, 160)}`] : [];
 }).slice(0, 3).join(" | ");
 
+// The comparison uses the schema of the editor, and those files need Vite and a window.
+let vite;
+const revision = async () => {
+  globalThis.window ??= new JSDOM("").window; globalThis.document ??= window.document;
+  vite ??= await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", logLevel: "error" });
+  const [{ docDe, htmlDe }, { NUCLEO }, { comparar }, { resolver }, { Transform }] = await Promise.all([vite.ssrLoadModule("/src/marcas.ts"), vite.ssrLoadModule("/src/editorExtra.ts"), vite.ssrLoadModule("/src/revision.ts"), vite.ssrLoadModule("/src/registro.ts"), import("@tiptap/pm/transform")]);
+  return {
+    // Another word in one paragraph of each three, and the second paragraph goes to the end
+    cambiado: (html) => { let i = 0, movido = ""; return html.replace(/<p>([^<]*)<\/p>/g, (p, t) => { i++; if (i === 2) { movido = p; return ""; } return i % 3 ? p : `<p>${t.replace(/ \p{L}+/u, " otra")} y más</p>`; }) + movido; },
+    comparar: (a, b) => { const x = docDe(a, NUCLEO), y = docDe(b, NUCLEO); return { a: htmlDe(x), b: htmlDe(y), ...comparar(x, y, { autor: "", fecha: "", de: "v", entrante: true }) }; },
+    volver: (x, si) => htmlDe(resolver(new Transform(x.doc), si, new Map(x.cambios.map((c) => [c.id, c]))).doc),
+  };
+};
+
 // QA-03: what the migration to the format 3 must not lose. `viejo`: the file before, `p`: the project after.
 const NADA = "zzz una cita que no está en ningún capítulo";
 // Before 1.0, a chapter had its scenes as nodes. Now each one is a cut of the chapter, with the same id.
@@ -74,7 +89,8 @@ function conTrabajo(raw) {
 }
 function migracion(viejo, p) {
   const mal = [], unidos = conHojas(viejo.book ?? viejo), falla = (que, ...x) => { if (mal.length < 5) mal.push([que, ...x].join(" ")); }, igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const antes = nodosDe(viejo.book ?? viejo), todos = nodosDe(p.book), ahora = unidos ? antes.map((x) => todos.find((y) => y.id === x.id) ?? {}) : todos, coms = viejo.ext?.comentarios ?? [], tarjetas = viejo.cards ?? [];
+  // The app joins a letter and its accent (EDI-12), and it changes nothing else of the text.
+  const antes = nodosDe(viejo.book ?? viejo).map((x) => ({ ...x, title: x.title.normalize("NFC"), content: x.content?.normalize("NFC") })), todos = nodosDe(p.book), ahora = unidos ? antes.map((x) => todos.find((y) => y.id === x.id) ?? {}) : todos, coms = viejo.ext?.comentarios ?? [], tarjetas = viejo.cards ?? [];
   if (!unidos && !igual(antes.map((x) => [x.id, x.kind, x.title]), ahora.map((x) => [x.id, x.kind, x.title]))) falla("the tree is not the same");
   // Text: the HTML is the same one if we take out what the migration adds.
   const sin = (html) => coms.reduce((h, c) => quitarAncla(h, c.id), html ?? "").replace(/ data-escena="[^"]*"/g, "");
@@ -130,6 +146,17 @@ for (const [n, bytes] of lista("proyectos")) {
     const texto3 = await serializar(nuevo, 6, true), otra = await leerProyecto(texto3); // the second time, the file is a format 3 and nothing changes
     return JSON.parse(texto3).schemaVersion !== 3 ? "the file is not a format 3" : !otra.ok ? otra.error.message : ["book", "cards", "ext"].find((k) => JSON.stringify(otra.value.project[k]) !== JSON.stringify(nuevo[k])) ?? "";
   });
+  await prueba(n, "UNI-07: el borrador pasa a la app", async () => {
+    const base = raw.book ? raw : { book: raw }, borrador = { premisa: "Premisa", tema: "", final: "", ideas: [{ id: "qa-i", text: "Idea" }], beats: [{ id: "qa-b", name: "Beat", text: "" }], escenas: [{ id: "qa-e", title: "Pendiente", goal: "Meta", conflict: "", outcome: "", beat: "qa-b" }, { id: "qa-f", title: "Hecha", done: true }] };
+    const r = await leerProyecto(JSON.stringify({ ...base, ext: { ...base.ext, borrador } }));
+    if (!r.ok) return r.error.message;
+    const q = r.value.project, plano = (b) => nodosDe(b).map((x) => JSON.stringify([x.id, x.kind, x.title, x.content])), mias = new Set(plano(q.book)), id = "borrador-qa-e", nueva = nodosDe(q.book).find((x) => x.id === id);
+    if (plano(p.book).some((x) => !mias.has(x)) || mias.size !== new Set(plano(p.book)).size + (nueva ? 1 : 0)) return "a chapter that was there changes";
+    if (nueva ? nueva.escenas?.[id]?.objetivo !== "Meta" || q.ext.estructura.beats.at(-1).escenaId !== id : !q.ext.ideas.some((i) => i.texto.includes("Pendiente"))) return "the pending scene goes away";
+    if (q.ext.estructura.premisa !== "Premisa" || !q.ext.ideas.some((i) => i.id === "qa-i") || JSON.stringify(q.ext.legado.borrador) !== JSON.stringify(borrador)) return "a part of the draft goes away";
+    const otra = await leerProyecto(await serializar(q, 5, true));
+    return !otra.ok ? otra.error.message : JSON.stringify(otra.value.project.book) !== JSON.stringify(q.book) ? "the second time the book changes" : "";
+  });
   await prueba(n, "guardar y reabrir", async () => { const r = await leerProyecto(await serializar(p, 5, true)); return !r.ok ? r.error.message : JSON.stringify(r.value.project.book) !== JSON.stringify(p.book) ? "el libro cambia" : JSON.stringify(r.value.project.ext) !== JSON.stringify(p.ext) ? "ext cambia" : ""; });
   await prueba(n, "rescatar cortado al 50 %", async () => {
     const s = await serializar(p, 5, true), corte = s.slice(0, s.length / 2), completos = hojas.filter((h) => corte.includes(JSON.stringify(h)));
@@ -139,13 +166,16 @@ for (const [n, bytes] of lista("proyectos")) {
     return mal.length ? `faltan ${mal.length} de ${completos.length} capítulos` : "";
   });
   await prueba(n, "análisis", () => { mentions(p.book, "Irene"); analizar(p.book, p.cards, leerHistoria(p.ext)); analyze(plainText(p.book)); dialogueShare(p.book); });
-  await prueba(n, "comparar capítulos", () => { for (const h of hojas.slice(0, 5)) { const a = h.content ?? "", b = a.replace("Nadie", "Alguien"), z = comparar(a, b); if (montar(z, () => false) !== a || montar(z, () => true) !== b) return `«${h.title}» no se reconstruye igual`; } });
+  await prueba(n, "comparar capítulos", async () => {
+    const { cambiado, comparar, volver } = await revision();
+    for (const h of hojas.slice(0, 5)) { const a = h.content ?? "", b = cambiado(a), x = comparar(a, b); if (volver(x, false) !== x.a || volver(x, true) !== x.b) return `«${h.title}» no se reconstruye igual`; }
+  });
   const obras = books(p.book);
   for (const obra of [p.book, ...obras.filter((o) => o !== p.book)]) {
     const d = `${n}${obra === p.book ? "" : ` (${obra.title})`}`, lang = p.lang || "es", a = ajustesDe(p.ext?.maqueta?.[obra.id]), mias = palabras(scenes(obra).map((s) => s.scene.content ?? "").join(" ")), base = `corpus/salida/${n.replace(/\.shks$/, "")}${obra === p.book ? "" : "-" + (obras.indexOf(obra) + 1)}`;
     const guarda = async (ext, x) => writeFileSync(`${base}.${ext}`, x);
     await prueba(d, "control previo", () => void controlPrevio(obra, "epub"));
-    await prueba(d, "Markdown", () => { const md = toMarkdown(obra); void guarda("md", md); return faltan(mias, palabras(md.replace(/[*_]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;"))); });
+    await prueba(d, "Markdown", () => { const md = toMarkdown(obra); void guarda("md", md); return faltan(mias, palabras(mdBloques(md).map((b) => b.bloque ?? b.html ?? "").join(" "))); });
     await prueba(d, "HTML", () => { const h = printHtml(obra); void guarda("html", h); return faltan(mias, palabras(new DOMParser().parseFromString(h, "text/html").body.innerHTML)); });
     await prueba(d, "LaTeX y Fountain", async () => { await guarda("tex", toLatex(obra, lang)); await guarda("fountain", toFountain(obra)); });
     await prueba(d, "Word", async () => {
@@ -189,6 +219,17 @@ for (const [n, bytes] of lista("importar")) await prueba(`importar/${n}`, "leer"
   return e.length ? "" : "sin capítulos";
 });
 
+// What other programs put in the clipboard: «x.htm» is the real HTML, and «x.esperado.html» is what goes to the editor (EDI-10).
+if (existsSync("corpus/pegado")) {
+  globalThis.DOMParser = DOMParser;
+  const { limpiarPegado } = await import("../src/pegado.ts"), sinSaltos = (s) => s.replace(/\s*\n\s*/g, " ").trim();
+  for (const [n, bytes] of lista("pegado").filter(([n]) => n.endsWith(".htm"))) await prueba(`pegado/${n}`, "limpiar", async () => {
+    const sale = sinSaltos(limpiarPegado(bytes.toString("utf8")));
+    return sale === sinSaltos(readFileSync(`corpus/pegado/${n.replace(/\.htm$/, ".esperado.html")}`, "utf8")) ? "" : "sale otra cosa: " + sale.slice(0, 300);
+  });
+}
+
 if (lentos.length) console.log(`\nLentos (más de 1,5 s):\n  ${lentos.join("\n  ")}`);
 console.log(`\n${hechas} comprobaciones, ${fallos.length} fallos.`);
+await vite?.close();
 if (fallos.length) { console.error("  " + fallos.join("\n  ")); process.exit(1); }

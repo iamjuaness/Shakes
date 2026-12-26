@@ -116,4 +116,13 @@ const A = a.file!.projectId, B = b.file!.projectId;
   await l.repasar();
   assert.deepEqual((await l.lista()).map((x) => [x.projectId, x.palabras, x.pendiente]), [[A, 2, true]]);
 }
+{ // The PDFs of a project (INV-03) stay while its file can come back, and go when the user removes the project for good
+  const { m, l } = memoria();
+  await l.guardar(a);
+  m.set(`pdf:${A}:1`, "x"); m.set("pdf:otro:1", "y");
+  await l.quitar(A);
+  assert.ok(m.has(`pdf:${A}:1`));
+  await l.quitar(A, true);
+  assert.deepEqual([...m.keys()].filter((k) => k.startsWith("pdf:")), ["pdf:otro:1"]);
+}
 console.log("locales ok");

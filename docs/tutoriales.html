@@ -79,13 +79,15 @@
         <ul>
           <li>El botón <b>+</b> de cada elemento añade lo que toca: en un libro, <b>+Capítulo</b> o <b>+Parte</b>; en una parte, capítulos.</li>
           <li><b>Doble clic</b> o <kbd>F2</kbd> renombra. También puedes cambiar el título escribiendo directamente en el título, sobre el texto.</li>
-          <li><b>Arrastra</b> para mover, o usa <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>. <b>×</b> o <kbd>Supr</kbd> elimina (antes se guarda una copia).</li>
+          <li><b>Arrastra</b> para mover, o usa <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>. Una línea muestra dónde cae. También puedes arrastrar una escena a otro capítulo.</li>
+          <li>El botón <b>⋯</b> o el botón derecho abre el menú de la pieza: insertar antes o después, duplicar, unir con el siguiente, renombrar, mover y eliminar.</li>
+          <li>Elige varias piezas con <kbd>Ctrl</kbd>+clic, <kbd>Mayús</kbd>+clic o <kbd>Mayús</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>. <kbd>Supr</kbd> las lleva a la papelera y <kbd>Ctrl</kbd>+<kbd>Z</kbd> las devuelve.</li>
         </ul>
         <h3>El editor</h3>
         <ul>
-          <li>La barra de formato, sobre el texto, tiene negrita, cursiva, títulos, listas, cita y <b>⁂</b>: el <b>cambio de escena</b> dentro de un capítulo. Se exporta como «* * *».</li>
-          <li><b>Concentración</b> (grupo Vista) esconde todo menos el texto. <kbd>Esc</kbd> sale.</li>
-          <li><b>Resaltar</b>, en la barra del texto, enciende y apaga cada marca: ortografía, fichas, repeticiones, muletillas, estilo y comentarios. Cada espacio de trabajo recuerda las suyas. En <b>Borrador</b>, al principio solo se marca la ortografía.</li>
+          <li>La barra de formato, sobre el texto, tiene negrita, cursiva, subrayado, tachado, títulos, listas, cita, enlace y <b>⁂</b>: el <b>cambio de escena</b> dentro de un capítulo. Se exporta como «* * *».</li>
+          <li><b>Vista → Concentración</b> esconde todo menos el texto. <kbd>Esc</kbd> sale.</li>
+          <li><b>Resaltar</b>, en la barra del texto, enciende y apaga cada marca: ortografía, gramática, estilo, repeticiones, muletillas, fichas y comentarios. Haz clic en una marca para ver el motivo y las propuestas. Cada espacio de trabajo recuerda las suyas. En <b>Borrador</b>, al principio solo se marca la ortografía.</li>
           <li>En <b>Ajustes → Escritura</b> eliges el tamaño del texto y el ancho de la columna.</li>
           <li>Al abrir un proyecto, Shakes te lleva a lo último que estabas escribiendo.</li>
         </ul>
@@ -98,22 +100,43 @@
         <p>El corrector usa el <b>idioma del libro</b>, no el de la interfaz: puedes tener Shakes en español y escribir una novela en francés.</p>
         <ul>
           <li>Cambia el idioma del libro en <b>Proyecto → Idioma del texto</b>.</li>
-          <li>Español e inglés vienen incluidos. Los demás (unos 90, con variantes regionales) se descargan la primera vez y después funcionan sin conexión.</li>
-          <li>Haz <b>clic en una palabra subrayada</b> para ver sugerencias o <b>Añadir al diccionario</b>. Los nombres de tus fichas nunca se marcan.</li>
+          <li>Español, inglés, portugués, francés y alemán vienen incluidos. Los demás (unos 85, con variantes regionales) se descargan la primera vez. Shakes comprueba cada uno, y después funcionan sin conexión.</li>
+          <li>Haz <b>clic en una palabra subrayada</b> para ver sugerencias, <b>Añadir al diccionario</b> o <b>Añadir a la obra</b>. El diccionario vale para todos tus proyectos. Lo que añades a la obra viaja con su archivo. Los nombres de tus fichas nunca se marcan.</li>
+          <li>Mira y edita tu diccionario en <b>Ajustes → Escritura</b>. También puedes importarlo o exportarlo como <code>.txt</code>.</li>
           <li>Desactívalo en <b>Ajustes → Escritura</b>. El idioma de la interfaz se cambia en <b>Ajustes → General</b>.</li>
         </ul>
-        <p>Las reglas de estilo, repeticiones y diálogo automático son de español: solo se activan si el libro está en español.</p>
+        <h3>Comillas, rayas y espacios</h3>
+        <ul>
+          <li>Al escribir, Shakes pone los signos del idioma del libro. En español, <code>"</code> da « », <code>--</code> da — y <code>...</code> da …</li>
+          <li>Pulsa <kbd>Ctrl</kbd>+<kbd>Z</kbd> justo después para volver a lo que tecleaste.</li>
+          <li>Cambia los signos en <b>Editar → Revisión editorial → Hoja de estilo</b>. Apágalo en <b>Ajustes → Escritura</b>.</li>
+          <li>Corrige el texto que ya tienes con <b>Más → Operaciones en el texto…</b></li>
+          <li><b>Más → Insertar carácter</b> tiene espacios duros, guiones y símbolos. <b>Resaltar → Caracteres ocultos</b> los muestra.</li>
+        </ul>
+        <p>La gramática, el estilo y las muletillas tienen reglas para español, inglés, portugués, francés y alemán. Los demás idiomas revisan la tipografía, las palabras dobles y las repeticiones.</p>
       </section>
 
       <section id="estructura">
         <h2>5. Estructura y planificación</h2>
         <ul>
-          <li><b>Estructura…</b> (grupo Insertar) añade a tu libro las partes y capítulos de una estructura clásica: Tres actos, Viaje del héroe, Save the Cat, Siete puntos…</li>
-          <li><b>Corcho</b>: una tarjeta por capítulo con su sinopsis, estado y palabras. Ideal para ver la historia entera.</li>
-          <li><b>Cronología</b>: escenas, acontecimientos y hechos del mundo por fecha. Cambia entre lista, mes y eras. Pulsa la fecha de una fila para cambiarla.</li>
-          <li><b>Escenas</b>: un separador (<b>* * *</b>) empieza una escena. El árbol muestra las escenas del capítulo abierto. Pulsa <kbd>F2</kbd> para darles título.</li>
+          <li><b>Proyecto → Añadir estructura…</b> añade a tu libro las partes y capítulos de una estructura clásica: Tres actos, Viaje del héroe, Save the Cat, Siete puntos…</li>
+          <li><b>Escaleta</b>: todas las escenas en <b>Tarjetas</b> o en <b>Tabla</b>. Pulsa una celda, o <kbd>Intro</kbd>, para editarla. Agrupa y filtra las escenas, o arrástralas para cambiar el orden del libro.</li>
+          <li><b>Plan y texto</b>, en Escaleta, compara los datos de cada escena con lo que escribiste. Un aviso es una posible diferencia: tú decides.</li>
+          <li><b>Cronología</b>: escenas, acontecimientos y hechos del mundo por fecha. Cambia entre lista, mes y eras. Pulsa la fecha de una fila para cambiarla. En <b>Viajes</b>, escribe las horas entre dos lugares: Shakes avisa si un personaje llega antes de lo posible.</li>
+          <li><b>Escenas</b>: un separador (<b>* * *</b>) empieza una escena. El árbol muestra las escenas del capítulo abierto. Pulsa <kbd>F2</kbd> para darles título. <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>Intro</kbd> divide el capítulo en el cursor.</li>
           <li>Cada capítulo tiene <b>Estado</b> (borrador, revisada, final), fecha y meta. El estado está bajo el título; la fecha y la meta, en <b>Datos de la escena</b>.</li>
-          <li>La herramienta <b>Borrador de historia</b> (enciéndela en <b>Herramientas</b>) te guía: premisa, lluvia de ideas, beats y un tablero de escenas que pasan al manuscrito con un clic.</li>
+          <li><b>Planificar → Estructura</b> te guía antes de escribir: premisa, tema, final, beats y preguntas para encontrar ideas. <b>Pasar a escena</b> crea el capítulo de un beat.</li>
+        </ul>
+        <h3>Fuentes, notas y citas</h3>
+        <p><b>Precaución.</b> Shakes sigue las reglas generales de cada estilo. Repasa la bibliografía con el manual del estilo antes de entregar.</p>
+        <ul>
+          <li><b>Planificar → Fuentes</b> guarda los libros, artículos y páginas que usas. Pulsa <b>Nueva fuente</b>, o <b>Importar…</b> para abrir un archivo de Zotero o de otro gestor (<code>.bib</code>, <code>.ris</code> o <code>.json</code>).</li>
+          <li><b>Buscar DOI…</b> completa la fuente con los datos de Crossref. Envía el DOI y nada de tu texto.</li>
+          <li><b>Citar</b>: pon el cursor en el texto y pulsa <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>. Elige la fuente y escribe la página. Haz clic en una cita para cambiarla o quitarla.</li>
+          <li>Elige el <b>estilo de cita</b> y el sitio de la <b>bibliografía</b> arriba, en la misma página. Cambian todas las citas. La bibliografía sale sola en el libro exportado, con las fuentes que citas.</li>
+          <li><b>Notas</b>: guarda una cita textual, una paráfrasis o una idea con su fuente y su página. <b>Insertar</b> la pone en el cursor. El panel <b>Contexto</b> muestra las notas del capítulo.</li>
+          <li><b>PDF</b>: adjunta uno a cada fuente. Escribe en la nota la página del archivo, que puede no ser la del libro. El PDF no va dentro del <code>.shks</code>. Para llevarlo a otro equipo, usa <b>Archivo → Exportar copia completa…</b>.</li>
+          <li><b>Control</b> reúne las citas a una fuente borrada, las citas textuales sin fuente o sin página y las fuentes sin citar. Pulsa una fila para ir al texto.</li>
         </ul>
       </section>
 
@@ -173,34 +196,56 @@
           <li><b>Autocompletar</b>: en un personaje, escribe las primeras letras. La barra lateral muestra «Intro → ANA» y al pulsar <kbd>Intro</kbd> se completa.</li>
           <li><b>Teatro</b>: acotaciones en cursiva y apartes. <b>Cómic</b>: viñeta, descripción, diálogo, cartela y onomatopeya. <b>Radio</b>: voz, sonido y música.</li>
           <li><b>Herramientas → Guion</b> abre el desglose: escenas, quién habla en cada una, páginas y minutos aproximados (1 página ≈ 1 minuto).</li>
+          <li>Cada tipo añade su vista. <b>Cine</b>: escenas por lugar y momento. <b>Teatro</b>: parlamentos y palabras por personaje y acto. <b>Cómic</b>: palabras por viñeta, con un aviso si pasan de 35. <b>Radio</b>: sonidos, músicas y duración.</li>
+          <li>Escribe la descripción de un personaje en la tabla <b>Reparto</b>. El PDF añade esa lista después de la portada.</li>
+          <li>En <b>Radio</b>, escribe cuánto dura un sonido para sumarlo: «Lluvia (10 s)».</li>
           <li><b>Archivo ▾ → Exportar a → Guion (PDF)…</b> genera el PDF con formato de industria (Courier 12, márgenes y sangrías estándar, páginas numeradas) en papel Carta o A4. Para el cine también hay <b>Fountain</b>.</li>
         </ul>
       </section>
 
       <section id="formatos">
-        <h2>10. Poesía, diario y cartas</h2>
+        <h2>10. Poesía, ensayo, diario, cartas y cuento</h2>
         <ul>
           <li><b>Poemario</b>: cada pieza es un poema. <kbd>Intro</kbd> empieza un verso nuevo; <kbd>Intro</kbd> dos veces, una estrofa.</li>
-          <li><b>Diario</b>: cada entrada nueva lleva la fecha del día como título.</li>
-          <li><b>Novela epistolar</b>: cada pieza es una carta.</li>
-          <li><b>Ensayo</b>, <b>Artículos</b> y <b>Cuento</b>: capítulos, artículos o secciones, con títulos y citas.</li>
+          <li><b>Medida y rima</b>: el margen muestra las sílabas y la letra de cada verso, como «11 A». Haz clic en el arco de una sinalefa para romperla, y otra vez para unirla. Escribe una diéresis («rüido») para separar dos vocales de una palabra.</li>
+          <li>La medida es completa en español, portugués y francés. En inglés y alemán es una estimación. Para quitarla, usa <b>Resaltar → Métrica de los versos</b>.</li>
+          <li><b>Ensayo</b> y <b>Artículos</b>: abre <b>Planificar → Argumento</b>. Escribe la tesis y añade afirmaciones, evidencias y objeciones. Elige la fuente de cada evidencia. Shakes avisa de una afirmación sin evidencia y de una evidencia sin fuente.</li>
+          <li>Para unir una evidencia con tu texto, selecciona primero la frase en el editor. Después elige <b>En el texto → Lo que seleccionaste</b>.</li>
+          <li><b>Diario</b>: cada entrada nueva lleva la fecha del día. Cámbiala en la cabecera. <b>Planificar → Cronología</b> muestra los días sin entrada y las entradas fuera de orden.</li>
+          <li><b>Novela epistolar</b>: cada pieza es una carta. En su cabecera pones quién la escribe, a quién, desde dónde, la fecha y a qué carta responde. <b>Planificar → Correspondencia</b> reúne las cartas de cada pareja.</li>
+          <li><b>Cuento</b>: en <b>Planificar → Convocatoria</b> pones el mínimo y el máximo de palabras. La tabla compara cada parte de tu cuento con una plantilla.</li>
           <li>Para cambiar el tipo de una obra ya creada, haz clic en su nombre (la raíz del árbol) y elige <b>Tipo de obra</b>. Ahí también pones autor, año, sinopsis y portada.</li>
         </ul>
       </section>
 
       <section id="sagas">
         <h2>11. Sagas y universos</h2>
-        <p>Con <b>Proyecto → Convertir en saga</b>, tu libro pasa a ser el primero de una saga. Después puedes convertirla en universo para tener varias sagas y libros sueltos. Todos comparten las fichas. El botón <b>Ámbito</b> decide si el corcho, la línea, las estadísticas y la exportación usan el libro actual o todo.</p>
+        <p>Con <b>Proyecto → Convertir en saga</b>, tu libro pasa a ser el primero de una saga. Después puedes convertirla en universo para tener varias sagas y libros sueltos. Todos comparten las fichas. El botón <b>Ámbito</b> decide si la escaleta, la cronología, las estadísticas y la exportación usan el libro actual o todo.</p>
       </section>
 
       <section id="revisar">
         <h2>12. Revisar</h2>
         <ul>
           <li><b>Estadísticas</b>: progreso diario, palabras, frases, legibilidad, porcentaje de diálogo y palabras más repetidas, del libro y del capítulo.</li>
-          <li><b>Repeticiones y muletillas</b>: subrayan una palabra repetida cerca. Haz clic para ver sinónimos o quitar la muletilla.</li>
-          <li><b>Buscar</b> (<kbd>Ctrl</kbd>+<kbd>F</kbd>): se abre un panel a la derecha con las coincidencias de todo el libro, resaltadas en el texto. <kbd>Intro</kbd> salta a la siguiente. <b>Reemplazar</b> (<kbd>Ctrl</kbd>+<kbd>H</kbd>) cambia una o todas, con copia previa.</li>
-          <li><b>Registro de cambios</b>: pulsa el lápiz de la barra de formato. Lo nuevo sale subrayado y lo borrado sigue a la vista, tachado. En <b>Cambios</b> aceptas o rechazas cada cambio.</li>
-          <li>En <b>Herramientas</b> puedes encender revisiones extra, como el linter de estilo o los arcos de personaje.</li>
+          <li><b>Revisión editorial</b>, en el modo <b>Editar</b>, revisa el libro en tu equipo, sin IA. Tiene seis vistas:
+            <ul>
+              <li><b>Informe</b>: frases, párrafos, ritmo, vocabulario, diálogo y legibilidad de cada capítulo, y qué mirar primero.</li>
+              <li><b>Correcciones</b>: cada hallazgo con su motivo, su sitio y sus propuestas. Pulsa una propuesta para aplicarla. <b>Ignorar</b> vale solo aquí, en el capítulo o en toda la obra.</li>
+              <li><b>Voces</b>: cuánto y cómo habla cada personaje.</li>
+              <li><b>Paso a paso</b>: seis pasadas, de la estructura a las comas, con la que toca abierta.</li>
+              <li><b>Reglas y perfiles</b>: enciende, apaga o cambia la gravedad de cada regla. Elige Borrador, Narrativa, Académico o Periodístico, o guarda un perfil tuyo.</li>
+              <li><b>Hoja de estilo</b>: términos con su definición, grafías, mayúsculas, comillas, rayas y números de tu obra. Puedes copiarla a otro proyecto.</li>
+            </ul>
+          </li>
+          <li><b>Repeticiones y muletillas</b> se subrayan en el texto. Haz clic para ver sinónimos o quitar la muletilla.</li>
+          <li><b>Buscar</b> (<kbd>Ctrl</kbd>+<kbd>F</kbd>): se abre un panel a la derecha con las coincidencias de todo el libro, resaltadas en el texto. <kbd>Intro</kbd> salta a la siguiente. <b>Reemplazar</b> (<kbd>Ctrl</kbd>+<kbd>H</kbd>) cambia una o todas, con copia previa. Puedes buscar en el libro, en el capítulo o en la parte seleccionada, y solo en los diálogos o solo en la narración.</li>
+          <li><b>Expresión regular</b>, en el mismo panel, busca una forma y no una palabra. <code>\d+</code> encuentra números. En el texto nuevo, <code>$1</code> es el primer grupo.</li>
+          <li><b>Operaciones en el texto</b>, en el menú <b>Más</b> de la barra: corrige comillas, espacios dobles, párrafos vacíos, líneas cortadas y mayúsculas. Ves los cambios antes de aceptarlos, y Shakes guarda una versión previa.</li>
+          <li><b>Registro de cambios</b>: pulsa el lápiz de la barra de formato. Lo nuevo sale subrayado y lo borrado sigue a la vista, tachado. <kbd>F7</kbd> va al cambio siguiente y <kbd>Mayús</kbd>+<kbd>F7</kbd> al anterior. Haz clic en un cambio para aceptarlo o rechazarlo.</li>
+          <li><b>Cómo se ve el texto revisado</b>: en la barra de la revisión, elige <b>Con marcas</b>, <b>Final</b> u <b>Original</b>. Las dos últimas son solo para leer.</li>
+          <li><b>Editar → Cambios</b> reúne los cambios de todo el libro. Puedes ver los de un autor y resolverlos a la vez; antes se guarda una versión. El <b>Historial de decisiones</b> guarda lo que aceptaste y lo que rechazaste.</li>
+          <li><b>Comparar con una versión</b>: en <b>Editar → Cambios</b>, elige la versión y pulsa <b>Revisar cambios desde esta versión</b>. Las diferencias quedan marcadas en tu texto. <b>Dejar la comparación</b> las quita.</li>
+          <li>En <b>Herramientas</b> puedes encender revisiones extra, como los arcos de personaje.</li>
           <li><b>Historia</b> reúne las tramas en una línea de tiempo y los avisos de continuidad: edades, ojos, pelo, lugares y fechas.</li>
         </ul>
       </section>
@@ -212,20 +257,29 @@
           <li><b>Versiones</b>: <b>Guardar versión</b> hace una foto de tu obra. Puedes <b>Comparar</b> qué cambió y <b>Restaurar</b>; antes se guarda una copia del estado actual.</li>
           <li>Además se hacen copias automáticas cada 10 minutos (configurable en Ajustes) y antes de borrar, reemplazar o restaurar.</li>
           <li>El <code>.shks</code> es un archivo JSON abierto: puedes copiarlo, llevarlo a otro equipo o guardarlo en tu nube.</li>
+          <li><b>Dónde están tus datos</b>: en tu equipo. Lo que escribes está en el almacenamiento de la app, o en el de tu navegador si usas la web. El <code>.shks</code> y las copias están en las carpetas que eliges.</li>
+          <li><b>Nada de eso está cifrado</b>. Quien use tu cuenta del equipo, o abra una copia, puede leerlo. Si compartes el equipo, usa una cuenta propia o un disco cifrado.</li>
+          <li><b>Privacidad</b>, en Ajustes, muestra cada conexión a internet y te deja apagarla. <b>Borrar todos los datos de este equipo</b> te ofrece antes una copia de todo. No borra tus archivos <code>.shks</code>.</li>
         </ul>
       </section>
 
       <section id="exportar">
         <h2>14. Exportar e importar</h2>
         <ul>
-          <li><b>Archivo ▾ → Exportar</b>: Markdown, Word (<code>.docx</code>), EPUB y PDF. Shakes te pregunta dónde guardar. Los títulos de escena no se exportan: los cambios de escena salen como «* * *».</li>
-          <li>La portada y los datos del libro (autor, año, sinopsis) se ponen haciendo clic en la raíz del árbol.</li>
-          <li><b>Archivo ▾ → Exportar a</b>: Word, EPUB, PDF, Markdown, HTML, LaTeX y Fountain. <b>Archivo ▾ → Importar desde</b> (Word o Markdown / texto) reconoce partes, capítulos y cambios de escena.</li>
-          <li>Pestaña <b>Maquetar</b>: elige el formato (novela, bolsillo, A5 o <b>manuscrito editorial</b>), ajusta letra, márgenes, capítulos, cabeceras y páginas extra, revisa la vista previa y pulsa <b>Guardar PDF</b>.</li>
-          <li><b>Para editar tú mismo</b>: abre <b>Editar → Mesa de edición</b> y sigue su <b>Revisión paso a paso</b>: 6 pasadas, de la estructura a las comas, con la que toca abierta.</li>
-          <li><b>Notas al pie, imágenes y tablas</b>: botones ¹, 🖼 y ▦ sobre el editor.</li>
-          <li><b>Lectores cero</b>: en <b>Editar → Cambios</b>, abre el archivo que te devuelven y acepta o rechaza cada cambio.</li>
-          <li><b>Cubierta</b>: en <b>Maquetar → Cubierta</b>, cuando el interior esté cerrado.</li>
+          <li><b>Archivo ▾ → Exportar</b>: Markdown, Word (<code>.docx</code>), EPUB y PDF. Shakes te pregunta dónde guardar. Puedes seguir escribiendo mientras se crea el archivo, o pulsar <b>Cancelar</b>. Los títulos de escena no se exportan: los cambios de escena salen como «* * *».</li>
+          <li>La portada y los datos del libro (autor, año, sinopsis) se ponen haciendo clic en la raíz del árbol. <b>Datos de la edición</b> tiene el ISBN, la editorial, la colección y los derechos.</li>
+          <li><b>Control previo</b>: antes de crear el archivo, Shakes te dice qué falta. Haz clic en una línea para ir a su sitio. Un error impide crear un EPUB o un PDF/X-4. Con un aviso puedes continuar.</li>
+          <li><b>Archivo ▾ → Exportar a</b>: Word, EPUB, PDF, Markdown, HTML, LaTeX y Fountain. <b>Archivo ▾ → Importar desde</b> (Word, Markdown / texto, página web o Fountain) reconoce partes, capítulos y cambios de escena. Un guion de Fountain solo entra en un proyecto de guion, en un universo o en un proyecto en blanco.</li>
+          <li><b>Word con cambios y comentarios</b>: si tu texto tiene cambios sin decidir, Shakes pregunta qué lleva el archivo. <b>Con los cambios y los comentarios</b> los manda a Word. Al importar un Word con revisiones, eliges <b>Conservar</b>, <b>Aceptar todas</b> o <b>Rechazar todas</b>.</li>
+          <li>Pestaña <b>Maquetar</b>: elige el formato (novela, bolsillo, A5 o <b>manuscrito editorial</b>), ajusta letra, márgenes, capítulos, cabeceras y páginas extra, revisa la vista previa y pulsa <b>Guardar PDF</b>. Word usa después el mismo diseño. <b>Notas</b> las pone al pie, al final de cada capítulo o al final del libro.</li>
+          <li><b>Páginas maestras y secciones</b>, en Maquetar: pulsa <b>Nueva maestra</b> y escribe qué va arriba y abajo. <code>{folio}</code>, <code>{obra}</code>, <code>{parte}</code>, <code>{capitulo}</code> y <code>{autor}</code> cambian solos. Pulsa <b>Nueva sección</b>, elige dónde empieza y qué maestra usa. Las maestras son solo del PDF.</li>
+          <li><b>Índice analítico</b>: selecciona una palabra y elige <b>Más → Marcar para el índice</b>. Una subentrada va detrás de «!»: <code>faro!historia</code>. En Maquetar, <b>Proponer entradas</b> marca los nombres de tus fichas. <b>Glosario</b>: escribe las definiciones en la hoja de estilo y actívalo en Maquetar.</li>
+          <li><b>PDF para imprenta</b>: en <b>Maquetar → PDF: pantalla o imprenta</b>, elige <b>Imprenta</b>. Escribe el sangrado que pide tu imprenta y añade su perfil de color (<code>.icc</code>). Sin perfil, el PDF sale normal. Pide siempre una prueba antes de imprimir.</li>
+          <li><b>Para editar tú mismo</b>: abre <b>Editar → Revisión editorial → Paso a paso</b>: 6 pasadas, de la estructura a las comas, con la que toca abierta.</li>
+          <li><b>Notas al pie, imágenes y tablas</b>: botones de la barra de formato. En una ventana estrecha están en el menú <b>Más</b>. En una nota, <kbd>Intro</kbd> añade una línea y <kbd>Ctrl</kbd>+<kbd>Intro</kbd> acepta. Haz clic en una imagen para ponerle descripción, pie, tamaño y sitio.</li>
+          <li><b>Salto de página</b> e <b>Idioma del texto</b> están en el menú <b>Más</b>. El corrector ortográfico no subraya una frase en otro idioma.</li>
+          <li><b>Lectores cero</b>: en <b>Editar → Cambios</b>, abre el archivo que te devuelven. Sus cambios quedan marcados en tu texto, y aceptas o rechazas cada uno.</li>
+          <li><b>Cubierta</b>: en <b>Maquetar → Cubierta</b>, cuando el interior esté cerrado. Shakes calcula el lomo. Escribe en <b>Lomo</b> el que te dé la imprenta.</li>
           <li><b>Copias de seguridad</b>: en Ajustes, elige una carpeta en otro disco o en la nube.</li>
           <li><b>Ctrl+K</b> busca cualquier acción, capítulo o ficha.</li>
         </ul>
@@ -233,13 +287,14 @@
 
       <section id="plugins">
         <h2>15. Herramientas</h2>
-        <p>Abre <b>Herramientas → Encender o apagar herramientas</b>. Cada una tiene un interruptor. Los datos de una herramienta apagada siguen en el proyecto. Ves las que sirven a tu tipo de obra; <b>Ver todas</b> muestra el resto. Algunas útiles: Máquina de escribir, Notas al margen, Notas laterales, Calendario, Mapa de lugares, Árbol genealógico, Sincronizar con Obsidian. <a href="plugins.html"><b>Guía de cada herramienta</b></a>, con qué hace y cómo se usa.</p>
+        <p>Abre <b>Herramientas → Encender o apagar herramientas</b>. Cada una tiene un interruptor. Los datos de una herramienta apagada siguen en el proyecto. Ves las que sirven a tu tipo de obra; <b>Ver todas</b> muestra el resto. Algunas útiles: Máquina de escribir, Notas laterales, Mapa de lugares, Árbol genealógico, Sincronizar con Obsidian. <a href="plugins.html"><b>Guía de cada herramienta</b></a>, con qué hace y cómo se usa.</p>
         <p>Si una herramienta falla, tu texto sigue. Pulsa <b>Reintentar</b> o <b>Apagar</b>. Tras dos fallos se apaga sola.</p>
-        <p>El descanso de 5 minutos cada 25 está en el menú <b>Proyecto</b>, bajo la sesión de escritura.</p>
+        <p>El descanso de 5 minutos cada 25 está en el menú <b>Vista</b>, bajo la sesión de escritura.</p>
       </section>
 
       <section id="atajos">
         <h2>16. Atajos de teclado</h2>
+        <p>Cambia un atajo en <b>Ajustes → Atajos</b>. Esta tabla muestra los de fábrica. Allí también puedes dar un atajo a una acción que no lo tiene.</p>
         <table>
           <caption class="nota">En Mac, usa <kbd>⌘</kbd> en lugar de <kbd>Ctrl</kbd>.</caption>
           <thead><tr><th>Atajo</th><th>Acción</th></tr></thead>
@@ -248,10 +303,23 @@
             <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Abrir</td></tr>
             <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>S</kbd></td><td>Guardar / Guardar como…</td></tr>
             <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> / <kbd>Ctrl</kbd>+<kbd>H</kbd></td><td>Buscar / reemplazar en todo el libro</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Buscar una acción, un capítulo o una ficha</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>I</kbd> / <kbd>Ctrl</kbd>+<kbd>U</kbd></td><td>Negrita / cursiva / subrayado</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>X</kbd></td><td>Tachado</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>1</kbd> / <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>2</kbd></td><td>Título / subtítulo</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>7</kbd> / <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>8</kbd></td><td>Lista numerada / lista</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>K</kbd></td><td>Cita / enlace</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>F</kbd> / <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>M</kbd></td><td>Nota al pie / comentar lo seleccionado</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd></td><td>Citar una fuente</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>V</kbd></td><td>Pegar solo el texto</td></tr>
+            <tr><td><kbd>F7</kbd> / <kbd>Mayús</kbd>+<kbd>F7</kbd></td><td>Cambio siguiente / anterior</td></tr>
             <tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>Ajustes</td></tr>
             <tr><td><kbd>Esc</kbd></td><td>Salir del modo concentración</td></tr>
             <tr><td><kbd>F2</kbd> / <kbd>Supr</kbd></td><td>Renombrar / eliminar en el árbol</td></tr>
-            <tr><td><kbd>Alt</kbd>+<kbd>↑</kbd> <kbd>↓</kbd></td><td>Mover en el árbol</td></tr>
+            <tr><td><kbd>Alt</kbd>+<kbd>↑</kbd> <kbd>↓</kbd></td><td>Mover en el árbol y en la escaleta</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>Intro</kbd></td><td>Dividir el capítulo en el cursor</td></tr>
+            <tr><td><kbd>Mayús</kbd>+<kbd>↑</kbd> <kbd>↓</kbd></td><td>Elegir varias piezas del árbol</td></tr>
+            <tr><td><kbd>Intro</kbd> / <kbd>Ctrl</kbd>+<kbd>Intro</kbd></td><td>Escaleta: editar la celda / abrir la escena</td></tr>
             <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></td><td>Navegar y plegar el árbol</td></tr>
             <tr><td><kbd>Tab</kbd> / <kbd>Mayús</kbd>+<kbd>Tab</kbd></td><td>Guion: cambiar elemento · Fichas automáticas: completar nombre</td></tr>
           </tbody>
@@ -279,7 +347,7 @@
   <footer>
     <div class="wrap">
       <span>Shakes · <a href="./">Inicio</a> · <a href="./#descargar">Descargar</a></span>
-      <span><a href="https://github.com/iamjuaness/Shakes/blob/master/CHANGELOG.md">Novedades</a> · <a href="https://github.com/iamjuaness/Shakes/issues">Sugerencias y errores</a></span>
+      <span><a href="https://github.com/iamjuaness/Shakes/blob/develop/CHANGELOG.md">Novedades</a> · <a href="https://github.com/iamjuaness/Shakes/issues">Sugerencias y errores</a></span>
     </div>
   </footer>
   <script src="web.js"></script>

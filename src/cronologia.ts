@@ -1,5 +1,5 @@
 // One chronology (CRO-01): the facts of the world, the events of Story and the scenes, in the order of the time of the book.
-// The data are in `project.ext.cronologia`. The tool `cronologia-mundo` uses the same ones, and its facts have only a year.
+// The data are in `project.ext.cronologia`. The facts of the old tool «Cronología del mundo» are there too, and they have only a year.
 // Test: node src/cronologia.test.ts
 import { porFecha, sanearFecha, textoAño, textoFecha, type Calendario, type Epocas, type FechaMundo } from "./fecha.ts";
 import { leerHistoria } from "./relato.ts";

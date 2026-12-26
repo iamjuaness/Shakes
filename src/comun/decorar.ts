@@ -3,7 +3,7 @@
 // Un sustituto vacío ("") significa quitar el tramo (con su coma/espacio sobrante).
 import { L } from "./idioma.ts";
 import { Extension } from "@tiptap/react";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -11,9 +11,9 @@ import { ask } from "../dialog";
 import { aprender, propiosDe } from "./sinonimos";
 
 // `learn`: palabra a la que el usuario puede enseñar sinónimos desde el menú (también cuando no hay ninguno).
-// `lazy`: sustitutos que se calculan solo al abrir el menú (caro de hacer para todos los tramos; puede ser asíncrono). `accion`: botón extra del menú (ej. añadir al diccionario).
+// `lazy`: sustitutos que se calculan solo al abrir el menú (caro de hacer para todos los tramos; puede ser asíncrono). `acciones`: botones extra del menú (ej. añadir al diccionario).
 // `attrs`: more HTML attributes for the mark.
-export interface Span { from: number; to: number; class: string; title?: string; attrs?: Record<string, string>; sug?: string[]; learn?: string; lazy?: () => string[] | Promise<string[]>; accion?: { label: string; run: () => void } }
+export interface Span { from: number; to: number; class: string; title?: string; attrs?: Record<string, string>; sug?: string[]; learn?: string; lazy?: () => string[] | Promise<string[]>; acciones?: { label: string; run: () => void }[] }
 
 const mayus = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
@@ -44,27 +44,46 @@ export function reemplazar(view: EditorView, from: number, to: number, rep: stri
 let abierto: HTMLElement | null = null;
 const cerrar = () => { abierto?.remove(); abierto = null; document.removeEventListener("mousedown", fuera, true); document.removeEventListener("keydown", tecla, true); };
 const fuera = (e: Event) => { if (abierto && !abierto.contains(e.target as Node)) cerrar(); };
-const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") cerrar(); };
-
-async function menu(view: EditorView, d: Decoration, key: PluginKey) {
+// Escape and a shortcut close it, and so does a letter in the text: the menu is over the lines that the user writes.
+const tecla = (e: KeyboardEvent) => { if (e.key === "Escape" || e.ctrlKey || e.metaKey || (e.target as HTMLElement).isContentEditable) cerrar(); };
+// The keyboard in the menu: the arrows go through it, and Escape and Tab go back to the text (INT-03).
+const enMenu = (view: EditorView, el: HTMLElement) => (e: KeyboardEvent) => {
+  const l = [...el.querySelectorAll("button")], i = l.indexOf(document.activeElement as HTMLButtonElement), n = l.length;
+  if (e.key === "ArrowDown") l[(i + 1) % n]?.focus(); else if (e.key === "ArrowUp") l[(i - 1 + n) % n]?.focus();
+  else if (e.key === "Escape" || e.key === "Tab") { cerrar(); view.focus(); } else return;
+  e.preventDefault();
+  e.stopPropagation();
+};
+// Puts `el` under a position of the text. There is one at a time.
+export function flotar(view: EditorView, el: HTMLElement, pos: number) {
   cerrar();
-  const { sug: fijos, msg, learn, lazy, accion } = d.spec as { sug: string[]; msg?: string; learn?: string; lazy?: Span["lazy"]; accion?: Span["accion"] };
+  el.classList.add("sug-menu");
+  const c = view.coordsAtPos(pos);
+  el.style.left = Math.max(8, Math.min(c.left, window.innerWidth - 260)) + "px";
+  el.style.top = c.bottom + 4 + "px";
+  document.body.appendChild(el);
+  abierto = el;
+  setTimeout(() => { document.addEventListener("mousedown", fuera, true); document.addEventListener("keydown", tecla, true); }, 0);
+}
+export { cerrar as cerrarFlotante };
+
+async function menu(view: EditorView, d: Decoration, key: PluginKey, conFoco = false) {
+  cerrar();
+  const { sug: fijos, msg, learn, lazy, acciones } = d.spec as { sug: string[]; msg?: string; learn?: string; lazy?: Span["lazy"]; acciones?: Span["acciones"] };
   const sug = lazy ? await lazy() : fijos;
   if (view.isDestroyed) return;
   const el = document.createElement("div");
-  el.className = "sug-menu";
   el.setAttribute("role", "menu");
   if (msg) { const p = document.createElement("p"); p.textContent = msg; el.appendChild(p); }
   for (const s of sug) {
     const b = document.createElement("button");
     b.type = "button";
-    b.setAttribute("role", "menuitem");
     b.textContent = s || L("Quitar", "Remove");
     if (!s) b.className = "quitar";
     b.onclick = () => { cerrar(); reemplazar(view, d.from, d.to, s); };
     el.appendChild(b);
   }
-  if (accion) {
+  for (const accion of acciones ?? []) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "quitar";
@@ -86,12 +105,11 @@ async function menu(view: EditorView, d: Decoration, key: PluginKey) {
     };
     el.appendChild(b);
   }
-  const c = view.coordsAtPos(d.from);
-  el.style.left = Math.min(c.left, window.innerWidth - 260) + "px";
-  el.style.top = c.bottom + 4 + "px";
-  document.body.appendChild(el);
-  abierto = el;
-  setTimeout(() => { document.addEventListener("mousedown", fuera, true); document.addEventListener("keydown", tecla, true); }, 0);
+  for (const b of el.querySelectorAll("button")) b.setAttribute("role", "menuitem");
+  el.onkeydown = enMenu(view, el);
+  el.oncontextmenu = (e) => e.preventDefault(); // the menu key also asks for the menu of the browser
+  flotar(view, el, d.from);
+  if (conFoco) el.querySelector("button")?.focus();
 }
 
 // The marks depend on data that is not in the text (cards, comments, language). When that data changes, this calculates them again.
@@ -101,6 +119,8 @@ const RECALCULAR = "decorar";
 // The marks that the user turned off in the menu «Resaltar» (UNI-08): they are not calculated. After a change: `recalcular`.
 let apagadas: ReadonlySet<string> = new Set();
 export const apagarMarcas = (nombres: Iterable<string>) => { apagadas = new Set(nombres); };
+export const apagada = (nombre: string) => apagadas.has(nombre);
+export const pideRecalcular = (tr: Transaction, nombre: string) => { const x = tr.getMeta(RECALCULAR); return x === true || x === nombre; };
 
 // `listo`: promesa (ej. carga de un diccionario) tras la cual hay que recalcular los subrayados.
 // `suscribir`: para fuentes asíncronas que van sabiendo más (corrector en un worker): llaman a `refrescar` y se redibuja; devuelve cómo darse de baja.
@@ -127,8 +147,8 @@ export const decorar = (name: string, spans: (text: string, previo: string) => S
           if (toca) {
             if (old) quitar.push(...old.find(pos + 1, end - 1));
             for (const s of spans(texto(node), texto(previo))) {
-              const act = !!(s.sug?.length || s.learn || s.lazy || s.accion);
-              add.push(Decoration.inline(pos + 1 + s.from, pos + 1 + s.to, { class: s.class + (act ? " sug" : ""), ...(s.title ? { title: s.title } : {}), ...s.attrs }, act ? { sug: s.sug ?? [], msg: s.title, learn: s.learn, lazy: s.lazy, accion: s.accion } : {}));
+              const act = !!(s.sug?.length || s.learn || s.lazy || s.acciones);
+              add.push(Decoration.inline(pos + 1 + s.from, pos + 1 + s.to, { class: s.class + (act ? " sug" : ""), ...(s.title ? { title: s.title } : {}), ...s.attrs }, act ? { sug: s.sug ?? [], msg: s.title, learn: s.learn, lazy: s.lazy, acciones: s.acciones } : {}));
             }
           }
           previo = node;
@@ -136,13 +156,13 @@ export const decorar = (name: string, spans: (text: string, previo: string) => S
         });
         return old ? old.remove(quitar).add(doc, add) : DecorationSet.create(doc, add);
       };
+      const conMenu = (view: EditorView, pos: number) => key.getState(view.state)?.find(pos, pos).find((x) => (x.spec as any).sug && x.from < pos + 1 && x.to >= pos);
       return [new Plugin({
         key,
         state: {
           init: (_, s) => build(s.doc),
           apply: (tr, old) => {
-            const pedido = tr.getMeta(RECALCULAR);
-            if (tr.getMeta(key) || pedido === true || pedido === name) return build(tr.doc);
+            if (tr.getMeta(key) || pideRecalcular(tr, name)) return build(tr.doc);
             if (!tr.docChanged) return old;
             let from = Infinity, to = -Infinity; // zona cambiada, en posiciones del documento nuevo
             tr.steps.forEach((s, i) => {
@@ -164,9 +184,15 @@ export const decorar = (name: string, spans: (text: string, previo: string) => S
         props: {
           decorations: (s) => key.getState(s),
           handleClick(view, pos) {
-            const d = key.getState(view.state)?.find(pos, pos).find((x) => (x.spec as any).sug && x.from < pos + 1 && x.to >= pos);
+            const d = conMenu(view, pos);
             if (d) void menu(view, d, key); // `fuera` closes the menu that was open
             return false;
+          },
+          // The menu key or Shift+F10, with the cursor on the mark: the same menu, and the focus goes to it (INT-03).
+          handleKeyDown(view, e) {
+            const d = e.key === "ContextMenu" || (e.shiftKey && e.key === "F10") ? conMenu(view, view.state.selection.from) : undefined;
+            if (d) { e.preventDefault(); void menu(view, d, key, true); }
+            return !!d;
           },
         },
       })];

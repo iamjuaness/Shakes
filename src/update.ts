@@ -1,6 +1,8 @@
 // Actualizaciones: consulta la última release de GitHub y la compara con la versión instalada. Sin dependencias de React.
 // Test: node src/update.test.ts
 import { anotar } from "./diagnostico.ts";
+import { abrirFuera } from "./enlaces.ts";
+import { t } from "./i18n.ts";
 
 const REPO = "iamjuaness/Shakes";
 export interface Update { version: string; notes: string; page: string; asset?: string }
@@ -29,7 +31,7 @@ export function parseRelease(r: any, current: string, mac = enMac()): Update | n
 export async function checkUpdate(current: string): Promise<Update | null> {
   const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
   if (r.status === 404) return null; // aún no hay releases
-  if (!r.ok) throw new Error(r.status === 403 ? "límite de GitHub, prueba en un rato" : `GitHub ${r.status}`);
+  if (!r.ok) throw new Error(r.status === 403 ? t("upd.limite") : `GitHub ${r.status}`);
   return parseRelease(await r.json(), current);
 }
 
@@ -42,9 +44,5 @@ export async function openUpdate(u: Update, confirmar?: () => Promise<boolean>) 
       if (firmada) { if (await confirmar()) await firmada.downloadAndInstall(); return; }
     } catch (e) { anotar("actualizar.instalar", e); /* actualizador sin activar o sin latest.json: descarga a mano */ }
   }
-  const url = u.asset ?? u.page;
-  try {
-    if ("__TAURI_INTERNALS__" in window) return await (await import("@tauri-apps/plugin-opener")).openUrl(url);
-  } catch (e) { anotar("actualizar.abrir", e); /* cae al respaldo */ }
-  window.open(url, "_blank", "noopener");
+  await abrirFuera(u.asset ?? u.page);
 }

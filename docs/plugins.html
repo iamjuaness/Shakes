@@ -30,7 +30,6 @@
         <li><a href="#escribir">Al escribir</a></li>
         <li><a href="#mundo">Personajes y mundo</a></li>
         <li><a href="#planificar">Planificar la historia</a></li>
-        <li><a href="#revisar">Revisar</a></li>
         <li><a href="#publicar">Publicar</a></li>
         <li><a href="#estructuras">Estructuras</a></li>
         <li><a href="#plantillas">Plantillas de escena</a></li>
@@ -57,7 +56,7 @@
           <li><span class="donde">Archivo</span> añade opciones en <b>Archivo → Exportar a</b>.</li>
           <li><span class="donde">Publicar</span> tiene pestaña propia en el modo <b>Publicar</b>.</li>
         </ul>
-        <div class="truco">Están encendidas al empezar: Fichas automáticas, Diálogo y comillas, Repeticiones, Notas al margen, Taller creativo, Mesa de edición y la estructura del Viaje del héroe. Guion se enciende solo si creas un guion.</div>
+        <div class="truco">Están encendidas al empezar: Fichas automáticas, Taller creativo y la estructura del Viaje del héroe. Guion se enciende solo si creas un guion.</div>
       </section>
 
       <section id="escribir">
@@ -72,31 +71,6 @@
             <li>Los nombres con ficha se resaltan en el texto (<b>Resaltar → Fichas</b>). Clic en uno para ver su ficha en un panel lateral sin salir del capítulo.</li>
             <li>Tiene en cuenta los <b>apodos</b> que pongas en la ficha (separados por comas).</li>
           </ul>
-        </div>
-
-        <div class="plug" id="dialogo-auto">
-          <h3>Diálogo y comillas <span class="donde">Editor</span></h3>
-          <p>Tipografía correcta sin pensar: al escribir <code>"</code> pone comillas latinas « » y al escribir <code>--</code> pone la raya de diálogo (—). Útil para novela en español, donde el diálogo va con raya.</p>
-        </div>
-
-        <div class="plug" id="repeticiones">
-          <h3>Repeticiones y muletillas <span class="donde">Editor</span></h3>
-          <p>Subraya palabras que se repiten demasiado cerca y muletillas («entonces», «de repente», «realmente»…). Plural y singular cuentan como la misma palabra; los nombres propios se ignoran.</p>
-          <ul>
-            <li>Pasa el ratón para ver a cuántas palabras está la repetición anterior.</li>
-            <li>Clic en la palabra: sinónimos de un tesauro de unas 21.000 palabras, ya en la misma forma (tiempo, género y número) y ordenados según encajen en la frase. Elige uno para sustituirla.</li>
-            <li>El menú <b>Resaltar</b>, en la barra del texto, enciende y apaga estas marcas. En <b>Borrador</b> están apagadas al principio.</li>
-          </ul>
-        </div>
-
-        <div class="plug" id="linter-estilo">
-          <h3>Linter de estilo <span class="donde">Editor</span></h3>
-          <p>Un corrector de estilo en vivo: adverbios en -mente, voz pasiva (también con participios irregulares), frases de más de 40 palabras, dequeísmo y queísmo, pleonasmos («subir arriba»), palabras vagas y errores tipográficos. Clic en un subrayado para ver el motivo y alternativas. Se enciende en <b>Resaltar → Estilo</b>.</p>
-        </div>
-
-        <div class="plug" id="notas-margen">
-          <h3>Notas al margen <span class="donde">Editor</span></h3>
-          <p>Notas para ti sobre un tramo del texto («revisar fecha», «¿demasiado largo?»). Selecciona el texto, añade la nota y queda marcada; todas se listan a la derecha. <b>Nunca salen en las exportaciones.</b></p>
         </div>
 
         <div class="plug" id="notas-laterales">
@@ -197,18 +171,6 @@
           </ul>
         </div>
 
-        <div class="plug" id="cronologia-mundo">
-          <h3>Cronología del mundo <span class="nuevo">Nuevo</span> <span class="donde">Menú Herramientas</span></h3>
-          <p>La historia de fondo, con años: lo que pasó siglos antes de la novela y lo que pasa durante. La página <b>Cronología</b> muestra estos hechos junto a tus escenas.</p>
-          <ol class="pasos">
-            <li>Escribe un año (puede ser negativo) y qué pasó, y pulsa <kbd>Intro</kbd>.</li>
-            <li>Crea <b>eras</b> con nombre y años («Edad de Hierro», de −500 a −1). Los hechos se agrupan solos en su era.</li>
-            <li>Pon tu calendario: la etiqueta de los años negativos y positivos («a. F.» y «d. F.»).</li>
-            <li>Vincula fichas a cada hecho (quién nació, quién luchó) y añade detalles.</li>
-            <li><b>Guardar como Markdown</b> exporta la cronología completa.</li>
-          </ol>
-        </div>
-
         <div class="plug" id="idiomas">
           <h3>Creador de idiomas <span class="donde">Menú Herramientas</span></h3>
           <p>Idiomas inventados completos, creados a partir del idioma de tu libro: sonidos y sílabas, un diccionario entero, gramática, letras propias, dialectos y cultura. El <b>traductor</b> pasa frases de tu idioma al inventado conjugando y reordenando las palabras. Fija las palabras que te gusten y vuelve a generar el resto.</p>
@@ -233,30 +195,14 @@
       <section id="planificar">
         <h2>4. Planificar la historia</h2>
 
-        <div class="plug" id="borrador">
-          <h3>Borrador de historia <span class="donde">Menú Herramientas</span></h3>
-          <p>De la idea suelta al índice, en cuatro pasos:</p>
-          <ol class="pasos">
-            <li><b>Núcleo</b>: premisa en una frase, tema y final soñado.</li>
-            <li><b>Lluvia de ideas</b> con preguntas que te empujan («¿qué pierde antes de ganar?»).</li>
-            <li><b>Beats</b> a partir de una plantilla (tres actos, Save the Cat, viaje del héroe).</li>
-            <li><b>Tablero de escenas</b>: objetivo, conflicto y desenlace. <b>Al manuscrito</b> crea el capítulo con esa sinopsis.</li>
-          </ol>
-        </div>
-
         <div class="plug" id="arcos-personaje">
           <h3>Arcos de personaje <span class="donde">Menú Herramientas</span></h3>
           <p>El cambio de cada personaje: tipo de arco (positivo, negativo, plano), momentos clave en el capítulo en que ocurren, curva de cambio y presencia por capítulo (según aparece su nombre). Avisa si un personaje desaparece mucho tiempo o nunca aparece.</p>
         </div>
 
-        <div class="plug" id="calendario">
-          <h3>Calendario <span class="donde">Menú Herramientas</span></h3>
-          <p>Vista mensual con las escenas que tienen una fecha completa. La página <b>Cronología</b> también muestra las demás. La fecha se pone en <b>Datos de la escena</b>, bajo el título del capítulo. Útil para ver huecos o días imposibles.</p>
-        </div>
-
         <div class="plug" id="resumen-escenas">
           <h3>Resumen de escenas <span class="donde">Menú Herramientas</span></h3>
-          <p><b>Rellenar sinopsis vacías del corcho</b> pone las primeras frases de cada capítulo como sinopsis en las tarjetas que no tienen. Un punto de partida para el corcho; no toca las que ya escribiste.</p>
+          <p><b>Rellenar sinopsis vacías de la escaleta</b> pone las primeras frases de cada capítulo y de cada escena como sinopsis en las que no tienen. Un punto de partida; no toca las que ya escribiste.</p>
         </div>
 
         <div class="plug" id="guion">
@@ -265,32 +211,16 @@
           <ul>
             <li><kbd>Tab</kbd> e <kbd>Intro</kbd> cambian entre encabezado, acción, personaje, acotación, diálogo y transición.</li>
             <li>Autocompleta los nombres de personaje y avisa de encabezados mal formados.</li>
-            <li>Desglose de escenas y reparto con minutos aproximados.</li>
+            <li>Desglose de escenas con minutos aproximados, y reparto con una descripción que sale en el PDF.</li>
+            <li>Cine: escenas por lugar y momento. Teatro: parlamentos y palabras por acto. Cómic: palabras por viñeta. Radio: sonidos, músicas y duración.</li>
             <li><b>Archivo ▾ → Exportar a → Guion (PDF)…</b> o <b>Guion (Fountain)…</b>.</li>
           </ul>
           <p>Se enciende solo al crear un guion, teatro, cómic o radio.</p>
         </div>
       </section>
 
-      <section id="revisar">
-        <h2>5. Revisar</h2>
-
-        <div class="plug" id="mesa-edicion">
-          <h3>Mesa de edición <span class="donde">Menú Herramientas</span></h3>
-          <p>Edita como un editor profesional, sin enviar el texto a ningún sitio:</p>
-          <ul>
-            <li><b>Informe editorial</b> por capítulo: longitud y variación de frases, ritmo, hallazgos de estilo y de narrativa por cada mil palabras.</li>
-            <li><b>Correcciones</b> de todo el libro (ortotipografía, gramática, estilo, punto de vista): revisa la lista y aplica las que quieras. Antes guarda una copia en Versiones.</li>
-            <li><b>Voces</b>: los diálogos reunidos por personaje, para comprobar que cada uno habla distinto.</li>
-            <li><b>Revisión paso a paso</b>: seis pasadas, de la estructura a las comas, y te dice cuál toca.</li>
-          </ul>
-          <p>Las reglas completas son para español e inglés; en otros idiomas revisa puntuación y repeticiones.</p>
-        </div>
-
-      </section>
-
       <section id="publicar">
-        <h2>6. Publicar</h2>
+        <h2>5. Publicar</h2>
 
         <div class="plug" id="kit-publicacion">
           <h3>Kit de publicación <span class="donde">Publicar</span></h3>
@@ -319,7 +249,7 @@
       </section>
 
       <section id="estructuras">
-        <h2>7. Estructuras</h2>
+        <h2>6. Estructuras</h2>
         <p>Una estructura crea las partes y los capítulos vacíos de un modelo narrativo. Instálala y úsala en <b>Insertar → Estructura…</b>; se añade al final del libro y luego cambias lo que quieras. Shakes ya trae Tres actos, Viaje del héroe, Save the Cat, Siete puntos, Fábula y Cuento.</p>
         <table>
           <thead><tr><th>Estructura</th><th>Para qué sirve</th></tr></thead>
@@ -344,7 +274,7 @@
       </section>
 
       <section id="plantillas">
-        <h2>8. Plantillas de escena</h2>
+        <h2>7. Plantillas de escena</h2>
         <p>Esquemas que se insertan dentro del capítulo para planificarlo o revisarlo: <b>Insertar → Plantilla de escena</b> (aparece al encender alguna).</p>
         <ul>
           <li><b>Plantillas de escena</b> <span class="nuevo">Nuevo</span>: Escena (objetivo, conflicto, desastre), Secuela (reacción, dilema, decisión), Diálogo con subtexto, Escena de acción, Revelación, Primer capítulo y Escena de romance.</li>
@@ -353,7 +283,7 @@
       </section>
 
       <section id="temas">
-        <h2>9. Temas</h2>
+        <h2>8. Temas</h2>
         <p>Cambian los colores de toda la app, cada uno en versión clara y oscura (sigue al tema que elijas en Ajustes). Se eligen en Herramientas, pestaña Temas.</p>
         <ul>
           <li><b>Sepia</b>: papel antiguo, cálido.</li>
@@ -365,15 +295,15 @@
           <li><b>Naturaleza</b> <span class="nuevo">Nuevo</span>: Océano, Musgo, Lavanda y Sakura.</li>
           <li><b>Atmósferas</b> <span class="nuevo">Nuevo</span>: Pergamino, Grafito, Neón y Café.</li>
         </ul>
-        <p class="nota">¿Quieres crear tu propio tema o estructura? La guía técnica está en <a href="https://github.com/iamjuaness/Shakes/tree/master/plugins">la carpeta plugins del repositorio</a>.</p>
+        <p class="nota">¿Quieres crear tu propio tema o estructura? La guía técnica está en <a href="https://github.com/iamjuaness/Shakes/tree/develop/plugins">la carpeta plugins del repositorio</a>.</p>
       </section>
     </article>
   </div>
 
   <footer>
     <div class="wrap">
-      <span>Shakes · hecho para escritores · <a href="https://github.com/iamjuaness/Shakes/blob/master/LICENSE">Licencia GPL-3.0</a></span>
-      <span><a href="tutoriales.html">Tutoriales</a> · <a href="plugins.html">Herramientas</a> · <a href="https://github.com/iamjuaness/Shakes/blob/master/CHANGELOG.md">Novedades</a> · <a href="https://github.com/iamjuaness/Shakes/issues">Sugerencias y errores</a></span>
+      <span>Shakes · hecho para escritores · <a href="https://github.com/iamjuaness/Shakes/blob/develop/LICENSE">Licencia GPL-3.0</a></span>
+      <span><a href="tutoriales.html">Tutoriales</a> · <a href="plugins.html">Herramientas</a> · <a href="https://github.com/iamjuaness/Shakes/blob/develop/CHANGELOG.md">Novedades</a> · <a href="https://github.com/iamjuaness/Shakes/issues">Sugerencias y errores</a></span>
     </div>
   </footer>
   <script src="web.js"></script>

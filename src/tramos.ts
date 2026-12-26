@@ -5,10 +5,10 @@ import { cambiar, type DatosEscena } from "./escena.ts";
 import { textoDe } from "./texto.ts";
 import { scenes, type Node } from "./tree.ts";
 
-export interface Tramo { capId: string; id: string; indice: number; html: string; datos?: DatosEscena }
+export interface Tramo { capId: string; id: string; indice: number; html: string; corte: string; datos?: DatosEscena } // corte: the cut before it, "" for the first one
 
 const CORTE = /<hr\b(?![^>]* data-salto)[^>]*>/gi;
-const idDe = (hr: string) => hr.match(/ data-escena="([^"]+)"/)?.[1];
+export const idDe = (hr: string) => hr.match(/ data-escena="([^"]+)"/)?.[1];
 const BORRADO = / data-rp="[^"]*\bdel:/; // a cut that the revision deleted
 export const primera = (cap: Pick<Node, "id" | "inicial">) => cap.inicial || cap.id;
 
@@ -32,12 +32,13 @@ export function tramos(cap: Node): Tramo[] {
   const hechos = vistos.get(cap);
   if (hechos) return hechos;
   const html = conIds(cap.content ?? "", cap), out: Tramo[] = [];
-  let id = primera(cap), desde = 0;
-  const cerrar = (hasta: number) => { const datos = cap.escenas?.[id]; out.push({ capId: cap.id, id, indice: out.length, html: html.slice(desde, hasta), ...(datos ? { datos } : {}) }); };
+  let id = primera(cap), desde = 0, corte = "";
+  const cerrar = (hasta: number) => { const datos = cap.escenas?.[id]; out.push({ capId: cap.id, id, indice: out.length, corte, html: html.slice(desde, hasta), ...(datos ? { datos } : {}) }); };
   for (const m of html.matchAll(CORTE)) {
     if (BORRADO.test(m[0])) continue;
     cerrar(m.index!);
     id = idDe(m[0])!;
+    corte = m[0];
     desde = m.index! + m[0].length;
   }
   cerrar(html.length);

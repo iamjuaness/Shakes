@@ -1,5 +1,8 @@
 mod atomico;
 
+use std::{thread, time::Duration};
+use tauri::Manager;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -15,6 +18,16 @@ pub fn run() {
         .setup(|app| {
             if app.config().plugins.0.contains_key("updater") {
                 app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+            }
+            // The window starts hidden, and the page shows it with its first screen (`mostrarVentana` in src/tauriFs.ts).
+            // If the page fails before that, the window opens here. Without this, the app would run with no window.
+            if let Some(ventana) = app.get_webview_window("main") {
+                thread::spawn(move || {
+                    thread::sleep(Duration::from_secs(5));
+                    if !ventana.is_visible().unwrap_or(true) {
+                        let _ = ventana.show();
+                    }
+                });
             }
             Ok(())
         })

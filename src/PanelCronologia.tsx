@@ -1,12 +1,14 @@
 // The page «Cronología» (CRO-01): the scenes, the events of Story and the facts of the world, in three views of the same data.
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CampoFecha } from "./CampoFecha";
 import { guardar } from "./comun/guardar";
 import { TIPOS, aMarkdown, enOrden, eraDe, fechaDe, leerCrono, ponerCrono, porEra, rangoEra, sucesos, type Era, type Hecho, type Suceso } from "./cronologia";
 import { confirmAsk } from "./dialog";
 import { diaSemana, diasDe, mesesDe, nombreMes, nombresSemana, porFecha, textoAño, textoFecha, type Calendario, type FechaMundo } from "./fecha";
+import { desordenadas, diariosDe, fechaDelTitulo, huecos } from "./formas/diario";
 import { getLang, t } from "./i18n";
 import { leerHistoria } from "./relato";
+import { leerViajes, type Viaje } from "./reglas";
 import { cambiarEscena, tramoDe } from "./tramos";
 import { update, type Card, type Node, type Project } from "./tree";
 import { Icon } from "./ui/Icon";
@@ -31,6 +33,13 @@ export function Cronologia({ project, book, cards, setProject, onEscena, onAviso
   const puestos = lista.map((s) => (fijas.current.has(clave(s)) ? { ...s, fecha: fijas.current.get(clave(s)) } : s));
   const vistos = vista === "lista" && lectura ? puestos : enOrden(puestos, calendario);
 
+  // A diary (FMT-04): the days without an entry, the entries that are out of order, and the ones that have their date only in the title.
+  const diario = useMemo(() => {
+    const ds = diariosDe(book), l = project.lang || lang;
+    return { mal: new Set(ds.flatMap((d) => [...desordenadas(d, calendario)])), huecos: new Map(ds.flatMap((d) => [...huecos(d, calendario)])), titulos: calendario ? [] : ds.flat().flatMap((e) => { const f = !e.fecha && fechaDelTitulo(e.titulo, l); return f ? [{ id: e.id, f }] : []; }) };
+  }, [book, project.lang, lang, calendario]);
+  const deTitulos = () => setProject((p) => diario.titulos.reduce((q, { id, f }) => { const x = tramoDe(q.book, id); return x && !x.datos?.fecha ? { ...q, book: update(q.book, x.capId, (c) => cambiarEscena(c, { fecha: f }, x.id)) } : q; }, p));
+
   function fechar(s: Suceso, f: FechaMundo | undefined) {
     if (s.tipo === "hecho") { if (f) hecho(s.id, { mes: undefined, dia: undefined, hora: undefined, ...f }); return; } // a fact always has a date
     if (s.tipo === "evento") return setProject((p) => { const h = leerHistoria(p.ext); return { ...p, ext: { ...p.ext, historia: { ...h, eventos: h.eventos.map((e) => (e.id === s.id ? { ...e, fecha: f } : e)) } } }; });
@@ -48,8 +57,10 @@ export function Cronologia({ project, book, cards, setProject, onEscena, onAviso
       <li key={clave(s)} className={`tl-${s.tipo}`}>
         <div className="tl-row">
           {s.tipo === "escena" ? <button className="linklike" onClick={() => onEscena(s.id)}>{s.titulo}</button> : <span className="tl-titulo">{s.titulo}</span>}
+          {diario.mal.has(s.id) && <span className="chip warnchip" title={t("dia.mal")}>{t("dia.orden")}</span>}
           <button className="tl-fecha" aria-expanded={abierta} aria-label={t("tl.dateOf", { t: s.titulo }) + (s.fecha ? `: ${textoFecha(s.fecha, lang, crono)}` : "")} onClick={() => setEditado(abierta ? "" : clave(s))}>{s.fecha ? textoFecha(s.fecha, lang, crono) : t("cro.poner")}</button>
         </div>
+        {!abierta && !lectura && diario.huecos.has(s.id) && <p className="tl-hueco">{t("dia.hueco", { n: diario.huecos.get(s.id)! })}</p>}
         {!abierta && s.detalle?.trim() && <p className="tl-detalle">{s.detalle}</p>}
         {!abierta && s.tipo === "evento" && s.escenaId && tramoDe(book, s.escenaId) && <button className="link" onClick={() => onEscena(s.escenaId!)}>{todos.find((x) => x.tipo === "escena" && x.id === s.escenaId)?.titulo ?? t("his.escena")}</button>}
         {abierta && (
@@ -94,6 +105,7 @@ export function Cronologia({ project, book, cards, setProject, onEscena, onAviso
         <button disabled={!nuevo.trim() || !cuando}>{t("his.anadir")}</button>
       </form>
 
+      {diario.titulos.length > 0 && <p className="row"><span className="muted">{t("dia.titulos", { n: diario.titulos.length })}</span><button onClick={deTitulos}>{t("dia.titulos.usar")}</button></p>}
       {!vistos.length ? <Empty icon="clock" text={t("tl.vacia")} />
         : vista === "mes" ? <Mes lista={conFecha} crono={crono} onEscena={onEscena} />
         : vista === "lista" && lectura ? filas(vistos)
@@ -105,6 +117,7 @@ export function Cronologia({ project, book, cards, setProject, onEscena, onAviso
         </>}
 
       <Eras eras={crono.eras} onChange={(eras) => poner(() => ({ eras }))} abiertas={vista === "eras"} />
+      <Viajes viajes={leerViajes(project.ext)} lugares={cards.filter((c) => c.type === "place")} onChange={(viajes) => setProject((p) => ({ ...p, ext: { ...p.ext, viajes } }))} />
       <Ajustes crono={crono} onChange={(x) => poner(() => x)} />
     </div>
   );
@@ -162,6 +175,30 @@ function Eras({ eras, onChange, abiertas }: { eras: Era[]; onChange: (e: Era[]) 
   );
 }
 
+// The hours between two places (CON-011).
+function Viajes({ viajes, lugares, onChange }: { viajes: Viaje[]; lugares: Card[]; onChange: (v: Viaje[]) => void }) {
+  const poner = (id: string, x: Partial<Viaje>) => onChange(viajes.map((v) => (v.id === id ? { ...v, ...x } : v))), nombre = (id: string) => lugares.find((c) => c.id === id)?.name ?? "—";
+  const lugar = (v: Viaje, que: "de" | "a") => (
+    <label className="fld">{t(`cro.viaje.${que}`)}<select value={v[que]} onChange={(e) => poner(v.id, { [que]: e.target.value })}>
+      <option value="">—</option>{lugares.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}{v[que] && !lugares.some((c) => c.id === v[que]) && <option value={v[que]}>{t("esc.huerfana")}</option>}
+    </select></label>
+  );
+  return (
+    <details className="preg">
+      <summary>{t("cro.viajes")} <span className="muted">{viajes.length || ""}</span></summary>
+      <p className="muted">{t("cro.viajes.ayuda")}</p>
+      {viajes.map((v) => (
+        <div key={v.id} className="row">
+          {lugar(v, "de")}{lugar(v, "a")}
+          <label className="fld">{t("cro.viaje.horas")}<input type="number" min={0} step="any" value={v.horas || ""} onChange={(e) => poner(v.id, { horas: Math.max(0, Number(e.target.value) || 0) })} /></label>
+          <button className="icon" aria-label={`${t("his.borrar")}: ${nombre(v.de)} – ${nombre(v.a)}`} title={t("his.borrar")} onClick={() => onChange(viajes.filter((x) => x.id !== v.id))}><Icon name="close" /></button>
+        </div>
+      ))}
+      {lugares.length < 2 ? <p className="muted">{t("cro.viajes.sin")}</p> : <button onClick={() => onChange([...viajes, { id: crypto.randomUUID(), de: lugares[0].id, a: lugares[1].id, horas: 0 }])}>{t("cro.viaje.anadir")}</button>}
+    </details>
+  );
+}
+
 // The names of the years and the calendar of the world. Without a calendar of its own, the project uses the Gregorian one.
 function Ajustes({ crono, onChange }: { crono: ReturnType<typeof leerCrono>; onChange: (x: Partial<ReturnType<typeof leerCrono>>) => void }) {
   const c = crono.calendario, lang = getLang(), poner = (x: Partial<Calendario>) => onChange({ calendario: { ...c!, ...x } });
@@ -188,7 +225,7 @@ function Ajustes({ crono, onChange }: { crono: ReturnType<typeof leerCrono>; onC
         ))}</ol>
         <div className="row">
           <button onClick={() => poner({ meses: [...c.meses, { nombre: t("cro.cal.mes", { n: c.meses.length + 1 }), dias: 30 }] })}>{t("cro.cal.anadir")}</button>
-          <button onClick={async () => { if (await confirmAsk(t("cro.cal.quitarAsk"), t("cro.cal.quitar"))) onChange({ calendario: undefined }); }}>{t("cro.cal.quitar")}</button>
+          <button onClick={async () => { if (await confirmAsk(t("cro.cal.quitarAsk", { n: c!.nombre }), t("cro.cal.quitar"))) onChange({ calendario: undefined }); }}>{t("cro.cal.quitar")}</button>
         </div>
         <p className="muted">{t("cro.cal.bisiesto")}</p>
       </>}

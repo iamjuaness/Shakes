@@ -22,7 +22,7 @@ function Panel({ host }: { host: ToolHost }) {
         </div>
       ))}
       <h3>{L("Carta de presentación", "Query letter")}</h3>
-      <button onClick={async () => { if (!d.carta?.trim() || (await confirmAsk(L("¿Reemplazar la carta actual por un borrador nuevo?", "Replace the current letter with a new draft?")))) set({ carta: carta(d, titulo, autor, totalWords(host.scope)) }); }}>{L("Redactar borrador con estos datos", "Draft it from these details")}</button>
+      <button onClick={async () => { if (!d.carta?.trim() || (await confirmAsk(L("¿Reemplazar la carta actual por un borrador nuevo? No se puede deshacer.", "Replace the current letter with a new draft? You cannot undo this."), L("Reemplazar", "Replace")))) set({ carta: carta(d, titulo, autor, totalWords(host.scope)) }); }}>{L("Redactar borrador con estos datos", "Draft it from these details")}</button>
       <Campo label={L("Carta", "Letter")} filas={14} value={d.carta} onChange={(v) => set({ carta: v })} />
       <h3>{L("Antes de publicar", "Before publishing")}</h3>
       {TAREAS.map((t) => (

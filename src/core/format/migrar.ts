@@ -3,10 +3,12 @@
 // also for versions and for the trash, and it does nothing the second time. `alEsquema3` runs one time for a project: the schema number says if it ran.
 // Las versiones (copias) salen del archivo (decisión D3); quien llama las guarda en el almacén de revisiones.
 // Test: node src/core/format/migrar.test.ts
-import { anclarLibro } from "../../anclas.ts";
+import { absorberNotas, anclarLibro } from "../../anclas.ts";
+import { absorberBorrador } from "../../esqueleto.ts";
 import { CAMPOS_TEXTO, limpiar, type DatosEscena } from "../../escena.ts";
 import { leerFecha, sanearFecha } from "../../fecha.ts";
 import { absorberTramas } from "../../relato.ts";
+import { nfc } from "../../texto.ts";
 import { conIds, idsDeEscenas, primera } from "../../tramos.ts";
 import { CHAR_LONG, CHAR_SHORT, ESQUEMA, STATUSES, conTexto, esProyecto, normalize, nuevaMeta, type Card, type Node, type Project, type Version } from "../../tree.ts";
 import { t } from "../../i18n.ts";
@@ -48,7 +50,7 @@ const NODOS = [...KINDS, "part", "act", "chapter", "scene"];
 const aTexto = (o: Record<string, any>, campos: readonly string[]) =>
   Object.fromEntries(campos.filter((k) => o[k] !== undefined && typeof o[k] !== "string").map((k) => [k, o[k] === null ? undefined : String(o[k])]));
 // The data of the scenes of a node: what is not correct goes away. The same object if all is correct.
-const TEXTOS = ["titulo", "resumen", "pov", "lugar", ...CAMPOS_TEXTO];
+const TEXTOS = ["titulo", "resumen", "pov", "lugar", "remite", "destinatario", "responde", ...CAMPOS_TEXTO];
 function sanearDatos(d: Record<string, any>): DatosEscena {
   const fecha = sanearFecha(d.fecha), sano = !Object.keys(aTexto(d, TEXTOS)).length && fecha === d.fecha && (d.presentes === undefined || (Array.isArray(d.presentes) && d.presentes.every((x: unknown) => typeof x === "string")))
     && (d.estado === undefined || STATUSES.includes(d.estado)) && (d.meta === undefined || Number.isFinite(d.meta));
@@ -81,8 +83,9 @@ export function sanearArbol(raiz: Node, newId: () => string, avisos?: string[]):
     vistos.add(id);
     const hijos: any[] = Array.isArray(n.children) ? n.children.filter(esObjeto) : [];
     const kind = NODOS.includes(n.kind) ? n.kind : esRaiz ? "blank" : typeof n.content === "string" || !hijos.length ? (guion ? "scene" : "chapter") : guion ? "act" : "part";
-    const title = typeof n.title === "string" ? n.title : String(n.title ?? "");
-    const crudo = n.content === undefined || typeof n.content === "string" ? n.content : String(n.content ?? "");
+    const title = nfc(typeof n.title === "string" ? n.title : String(n.title ?? ""));
+    const crudo = n.content === undefined ? undefined : nfc(typeof n.content === "string" ? n.content : String(n.content ?? ""));
+    if (typeof n.content === "string" && n.content !== crudo) n = { ...n, content: crudo };
     const children = hijos.map((h) => ir(h, guion, false));
     const otros = aTexto(n, ["summary"]);
     if (conTexto(kind) && (n.date !== undefined || n.escena !== undefined || n.escenas !== undefined || n.inicial !== undefined || /<hr\b/i.test(crudo ?? ""))) {
@@ -129,20 +132,34 @@ function alEsquema3(book: Node, ext: Record<string, any>, avisos: string[]): { b
       return { ...resto, titulo: `${e.titulo} (${fecha.trim()})` };
     }) } };
   }
-  if (avisos.length) out = { ...out, migracion: { fechas: avisos } };
+  if (avisos.length) out = { ...out, migracion: { ...out.migracion, fechas: avisos } };
   return { book: Array.isArray(ext.comentarios) ? anclarLibro(book, ext.comentarios.filter(esObjeto) as any) : book, ext: out };
 }
+
+// UNI-06: the tool «Mesa de edición» is now the editorial review (pasadas.ts). Its data go to `ext.editorial`, and a copy of them stays in `ext.legado`.
+export function absorberMesa(ext: Record<string, any>, ahora: string): Record<string, any> {
+  const { edicion: viejo, ...resto } = ext;
+  if (!esObjeto(viejo)) return ext;
+  const cadenas = (x: unknown): string[] => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
+  const e = esObjeto(ext.editorial) ? ext.editorial : {};
+  return {
+    ...resto,
+    editorial: { ...e, ignorados: [...new Set([...cadenas(e.ignorados), ...cadenas(viejo.ignorados)])], hechos: [...new Set([...cadenas(e.hechos), ...cadenas(viejo.hechos)])], notas: { ...(esObjeto(viejo.notas) ? viejo.notas : {}), ...(esObjeto(e.notas) ? e.notas : {}) } },
+    migrado: { ...ext.migrado, edicion: ahora }, legado: { ...ext.legado, edicion: viejo },
+  };
+}
+const absorber = (ext: Record<string, any>, ahora = new Date().toISOString()) => absorberMesa(absorberTramas(ext, ahora), ahora); // the tools that are now part of the app
 
 // Un proyecto sin `format`: el de IndexedDB o un archivo 1.x. Repara lo dañado sin perder texto y no modifica la entrada. null: no es un proyecto.
 export function sanearProyecto(raw: any, newId: () => string): Project | null {
   if (!esProyecto(raw)) return null;
   const r = raw.kind === "book" ? { book: raw } : raw; // formato 0: solo el libro
   const avisos: string[] = [];
-  const p = normalize({
+  const p = absorberBorrador(absorberNotas(normalize({
     ...r, book: sanearArbol(r.book, newId, avisos), cards: sanearFichas(r.cards, newId), versions: sanearVersiones(r.versions, newId),
     log: Object.fromEntries(Object.entries<any>(esObjeto(r.log) ? r.log : {}).filter(([, d]) => Number.isFinite(d?.start) && Number.isFinite(d?.end))),
-    ext: absorberTramas(esObjeto(r.ext) ? r.ext : {}, new Date().toISOString()), // also a project that is in the format 3
-  });
+    ext: absorber(esObjeto(r.ext) ? r.ext : {}), // also a project that is in the format 3
+  }), new Date().toISOString()), new Date().toISOString());
   return r.file?.esquema >= ESQUEMA ? p : { ...p, ...alEsquema3(p.book, p.ext ?? {}, avisos), file: { ...p.file!, esquema: ESQUEMA } };
 }
 // The schema of the data that IndexedDB has for a project. Below `ESQUEMA`, a copy must be kept before the app writes them again.
@@ -150,12 +167,12 @@ export const esquemaDe = (raw: any): number => (Number.isInteger(raw?.file?.esqu
 
 // Comprueba la forma mínima de un archivo 2.x o 3. No repara nada.
 export function validarArchivo(f: any): Result<ShakesFile, ErrorFormato> {
-  if (!esObjeto(f) || f.format !== FORMAT) return err("NOT_PROJECT", "El archivo no es un proyecto de Shakes.");
-  if (typeof f.schemaVersion !== "number") return err("INVALID", "Falta schemaVersion.");
-  if (f.schemaVersion > SCHEMA_VERSION) return err("TOO_NEW", `El proyecto usa el formato ${f.schemaVersion}. Actualiza Shakes para abrirlo.`);
-  if (!KINDS.includes(f.book?.kind)) return err("INVALID", "El proyecto no tiene una obra válida.");
-  if (!Array.isArray(f.cards)) return err("INVALID", "Las fichas no son una lista.");
-  if (typeof f.projectId !== "string" || !f.projectId) return err("INVALID", "Falta projectId.");
+  if (!esObjeto(f) || f.format !== FORMAT) return err("NOT_PROJECT", t("arc.noProyecto"));
+  if (typeof f.schemaVersion !== "number") return err("INVALID", t("arc.falta", { q: "schemaVersion" }));
+  if (f.schemaVersion > SCHEMA_VERSION) return err("TOO_NEW", t("arc.nuevo", { n: f.schemaVersion }));
+  if (!KINDS.includes(f.book?.kind)) return err("INVALID", t("arc.obra"));
+  if (!Array.isArray(f.cards)) return err("INVALID", t("arc.fichas"));
+  if (typeof f.projectId !== "string" || !f.projectId) return err("INVALID", t("arc.falta", { q: "projectId" }));
   if (!Number.isInteger(f.revision) || f.revision < 0) return err("INVALID", "revision no es válida.");
   if (!esObjeto(f.log) || !esObjeto(f.ext)) return err("INVALID", "log o ext no son objetos.");
   return ok({ ...f, extensions: esObjeto(f.extensions) ? f.extensions : {} } as ShakesFile);
@@ -163,16 +180,16 @@ export function validarArchivo(f: any): Result<ShakesFile, ErrorFormato> {
 
 // Lee cualquier formato conocido. Nunca sustituye un archivo ilegible por un proyecto vacío: devuelve el error.
 export function migrar(raw: unknown, ctx: Contexto): Result<Migrado, ErrorFormato> {
-  if (!esObjeto(raw)) return err("NOT_PROJECT", "El archivo no es un proyecto de Shakes.");
+  if (!esObjeto(raw)) return err("NOT_PROJECT", t("arc.noProyecto"));
   if (raw.format !== undefined) {
     const v = validarArchivo(raw), avisos: string[] = [];
     if (!v.ok) return v;
-    const file = { ...v.value, schemaVersion: SCHEMA_VERSION, book: sanearArbol(v.value.book, ctx.newId, avisos), cards: sanearFichas(v.value.cards, ctx.newId), ext: absorberTramas(v.value.ext, ctx.now) };
+    const file = absorberBorrador(absorberNotas({ ...v.value, schemaVersion: SCHEMA_VERSION, book: sanearArbol(v.value.book, ctx.newId, avisos), cards: sanearFichas(v.value.cards, ctx.newId), ext: absorber(v.value.ext, ctx.now) }, ctx.now), ctx.now);
     return ok({ file: v.value.schemaVersion < SCHEMA_VERSION ? { ...file, ...alEsquema3(file.book, file.ext, avisos) } : file, versions: [] });
   }
   const v0 = raw.kind === "book"; // formato 0: solo el libro
   const p = sanearProyecto(raw, ctx.newId);
-  if (!p) return err("NOT_PROJECT", "El archivo no tiene una obra reconocible.");
+  if (!p) return err("NOT_PROJECT", t("arc.sinObra"));
   const extras = v0 ? {} : Object.fromEntries(Object.entries(raw).filter(([k]) => !CONOCIDOS_1X.includes(k)));
   // La app 1.5 guarda en IndexedDB un proyecto con `file` (identidad) y sin `format`: se respeta si es válido.
   const m = !v0 && esObjeto(raw.file) && typeof raw.file.projectId === "string" && raw.file.projectId ? raw.file : null;

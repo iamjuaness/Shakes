@@ -1,8 +1,10 @@
-// The bar at the bottom: where the project is, the session, and the words.
+// The bar at the bottom: where the project is, the session, and the words. The simple mode has three things (EDI-09): if it is saved, the words of the
+// chapter and the words of today. The session is in the menu «Vista».
 import { useEditorState } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import { t } from "./i18n";
 import { palabrasDoc } from "./SceneEditor";
+import { teclaDe } from "./settings";
 import { minutosDe, palabrasDe, type Sesion } from "./sesion";
 import { countWords, type Node } from "./tree";
 import { Icon } from "./ui/Icon";
@@ -19,21 +21,26 @@ export interface StatusBarProps {
   sesion: Sesion | null; minutos: number; descanso: number; onSesion: () => void; // `minutos` draws the bar again each half minute. `descanso`: the minutes of rest that are left, or 0
   enRacha: number; onRacha: () => void;
   editor: Editor | null; nodo?: Node; // the open chapter
-  hoy: number; metaHoy: number; words: number; goal: number;
+  sencillo: boolean;
+  hoy: number; metaHoy: number; words: number; goal: number; escritas: number; // `escritas`: the written words of the project, for the session
 }
-export function StatusBar({ warn, status, fileName, lectura, pending, onReconnect, onSaveAs, sesion, descanso, onSesion, enRacha, onRacha, editor, nodo, hoy, metaHoy, words, goal }: StatusBarProps) {
+export function StatusBar({ warn, status, fileName, lectura, pending, onReconnect, onSaveAs, sesion, descanso, onSesion, enRacha, onRacha, editor, nodo, sencillo, hoy, metaHoy, words, goal, escritas }: StatusBarProps) {
+  const grave = warn.startsWith("⚠");
   return (
         <footer className={`statusbar ${warn || pending ? "" : "callada"}`}>
-          {warn ? <span role={warn.startsWith("⚠") ? "alert" : "status"} className={warn.startsWith("⚠") ? "warn" : "ok"}>{warn}</span>
-            : fileName ? <span className="estado ok" role="status"><Icon name="check" />{`${fileName} · ${status || t("st.open")}`}</span>
-            : <span className="estado" title={t("st.unsaved.title")}><Icon name="computer" />{status || t("st.unsaved")}{!pending && !lectura && <button onClick={onSaveAs} title="Ctrl+S">{t("st.saveHere")}</button>}</span>}
+          {grave && <span role="alert" className="warn">{warn}</span>}
+          {/* It is always here: a screen reader announces a change only in an element that it knows (INT-03). */}
+          <span role="status" className={warn ? "ok" : fileName ? "estado ok" : "estado"} title={warn || fileName ? undefined : t("st.unsaved.title")}>
+            {grave ? null : warn ? warn : <><Icon name={fileName ? "check" : "computer"} />{fileName ? `${fileName} · ${status || t("st.open")}` : status || t("st.unsaved")}</>}
+          </span>
+          {!warn && !fileName && !pending && !lectura && <button onClick={onSaveAs} title={teclaDe("guardar")}>{t("st.saveHere")}</button>}
           {pending && <button onClick={onReconnect}>{t("st.reconnect", { name: pending })}</button>}
           <span className="spacer" />
-          {sesion && <button title={t("ses.terminar")} onClick={onSesion}><Icon name="clock" />{t(sesion.meta ? "ses.en.meta" : "ses.en", { m: minutosDe(sesion, new Date()), n: palabrasDe(sesion, words), g: sesion.meta ?? 0 })}{descanso > 0 && ` · ${t("ses.descanso", { m: descanso })}`} · {t("ses.terminar")}</button>}
-          {enRacha > 0 && <button className="ghost extra" title={t("streak.title")} onClick={onRacha}><Icon name="flame" />{enRacha === 1 ? t("streak.n1") : t("streak.n", { n: enRacha })}</button>}
+          {sesion && !sencillo && <button title={t("ses.terminar")} onClick={onSesion}><Icon name="clock" />{t(sesion.meta ? "ses.en.meta" : "ses.en", { m: minutosDe(sesion, new Date()), n: palabrasDe(sesion, escritas), g: sesion.meta ?? 0 })}{descanso > 0 && ` · ${t("ses.descanso", { m: descanso })}`} · {t("ses.terminar")}</button>}
+          {enRacha > 0 && !sencillo && <button className="ghost extra" title={t("streak.title")} onClick={onRacha}><Icon name="flame" />{enRacha === 1 ? t("streak.n1") : t("streak.n", { n: enRacha })}</button>}
           {nodo && <PalabrasCapitulo editor={editor} nodo={nodo} />}
-          <span className="extra">{t("st.today", { n: hoy + (metaHoy > 0 ? ` / ${metaHoy}` : "") })}</span>
-          <span>{t("st.words", { n: words })}{goal > 0 && t("st.pct", { n: Math.round((words / goal) * 100) })}</span>
+          <span className={sencillo ? undefined : "extra"}>{t("st.today", { n: (hoy < 0 ? `−${-hoy}` : `+${hoy}`) + (metaHoy > 0 ? ` / ${metaHoy}` : "") })}</span>
+          {!sencillo && <span>{t("st.words", { n: words })}{goal > 0 && t("st.pct", { n: Math.round((words / goal) * 100) })}</span>}
         </footer>
   );
 }

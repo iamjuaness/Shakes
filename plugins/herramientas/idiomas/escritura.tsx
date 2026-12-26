@@ -37,7 +37,7 @@ export function Escritura({ i, poner, es }: { i: Idioma; poner: (p: Partial<Idio
     <>
       <div className="row">
         <button onClick={() => poner({ glifos: Object.fromEntries(lista.map((x) => [x, i.glifos?.[x] || glifo(i, x)])) })}>{L("Generar las letras que faltan", "Generate missing letters")}</button>
-        <button disabled={!i.glifos} onClick={async () => { if (await confirmAsk(L("¿Borrar todas las letras?", "Delete all letters?"))) poner({ glifos: undefined }); }}>{L("Borrar todas", "Delete all")}</button>
+        <button disabled={!i.glifos} onClick={async () => { if (await confirmAsk(L(`¿Borrar todas las letras de «${i.nombre}»? No se puede deshacer.`, `Delete all the letters of “${i.nombre}”? You cannot undo this.`), L("Borrar todas", "Delete all"))) poner({ glifos: undefined }); }}>{L("Borrar todas", "Delete all")}</button>
         <button disabled={!i.glifos} onClick={() => guardar(`${i.nombre}-alfabeto.svg`, alfabetoSvg(i), "image/svg+xml")}>{L("Exportar alfabeto", "Export alphabet")}</button>
         <label className="fld">{L("Dirección", "Direction")}
           <select value={i.direccion ?? "ltr"} onChange={(e) => poner({ direccion: e.target.value as "ltr" | "rtl" })}><option value="ltr">{L("Izquierda a derecha", "Left to right")}</option><option value="rtl">{L("Derecha a izquierda", "Right to left")}</option></select>

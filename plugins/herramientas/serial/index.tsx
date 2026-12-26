@@ -1,4 +1,5 @@
 import { L } from "../../../src/comun/idioma";
+import { resolverCitas } from "../../../src/investigacion/citas";
 import { countWords, htmlFinal, scenes, today } from "../../../src/tree";
 import type { ToolHost, ToolPlugin } from "../types";
 import { PLATAFORMAS, calendario, formatear, sumarDias } from "./serial";
@@ -60,7 +61,7 @@ function Panel({ host }: { host: ToolHost }) {
               <td>{pub ? `✓ ${fecha(pub)}` : <span className="muted">{fecha(cal.fechas[c.id])}</span>}</td>
               <td className="row">
                 <button onClick={async () => {
-                  try { await copiar(formatear(htmlFinal(c.content), plat.formato), plat.formato === "html"); host.notify(L(`«${c.title}» copiado para ${plat.nombre}`, `“${c.title}” copied for ${plat.nombre}`)); }
+                  try { await copiar(formatear(htmlFinal(resolverCitas(c, host.project.ext, host.project.lang ?? host.lang).content), plat.formato), plat.formato === "html"); host.notify(L(`«${c.title}» copiado para ${plat.nombre}`, `“${c.title}” copied for ${plat.nombre}`)); }
                   catch { host.notify(L("⚠ No se pudo copiar al portapapeles.", "⚠ Couldn't copy to the clipboard.")); }
                 }}>{L("Copiar", "Copy")}</button>
                 <button onClick={() => set({ caps: { ...a.caps, [c.id]: { id: c.id, publicado: pub ? undefined : today() } }, ...(!pub && cal.fechas[c.id] === a.proximo ? { proximo: sumarDias(a.proximo, a.cada) } : {}) })}>

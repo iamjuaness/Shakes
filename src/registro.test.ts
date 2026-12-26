@@ -1,24 +1,9 @@
 // Run: node src/registro.test.ts
 import assert from "node:assert/strict";
-import { Schema, Slice, Fragment, type Node as PMNode } from "@tiptap/pm/model";
+import { Slice, Fragment, type Node as PMNode } from "@tiptap/pm/model";
 import { EditorState, Plugin, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { grupos, limpiarNuevo, registrar, resolver, textoDoc, type Cambio, type Registro } from "./registro.ts";
-
-const rp = { rp: { default: null } };
-const schema = new Schema({
-  nodes: {
-    doc: { content: "block+" }, paragraph: { group: "block", content: "inline*", attrs: rp }, heading: { group: "block", content: "inline*", attrs: rp },
-    blockquote: { group: "block", content: "block+" }, bulletList: { group: "block", content: "listItem+" }, listItem: { content: "paragraph block*" },
-    horizontalRule: { group: "block", attrs: rp }, codeBlock: { group: "block", content: "text*", marks: "", attrs: rp },
-    table: { group: "block", content: "tableRow+", attrs: rp, tableRole: "table" }, tableRow: { content: "tableCell+", tableRole: "row" }, tableCell: { content: "paragraph+", tableRole: "cell", isolating: true },
-    text: { group: "inline" }, hardBreak: { group: "inline", inline: true },
-  },
-  marks: { insertado: { attrs: { id: {} } }, borrado: { attrs: { id: {} }, inclusive: false }, formato: { attrs: { id: {} }, inclusive: false }, bold: {}, italic: {} },
-});
-const p = (...x: (string | PMNode)[]) => schema.node("paragraph", null, x.map((y) => (typeof y === "string" ? schema.text(y) : y)));
-const t = (s: string, ...m: string[]) => schema.text(s, m.map((x) => schema.mark(x)));
-const doc = (...x: PMNode[]) => schema.node("doc", null, x);
-const li = (...x: PMNode[]) => schema.node("listItem", null, x);
+import { doc, li, p, schema, t } from "./esquemaPrueba.ts";
 
 function abrir(d: PMNode, autor = "yo") {
   const cambios = new Map<string, Cambio>(), r: Registro = { autor, cambios, alta: (c) => void cambios.set(c.id, c) };

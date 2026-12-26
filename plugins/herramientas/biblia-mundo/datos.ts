@@ -11,7 +11,7 @@ export const AREAS = (): Grupo[] => [
     L("¿Cuánto se tarda en viajar entre los lugares importantes y por qué medio?", "How long does it take to travel between key places, and how?"),
     L("¿Qué lugar evita la gente y qué se cuenta de él?", "Which place do people avoid, and what is said about it?"),
   ] },
-  { id: "historia", titulo: L("Historia", "History"), ayuda: L("Anota aquí lo esencial; los hechos con fecha van en la Cronología del mundo.", "Note the essentials here; dated events belong in the World timeline."), preguntas: [
+  { id: "historia", titulo: L("Historia", "History"), ayuda: L("Anota aquí lo esencial; los hechos con fecha van en la página Cronología.", "Note the essentials here; dated events belong in the Chronology page."), preguntas: [
     L("¿Cómo empezó todo según los propios habitantes? ¿Y cómo fue en realidad?", "How did it all begin according to the inhabitants? And what really happened?"),
     L("¿Qué guerra, catástrofe o revolución marcó a la generación actual?", "Which war, disaster or revolution marked the current generation?"),
     L("¿Quién escribió la historia oficial y qué calla?", "Who wrote the official history, and what does it leave out?"),

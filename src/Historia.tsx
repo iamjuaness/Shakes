@@ -1,15 +1,17 @@
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { TIPOS_TERMINO, anadirTermino, quitarTermino, type TipoTermino, type Termino } from "./estilo";
 import { SABER, fijarSaber, marcar, nuevoAcontecimiento, type Historia as Datos, type Saber } from "./relato";
+import { leerTerminos } from "./estilo";
 import { CampoFecha } from "./CampoFecha";
 import type { Crono } from "./cronologia";
-import { analizar, vigentes, type Hallazgo } from "./reglas";
+import { leerViajes, vigentes, type Hallazgo } from "./reglas";
 import { Tramas } from "./Tramas";
 import { listaEscenas } from "./tramos";
-import type { Card, Node } from "./tree";
+import type { Card, Node, Project } from "./tree";
 import { t } from "./i18n";
 import { Icon } from "./ui/Icon";
+import { useAnalisis } from "./useAnalisis";
+import { Failure, Progress } from "./ui/States";
 
 // One line that adds a thing to a list: Enter or the button.
 function Nuevo({ label, onAdd, children }: { label: string; onAdd: (text: string) => void; children?: ReactNode }) {
@@ -23,12 +25,13 @@ function Nuevo({ label, onAdd, children }: { label: string; onAdd: (text: string
 const Quitar = ({ que, onClick }: { que: string; onClick: () => void }) => <button className="icon" aria-label={`${t("his.borrar")}: ${que}`} title={t("his.borrar")} onClick={onClick}><Icon name="close" /></button>;
 
 // Story Intelligence (1.7): tramas, acontecimientos, matriz de conocimiento y hallazgos de continuidad.
-// El análisis es rápido y se calcula solo con este panel abierto, así que no frena la escritura.
-export function HistoriaPanel({ crono, terminos, onTerminos, book, cards, datos, onChange, onEscena, onFicha }: { crono: Crono; terminos: Termino[]; onTerminos: (f: (x: Termino[]) => Termino[]) => void; book: Node; cards: Card[]; datos: Datos; onChange: (h: Datos) => void; onEscena: (id: string) => void; onFicha: (id: string) => void }) {
+// El análisis se calcula en un Worker y solo con este panel abierto, así que no frena la escritura.
+export function HistoriaPanel({ project, lang, crono, book, cards, datos, onChange, onEscena, onFicha }: { project: Project; lang: string; crono: Crono; book: Node; cards: Card[]; datos: Datos; onChange: (h: Datos) => void; onEscena: (id: string) => void; onFicha: (id: string) => void }) {
   const esc = useMemo(() => listaEscenas(book), [book]), escena = (id?: string) => (id ? esc.find((e) => e.id === id) ?? esc.find((e) => e.capId === id) : undefined);
   const personajes = cards.filter((c) => c.type === "character");
-  const [tipoT, setTipoT] = useState<TipoTermino>("inventado");
-  const hallazgos = useMemo(() => analizar(book, cards, datos, terminos.map((x) => x.texto), crono), [book, cards, datos, terminos, crono]);
+  const { historia, estilo, cronologia, viajes } = project.ext ?? {}, libro = useDeferredValue(book);
+  const pedido = useMemo(() => ({ lang, cards: cards.map(({ imagen: _, ...c }) => c), historia: datos, terminos: leerTerminos(project.ext).map((x) => x.texto), crono, viajes: leerViajes({ viajes }) }), [lang, cards, historia, estilo, cronologia, viajes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const analisis = useAnalisis<never, Hallazgo[]>("continuidad", libro, pedido), hallazgos = analisis.libro ?? [];
   const activos = vigentes(hallazgos, datos.hallazgos);
   const aparte = hallazgos.filter((h) => datos.hallazgos[h.clave] === "pospuesto");
   const nombreEscena = (id?: string) => escena(id)?.titulo ?? "—";
@@ -53,11 +56,11 @@ export function HistoriaPanel({ crono, terminos, onTerminos, book, cards, datos,
       <section aria-label={t("his.hallazgos")}>
         <h2>{t("his.hallazgos")}</h2>
         <p className="muted">{t("his.hallazgos.ayuda")}</p>
-        {activos.length === 0 ? <p className="ok">{t("his.sinHallazgos")}</p> : (
+        {analisis.error ? <Failure text={t("ed.fallo", { e: analisis.error })} onRetry={analisis.reintentar} /> : !analisis.libro ? <Progress text={t("ed.analizando", { n: analisis.hechos, de: analisis.total })} value={analisis.hechos} max={analisis.total} /> : activos.length === 0 ? <p className="ok">{t("his.sinHallazgos")}</p> : (
           <ul>{activos.map((h) => fila(h, <>
             <button onClick={() => onChange(marcar(datos, h.clave, "resuelto"))}>{t("his.resolver")}</button>
             <button onClick={() => onChange(marcar(datos, h.clave, "pospuesto"))}>{t("his.posponer")}</button>
-            <button onClick={() => onChange(marcar(datos, h.clave, "ignorado"))}>{t("his.ignorar")}</button>
+            <button onClick={() => onChange(marcar(datos, h.clave, "ignorado"))}>{t(h.regla === "CON-010" ? "his.salida" : "his.ignorar")}</button>
           </>))}</ul>
         )}
         {aparte.length > 0 && <details><summary>{t("his.pospuestos", { n: aparte.length })}</summary>
@@ -81,19 +84,6 @@ export function HistoriaPanel({ crono, terminos, onTerminos, book, cards, datos,
           </li>
         ))}</ul>
         <Nuevo label={t("his.nuevoEvento")} onAdd={(v) => onChange({ ...datos, eventos: [...datos.eventos, nuevoAcontecimiento(v)] })} />
-      </section>
-
-      <section aria-label={t("est.titulo")}>
-        <h2>{t("est.titulo")}</h2>
-        <p className="muted">{t("est.ayuda")}</p>
-        {terminos.length === 0 && <p className="muted">{t("est.sinTerminos")}</p>}
-        <ul>{terminos.map((x) => (
-          <li key={x.id}><b>{x.texto}</b> <span className="muted">{t(`est.${x.tipo}` as "est.nombre")}</span>
-            <Quitar que={x.texto} onClick={() => onTerminos((ts) => quitarTermino(ts, x.id))} /></li>
-        ))}</ul>
-        <Nuevo label={t("est.nuevo")} onAdd={(v) => onTerminos((ts) => anadirTermino(ts, v, tipoT))}><select value={tipoT} aria-label={t("est.tipo")} onChange={(e) => setTipoT(e.target.value as TipoTermino)}>
-          {TIPOS_TERMINO.map((k) => <option key={k} value={k}>{t(`est.${k}` as "est.nombre")}</option>)}
-        </select></Nuevo>
       </section>
 
       <section aria-label={t("his.matriz")}>

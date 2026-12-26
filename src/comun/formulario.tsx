@@ -57,7 +57,7 @@ export function Cabecera<T extends { id: string; nombre: string }>({ items, actu
         <div className="row">
           <input className="nombre" aria-label={textos.nombre} value={actual.nombre} onChange={(e) => onChange(items.map((x) => (x.id === actual.id ? { ...x, nombre: e.target.value } : x)))} />
           <span className="spacer" />
-          <button onClick={async () => { if (await confirmAsk(textos.confirmar(actual.nombre))) onChange(items.filter((x) => x.id !== actual.id)); }}>{textos.borrar}</button>
+          <button onClick={async () => { if (await confirmAsk(textos.confirmar(actual.nombre), textos.borrar)) onChange(items.filter((x) => x.id !== actual.id)); }}>{textos.borrar}</button>
         </div>
       )}
     </>

@@ -19,13 +19,15 @@ import { LETRAS, saveSettings } from "./settings";
 import { StatusBar } from "./StatusBar";
 import { TopBar } from "./TopBar";
 import { datosDe } from "./tramos";
-import { formatoDe, today, writtenOn } from "./tree";
+import { VentanaCitar } from "./investigacion/VentanaCitar";
+import { VentanaOperaciones } from "./VentanaOperaciones";
+import { escritas, formatoDe, mismoArbol, today, writtenOn } from "./tree";
 import { estable } from "./ui/estable";
 import { useApp, type AppProps } from "./useApp";
 
 // The pieces that a letter does not change: they are drawn again only when one of their data is different (REN-03).
 const Barra = estable(TopBar), Estado = estable(StatusBar);
-const Consulta = estable(Contexto, { escena: (a, b) => a.id === b.id && a.summary === b.summary, ext: (a, b) => a?.fichas === b?.fichas });
+const Consulta = estable(Contexto, { capitulo: (a, b) => a.summary === b.summary && a.goal === b.goal && a.inicial === b.inicial && a.escenas === b.escenas && mismoArbol(a, b), ext: (a, b) => a?.fichas === b?.fichas && a?.cronologia === b?.cronologia && a?.fuentes === b?.fuentes && a?.notasInv === b?.notasInv });
 
 export default function App(props: AppProps) {
   const a = useApp(props);
@@ -45,14 +47,16 @@ export default function App(props: AppProps) {
         onConvertir={a.convertirIdea} />}
       {!settings.tour && !hidden && <Recorrido sencillo={settings.sencillo} onTab={(id) => tabs.some((x) => x.id === id) && setTab(id)} />}
       <Paleta acciones={() => acciones(a)} />
+      {a.operando && <VentanaOperaciones {...a.operando} onAplicar={a.aplicarOperacion} onClose={a.cerrarOperaciones} />}
+      {a.citando && <VentanaCitar project={project} capitulo={current} lang={a.bookLang} previa={a.citando.previa} onCitar={a.ponerCita} onVer={a.verFuente} onClose={a.cerrarCitar} />}
       <Barra
         tabs={tabs} tab={tab} onTab={irATab} book={book} scope={scope} tools={a.visibles} host={hostVivo}
         file={{ onNew: a.onNew, onOpen: a.openFile, onSave: a.saveNow, onSaveAs: saveAs, onClose: a.cerrar, onImport: (k) => void importDoc(k, hostVivo()), onExport: (k) => void exportar(k), onExportAll: () => void exportarTodo() }}
         project={{ goal, onGoal: (n) => setProject((p) => ({ ...p, goal: n })), lang: a.bookLang, langs: a.langs, onLang: (lang) => setProject((p) => ({ ...p, lang })), onData: () => openScene((libro ?? book).id),
-          onStructure: a.addTemplate, onSceneTpl: tab === "book" && editable && a.sceneTpls.length > 0 ? a.addSceneTemplate : undefined, onAddCard: a.nuevaFicha, onConvert: a.convertir,
-          session: !!sesion, onSession: () => void (sesion ? terminarSesion() : iniciarSesion()), rest: settings.descanso, onRest: (descanso) => saveSettings({ descanso }) }}
+          onStructure: a.addTemplate, onSceneTpl: tab === "book" && editable && a.sceneTpls.length > 0 ? a.addSceneTemplate : undefined, onAddCard: a.nuevaFicha, onConvert: a.convertir }}
         view={{ workspace: espacio, onWorkspace: irAEspacio, vista, onVista: tab === "book" && editable ? setVista : undefined, tree: a.pequena ? cajon : settings.arbol, onTree: a.alternarArbol, context: panel && tab === "book",
           onContext: () => { setPanel(!(panel && tab === "book")); setTab("book"); }, find: !!buscar && tab === "book",
+          session: !!sesion, onSession: () => void (sesion ? terminarSesion() : iniciarSesion()), rest: settings.descanso, onRest: (descanso) => saveSettings({ descanso }),
           onFocus: () => { setTab("book"); setFocus(true); }, simple: settings.sencillo, onSimple: () => saveSettings({ sencillo: !settings.sencillo }) }}
       />
       {focus && settings.tour && <button className="salir-foco ghost" onClick={() => setFocus(false)}>{t("view.exit")}<kbd>Esc</kbd></button>}
@@ -77,14 +81,21 @@ export default function App(props: AppProps) {
             <button onClick={saveAs}>{t("file.saveas")}</button>
           </div>
         )}
+        <span className="sr" role="status">{a.exportando && t(`exp.${a.exportando.paso}`, { t: a.exportando.titulo })}</span>
+        {a.exportando && (
+          <div className="conflicto exportando">
+            <progress aria-hidden="true" /><span>{t(`exp.${a.exportando.paso}`, { t: a.exportando.titulo })}</span>
+            <button onClick={a.cancelarExportacion}>{t("d.cancel")}</button>
+          </div>
+        )}
         <Estado warn={a.warn} status={a.status} fileName={a.fileName} lectura={lectura} pending={a.pending?.name} onReconnect={a.reconnect} onSaveAs={saveAs}
           sesion={sesion} minutos={sesion ? minutosDe(sesion, new Date()) : 0} descanso={sesion && settings.descanso ? descansoDe(sesion, new Date()) : 0} onSesion={terminarSesion}
           enRacha={racha(project.log, project.dailyGoal, project.ext?.metas?.libres, today())} onRacha={() => setTab("style")}
-          editor={a.editorVisto} nodo={tab === "book" && editable ? current : undefined} hoy={writtenOn(project.log, today())} metaHoy={project.dailyGoal} words={words} goal={goal} />
+          sencillo={settings.sencillo} editor={a.editorVisto} nodo={tab === "book" && editable ? current : undefined} hoy={writtenOn(project.log, today())} metaHoy={project.dailyGoal} words={words} goal={goal} escritas={sesion ? escritas(project.log) : 0} />
       </main>
-      {panel && tab === "book" && editable && !focus && <Consulta escena={current!} fichas={a.sceneCards} cards={a.cards} ext={project.ext} pendientes={a.pendientes} onDecidir={a.decidirMencion} onAbrir={abrirFicha} onClose={() => setPanel(false)} />}
+      {panel && tab === "book" && editable && !focus && <Consulta capitulo={current!} cursor={a.escenaVista} fichas={a.sceneCards} cards={a.cards} ext={project.ext} pendientes={a.pendientes} onChange={a.cambiarMeta} onPatch={a.cambiarNodo} onDecidir={a.decidirMencion} onAbrir={abrirFicha} onNota={a.notaAlTexto} onClose={() => setPanel(false)} />}
       {buscar && tab === "book" && <PanelBuscar key="buscar" k={buscar.k} reemplazo={buscar.reemplazo} book={book} actual={current?.id} editor={() => editorActivo.current}
-        onOpen={(id, n) => { a.pendiente.current = n; openScene(id); }} onReplaceAll={a.replaceEverywhere} onClose={a.cerrarBuscar} vaciar={() => void proyecto.actual()} />}
+        onOpen={(id, c) => { a.pendiente.current = c; openScene(id); }} onReplaceAll={a.replaceEverywhere} onClose={a.cerrarBuscar} vaciar={() => void proyecto.actual()} />}
       </div>
     </div>
   );

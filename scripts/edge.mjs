@@ -2,7 +2,7 @@
 // En un equipo sin Edge en la ruta habitual, la variable EDGE indica el ejecutable (sirve cualquier Chromium).
 // La variable DIST usa una compilación ya hecha en vez de compilar: sirve para medir dos versiones con el mismo script.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build, preview } from "vite";
@@ -46,6 +46,11 @@ export async function abrirShakes() {
       const elegido = async () => (await navigator.storage.getDirectory()).getFileHandle(localStorage.getItem("e2e.archivo"), { create: true });
       window.showOpenFilePicker = async () => [await elegido()];
       window.showSaveFilePicker = elegido;
+      // What the security policy blocks goes to \`errores\`. Chromium sometimes reports \`connect-src data\` when an image with a \`data:\` address enters the
+      // page, and the image is there: that one does not count. The app itself must not read a \`data:\` address.
+      const pedir = window.fetch, fallo = (x) => setTimeout(() => { throw new Error("CSP: " + x); });
+      window.fetch = function (u, o) { if (String(u?.url ?? u).startsWith("data:")) fallo("fetch data:"); return pedir.call(this, u, o); };
+      document.addEventListener("securitypolicyviolation", (e) => { if (e.violatedDirective + e.blockedURI !== "connect-srcdata") fallo([e.violatedDirective, e.blockedURI, e.sourceFile, e.lineNumber].join(" ")); });
     }` });
     const evaluar = async (expression) => {
       const r = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
@@ -59,7 +64,7 @@ export async function abrirShakes() {
       throw new Error(`No apareció: ${que}\n${await evaluar("document.body.innerText.slice(0, 500)")}`);
     };
     const tecla = async (key, modifiers = 0) => {
-      const letra = key.length === 1 && !modifiers, k = { key, modifiers, code: /^[a-z]$/i.test(key) ? "Key" + key.toUpperCase() : key, windowsVirtualKeyCode: { Backspace: 8, Tab: 9, Enter: 13, Escape: 27, " ": 32 }[key] ?? key.toUpperCase().charCodeAt(0) };
+      const letra = key.length === 1 && !modifiers, k = { key, modifiers, code: /^[a-z]$/i.test(key) ? "Key" + key.toUpperCase() : key, windowsVirtualKeyCode: { Backspace: 8, Tab: 9, Enter: 13, Escape: 27, " ": 32 }[key] ?? (/^[^a-z\d]$/i.test(key) ? 0 : key.toUpperCase().charCodeAt(0)) }; // the code of «.» would be the one of Delete
       await cdp("Input.dispatchKeyEvent", { type: letra ? "keyDown" : "rawKeyDown", ...k, ...(letra ? { text: key } : {}) });
       await cdp("Input.dispatchKeyEvent", { type: "keyUp", ...k });
     };
@@ -68,7 +73,7 @@ export async function abrirShakes() {
       url, cdp, evaluar, hasta, tecla, errores,
       soltar: () => ws.close(),
       // Una página del mismo origen sin la app: lo que se prepara aquí no lo pisa el autoguardado.
-      fuera: () => cargar(() => cdp("Page.navigate", { url: url + "precache.json" })),
+      fuera: () => cargar(() => cdp("Page.navigate", { url: url + "lexicos.txt" })),
       inicio: () => cargar(() => cdp("Page.navigate", { url })),
       // Empieza de cero con este proyecto, guardado como lo hacía la 2.1: así cada prueba pasa también por la migración.
       abrir: async (proyecto) => {
@@ -100,7 +105,9 @@ export async function abrirShakes() {
   let url;
   try {
     if (!process.env.DIST) await build({ logLevel: "error", build: { outDir, emptyOutDir: true } });
-    servidor = await preview({ logLevel: "error", build: { outDir }, preview: { port: 4190, strictPort: false, host: "127.0.0.1" } });
+    const cambios = new Map(); // address -> the new content: a file of the server that a test changes. «*»: the server does not answer
+    const alterar = { name: "alterar", configurePreviewServer: (s) => void s.middlewares.use((req, res, next) => { if (cambios.has("*")) return void req.destroy(); const f = cambios.get(req.url.split("?")[0]); if (!f) return next(); res.setHeader("Content-Type", "text/javascript"); res.end(f(readFileSync(join(outDir, req.url.split("?")[0]), "utf8"))); }) };
+    servidor = await preview({ plugins: [alterar], logLevel: "error", build: { outDir }, preview: { port: 4190, strictPort: false, host: "127.0.0.1" } });
     url = servidor.resolvedUrls.local[0];
     edge = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${join(tmp, "perfil")}`, "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--window-size=1400,900", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
     const puerto = await new Promise((ok, mal) => {
@@ -121,6 +128,6 @@ export async function abrirShakes() {
       await otra.inicio();
       return { ...otra, cerrar: async () => { await otra.cdp("Page.close"); otra.soltar(); } };
     };
-    return { ...principal, pestana, cerrar };
+    return { ...principal, pestana, cambios, cerrar };
   } catch (e) { await cerrar(); throw e; }
 }

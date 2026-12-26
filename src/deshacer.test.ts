@@ -1,8 +1,10 @@
 // Ejecutar: node src/deshacer.test.ts
 import assert from "node:assert/strict";
 import { TOPE, anotarPaso, aplicar, pilaVacia } from "./deshacer.ts";
-import { addChild, find, move, remove, replaceAll, scenes, shift, update, type Node } from "./tree.ts";
+import { destinoDe, dividir, moverTramo, moverVarios, unir } from "./estructura.ts";
+import { addChild, find, remove, replaceAll, scenes, shift, update, type Node } from "./tree.ts";
 
+const move = (r: Node, id: string, a: string) => { const d = destinoDe(r, [id], a, "dentro") ?? destinoDe(r, [id], a, "antes"); return d ? moverVarios(r, [id], d) : r; };
 const cap = (id: string): Node => ({ id, kind: "chapter", title: id, content: `<p>texto ${id}</p>`, children: [] });
 const libro: Node = { id: "B", kind: "book", title: "Libro", children: [{ id: "P1", kind: "part", title: "P1", children: [cap("a"), cap("b")] }, { id: "P2", kind: "part", title: "P2", children: [cap("c")] }] };
 const orden = (n: Node) => scenes(n).map((s) => s.scene.id).join("");
@@ -48,6 +50,20 @@ const [conParte, parte] = addChild(libro, "B", "part"), [dentro, nuevo] = addChi
 const q = aplicar(escribir(dentro, nuevo!.id, "<p>x</p>"), conParte, libro)!;
 assert.equal(find(q.book, nuevo!.id)!.content, "<p>x</p>");
 assert.equal(new Set(scenes(q.book).map((s) => s.scene.id)).size, 4);
+
+// The text goes from one chapter to another: undo puts it back, and never leaves it in two places or in the trash
+{
+  const [dividido, mitad] = dividir(libro, "a", "<p>texto</p>", "<p>a</p>");
+  assert.deepEqual(aplicar(dividido, dividido, libro, true), { book: libro, caidos: [] });
+  assert.equal(aplicar(escribir(dividido, mitad!.id, "<p>a y más</p>"), dividido, libro, true), null, "the new chapter has new text");
+  assert.equal(aplicar(escribir(dividido, "a", "<p>x</p>"), dividido, libro, true), null);
+  const junto = unir(libro, "a");
+  assert.deepEqual(aplicar(junto, junto, libro, true)!.book, libro);
+  assert.deepEqual(aplicar(libro, libro, junto, true), { book: junto, caidos: [] }, "redo");
+  assert.equal(aplicar(escribir(libro, "b", "<p>otra</p>"), libro, junto, true), null);
+  const movida = moverTramo(junto, "b", "c", 0);
+  assert.deepEqual(aplicar(escribir(movida, "zz", ""), movida, junto, true)!.book, junto);
+}
 
 // Pila: tope de 50 y una operación sin efecto no ocupa sitio
 let pila = pilaVacia();

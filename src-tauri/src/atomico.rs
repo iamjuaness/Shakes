@@ -17,6 +17,10 @@ fn volcar(tmp: &Path, datos: &[u8]) -> io::Result<()> {
 /// Si algo falla, borra el temporal y el destino queda como estaba.
 pub fn escribir(destino: &Path, datos: impl AsRef<[u8]>) -> io::Result<()> {
     let nombre = destino.file_name().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "la ruta no tiene nombre de archivo"))?;
+    // On macOS a rename replaces a file that is read-only. The person protected it: the write must fail, as on Windows.
+    if fs::metadata(destino).is_ok_and(|m| m.permissions().readonly()) {
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "el archivo es de solo lectura"));
+    }
     let tmp = destino.with_file_name(format!(".{}.tmp", nombre.to_string_lossy()));
     let r = volcar(&tmp, datos.as_ref()).and_then(|_| fs::rename(&tmp, destino));
     if r.is_err() {
@@ -130,6 +134,22 @@ mod pruebas {
         assert!(escribir(&c, "x").is_err());
         assert_eq!(fs::read_to_string(&f).unwrap(), "bueno");
         assert!(!d.join(".carpeta.tmp").exists());
+    }
+
+    #[test]
+    #[allow(clippy::permissions_set_readonly_false)]
+    fn un_archivo_de_solo_lectura_queda_igual() {
+        let d = carpeta("d");
+        let f = d.join("libro.shks");
+        escribir(&f, "bueno").unwrap();
+        let mut permisos = fs::metadata(&f).unwrap().permissions();
+        permisos.set_readonly(true);
+        fs::set_permissions(&f, permisos.clone()).unwrap();
+        assert_eq!(escribir(&f, "x").unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(fs::read_to_string(&f).unwrap(), "bueno");
+        assert!(!d.join(".libro.shks.tmp").exists());
+        permisos.set_readonly(false);
+        fs::set_permissions(&f, permisos).unwrap();
     }
 
     #[test]

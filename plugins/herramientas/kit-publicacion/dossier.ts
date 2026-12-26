@@ -26,9 +26,9 @@ export const CAMPOS: CampoDossier[] = [
   { id: "destinatario", nombre: "Editorial o agencia destinataria", filas: 1, ayuda: "A quién va la carta" },
 ];
 export const TAREAS = ["Texto corregido (Mesa de edición, las seis pasadas)", "Obra registrada en el registro de propiedad intelectual", "Portada final con lomo y contraportada", "PDF interior maquetado y revisado (pestaña Maquetar)", "EPUB probado en un lector", "ISBN conseguido", "Depósito legal (si tu país lo exige)", "Precio y canales de venta decididos", "Respuestas de los lectores cero"];
-const TAREAS_EN = ["Text edited (Editing desk, all six passes)", "Work registered with the copyright office", "Final cover with spine and back", "Interior PDF typeset and reviewed (Layout tab)", "EPUB tested in a reader", "ISBN obtained", "Legal deposit (if your country requires it)", "Price and sales channels decided", "Beta readers' feedback"];
+const TAREAS_EN = ["Text edited (Editorial review, all six passes)", "Work registered with the copyright office", "Final cover with spine and back", "Interior PDF typeset and reviewed (Layout tab)", "EPUB tested in a reader", "ISBN obtained", "Legal deposit (if your country requires it)", "Price and sales channels decided", "Beta readers' feedback"];
 // La marca se guarda con el texto en español: así sirve en los dos idiomas.
-export const tareaVisible = (t: string) => (enIngles() ? TAREAS_EN[TAREAS.indexOf(t)] ?? t : t);
+export const tareaVisible = (t: string) => (enIngles() ? TAREAS_EN[TAREAS.indexOf(t)] ?? t : t).replace("Mesa de edición", "Revisión editorial"); // the tool changed its name, and the marks of the user did not
 export const contar = (t = "") => (t.trim() ? t.trim().split(/\s+/).length : 0);
 
 export function carta(d: Dossier, titulo: string, autor: string, palabras: number): string {

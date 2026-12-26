@@ -1,4 +1,4 @@
-// Paleta de acciones (Ctrl+K): escribe lo que quieres hacer o a dónde ir, sin buscar en menús.
+// Paleta de acciones (Ctrl+K; la tecla está en `atajos.ts`): escribe lo que quieres hacer o a dónde ir, sin buscar en menús.
 import { useEffect, useState } from "react";
 import { t } from "./i18n";
 import { Modal } from "./ui/Modal";
@@ -19,10 +19,8 @@ export function Paleta({ acciones }: { acciones: () => Accion[] }) {
   const [i, setI] = useState(0);
   useEffect(() => {
     const abrir = () => { setQ(""); setI(0); setAbierta(true); };
-    const tecla = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); abrir(); } };
-    window.addEventListener("keydown", tecla);
     window.addEventListener("shakes-paleta", abrir);
-    return () => { window.removeEventListener("keydown", tecla); window.removeEventListener("shakes-paleta", abrir); };
+    return () => { window.removeEventListener("shakes-paleta", abrir); };
   }, []);
   useEffect(() => { document.getElementById("pal-" + i)?.scrollIntoView({ block: "nearest" }); }, [i]);
   if (!abierta) return null;

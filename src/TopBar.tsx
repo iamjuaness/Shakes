@@ -11,19 +11,24 @@ import type { AppHost, Herramienta } from "./pluginApi";
 import type { ExportKind } from "./exporting";
 import type { ImportKind } from "./importing";
 import { GENERIC_ICON, TOOL_ICONS } from "./toolIcons";
+import type { IdAccion } from "./atajos";
+import { teclaDe } from "./settings";
 import { t, tr } from "./i18n";
+import { idiomaDe } from "./lengua/idiomas";
 import { abrirPaleta } from "./Paleta";
 import { Icon } from "./ui/Icon";
 import type { IconName } from "./ui/Icon";
 import { Menu, Submenu } from "./ui/Menu";
 import { Tabs } from "./ui/Tabs";
 
+const tecla = (id: IdAccion) => { const k = teclaDe(id); return k && <kbd>{k}</kbd>; };
+
 export interface TopBarProps {
   tabs: { id: string; label: string }[]; tab: string; onTab: (id: string) => void;
   book: Node; scope: Node; tools: Herramienta[]; host: () => AppHost; // the newest project, when the user starts an action
   file: { onNew: () => void; onOpen: () => void; onSave: () => void; onSaveAs: () => void; onClose: () => void; onExport: (k: ExportKind) => void; onImport: (k: ImportKind) => void; onExportAll: () => void };
-  project: { goal: number; onGoal: (n: number) => void; lang: string; langs: string[][]; onLang: (c: string) => void; onData: () => void; onStructure: () => void; onSceneTpl?: () => void; onAddCard: () => void; onConvert: () => void; session: boolean; onSession: () => void; rest: boolean; onRest: (on: boolean) => void };
-  view: { workspace: Espacio | null; onWorkspace: (e: Espacio) => void; vista: VistaEditor; onVista?: (v: VistaEditor) => void; tree: boolean; onTree: () => void; context: boolean; onContext: () => void; find: boolean; onFocus: () => void; simple: boolean; onSimple: () => void };
+  project: { goal: number; onGoal: (n: number) => void; lang: string; langs: string[][]; onLang: (c: string) => void; onData: () => void; onStructure: () => void; onSceneTpl?: () => void; onAddCard: () => void; onConvert: () => void };
+  view: { workspace: Espacio | null; onWorkspace: (e: Espacio) => void; vista: VistaEditor; onVista?: (v: VistaEditor) => void; tree: boolean; onTree: () => void; context: boolean; onContext: () => void; find: boolean; session: boolean; onSession: () => void; rest: boolean; onRest: (on: boolean) => void; onFocus: () => void; simple: boolean; onSimple: () => void };
 }
 
 export function TopBar({ tabs, tab, onTab, book, scope, tools, host, file, project, view }: TopBarProps) {
@@ -40,13 +45,13 @@ export function TopBar({ tabs, tab, onTab, book, scope, tools, host, file, proje
       <nav className={`topbar ${view.simple ? "sencilla" : ""}`} aria-label={t("nav.principal")}>
         {toggle("sidebar", t("pan.arbol"), view.tree, view.onTree)}
         <Menu className="filemenu" label={t("file.menu")}>
-          <button onClick={file.onNew}>{t("file.new")}<kbd>Ctrl+N</kbd></button>
-          <button onClick={file.onOpen}>{t("file.open")}<kbd>Ctrl+O</kbd></button>
-          <button onClick={file.onSave}>{t("file.save")}<kbd>Ctrl+S</kbd></button>
-          <button onClick={file.onSaveAs}>{t("file.saveas")}<kbd>Ctrl+Shift+S</kbd></button>
+          <button onClick={file.onNew}>{t("file.new")}{tecla("nuevo")}</button>
+          <button onClick={file.onOpen}>{t("file.open")}{tecla("abrir")}</button>
+          <button onClick={file.onSave}>{t("file.save")}{tecla("guardar")}</button>
+          <button onClick={file.onSaveAs}>{t("file.saveas")}{tecla("guardarComo")}</button>
           <hr />
           <Submenu label={t("file.importH")}>
-            {(["md", "docx"] as const).map((k) => <button key={k} onClick={() => file.onImport(k)}>{t(`import.${k}`)}</button>)}
+            {(["md", "docx", "html", "fountain"] as const).map((k) => <button key={k} onClick={() => file.onImport(k)}>{t(`import.${k}`)}</button>)}
           </Submenu>
           <Submenu label={t("file.exportH")}>
             {esContenedor(book.kind) && <span className="muted">{t("export.scope", { what: scope.kind === "book" ? `«${scope.title}»` : t("export.all") })}</span>}
@@ -66,9 +71,8 @@ export function TopBar({ tabs, tab, onTab, book, scope, tools, host, file, proje
           <hr />
           <label className="fld">{t("proj.goal.label")}<input type="number" min={0} className="goal" value={project.goal || ""} placeholder="0" onChange={(e) => project.onGoal(Math.max(0, Math.floor(Number(e.target.value))) || 0)} /></label>
           <label className="fld">{t("book.lang")}<select value={project.lang} onChange={(e) => project.onLang(e.target.value)}>{project.langs.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></label>
-          <hr />
-          <button onClick={project.onSession}>{t(project.session ? "ses.terminar" : "ses.iniciar")}</button>
-          <label className="check"><input type="checkbox" checked={project.rest} onChange={(e) => project.onRest(e.target.checked)} />{t("ses.descanso.op")}</label>
+          {!idiomaDe(project.lang) && <p className="muted">{t("ed.sinIdioma")}</p>}
+          {(book.kind === "book" || book.kind === "saga") && <hr />}
           {(book.kind === "book" || book.kind === "saga") && <button onClick={project.onConvert}>{t(book.kind === "book" ? "proj.toSaga" : "proj.toUniverse")}</button>}
         </Menu>
         <Menu className="viewmenu" label={t("g.view")}>
@@ -79,6 +83,9 @@ export function TopBar({ tabs, tab, onTab, book, scope, tools, host, file, proje
           <button aria-pressed={view.context} onClick={view.onContext}>{t("ctx.titulo")}</button>
           <span className="grupo">{t("tab.book")}</span>
           {view.onVista && (["continua", "partida"] as const).map((v) => <button key={v} aria-pressed={view.vista === v} onClick={() => view.onVista!(view.vista === v ? "normal" : v)}>{t(`vista.${v}`)}</button>)}
+          <hr />
+          <button onClick={view.onSession}>{t(view.session ? "ses.terminar" : "ses.iniciar")}</button>
+          <label className="check"><input type="checkbox" checked={view.rest} onChange={(e) => view.onRest(e.target.checked)} />{t("ses.descanso.op")}</label>
           {!view.simple && <><hr /><button title={t("simple.on.title")} onClick={view.onSimple}>{t("simple.on")}</button></>}
         </Menu>
         {view.simple ? <Tabs className="tabs modos" label={t("modo.titulo")} items={items(ESENCIALES).filter((x) => x.id !== "settings")} value={tab} onChange={onTab} /> : <>
@@ -87,7 +94,7 @@ export function TopBar({ tabs, tab, onTab, book, scope, tools, host, file, proje
           <ToolsMenu tools={tools} tab={tab} onTab={onTab} host={host} />
         </>}
         <span className="spacer" />
-        <button type="button" className="buscar-accion" title={t("pal.title")} aria-label={t("pal.btn")} onClick={abrirPaleta}><Icon name="command" /><span>{t("pal.btn")}…</span><kbd>Ctrl+K</kbd></button>
+        <button type="button" className="buscar-accion" title={t("pal.title")} aria-label={t("pal.btn")} onClick={abrirPaleta}><Icon name="command" /><span>{t("pal.btn")}…</span>{tecla("paleta")}</button>
         {toggle("comment", t("ctx.titulo"), view.context, view.onContext)}
         {toggle("search", t("nav.buscar"), view.find, () => onTab("search"), "search")}
         {toggle("focus", t("view.focus"), undefined, view.onFocus)}

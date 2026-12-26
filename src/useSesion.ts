@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ask } from "./dialog";
 import { t } from "./i18n";
 import { faseDe, leerSesiones, terminar, type Sesion } from "./sesion";
-import { totalWords } from "./tree";
+import { escritas } from "./tree";
 import type { Datos } from "./useProyecto";
 
 export function useSesion({ proyecto, setProject }: Datos, flash: (m: string) => void, descanso: boolean) {
@@ -21,11 +21,11 @@ export function useSesion({ proyecto, setProject }: Datos, flash: (m: string) =>
     const m = await ask(t("ses.meta"), "");
     if (m === null) return;
     const meta = parseInt(m, 10);
-    setSesion({ inicio: new Date().toISOString(), palabras0: totalWords(proyecto.actual().book), ...(meta > 0 ? { meta } : {}) });
+    setSesion({ inicio: new Date().toISOString(), palabras0: escritas(proyecto.actual().log), ...(meta > 0 ? { meta } : {}) });
   }
   function terminarSesion() {
     if (!sesion) return;
-    const p = proyecto.actual(), r = terminar(leerSesiones(p.ext), sesion, new Date(), totalWords(p.book));
+    const p = proyecto.actual(), r = terminar(leerSesiones(p.ext), sesion, new Date(), escritas(p.log));
     setProject((p) => ({ ...p, ext: { ...p.ext, sesiones: r.historial } }));
     setSesion(null);
     flash(t("ses.fin", { m: r.registro.minutos, n: r.registro.palabras }));

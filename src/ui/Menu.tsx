@@ -12,6 +12,8 @@ export function Menu({ label, className = "", children }: { label: ReactNode; cl
     document.addEventListener("mousedown", out);
     return () => document.removeEventListener("mousedown", out);
   }, []);
+  // The button that you chose is not on the screen after the menu closes. The focus goes to the menu, and a dialog or a panel gives it back there (INT-03).
+  const chosen = () => { const d = ref.current!, inside = d.contains(document.activeElement); close(); if (inside) d.querySelector("summary")!.focus(); };
   const onKeyDown = (e: KeyboardEvent<HTMLDetailsElement>) => {
     const d = e.currentTarget, summary = d.querySelector("summary")!;
     if (e.key === "Escape" && d.open) { e.stopPropagation(); close(); return summary.focus(); } // the application also uses Escape
@@ -25,7 +27,7 @@ export function Menu({ label, className = "", children }: { label: ReactNode; cl
   return (
     <details ref={ref} className={`menu ${className}`} onKeyDown={onKeyDown} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close(); }}>
       <summary>{label}<Icon name="down" /></summary>
-      <div onClick={(e) => { if ((e.target as HTMLElement).closest("button")) close(); }}>{children}</div>
+      <div onClick={(e) => { if ((e.target as HTMLElement).closest("button")) chosen(); }}>{children}</div>
     </details>
   );
 }

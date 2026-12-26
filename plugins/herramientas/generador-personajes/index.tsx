@@ -12,7 +12,7 @@ const DEF: Ajustes = { genero: "realista", epoca: "actual", cultura: "" };
 const L = (h: ToolHost, es: string, en: string) => (h.lang === "en" ? en : es);
 const lado = (s: string, h: ToolHost) => s.split("|")[h.lang === "en" ? 1 : 0];
 const ajustes = (h: ToolHost): Ajustes => ({ ...DEF, ...h.project.ext?.taller, ...h.project.ext?.personajes });
-const ctx = (h: ToolHost): Ctx => { const a = ajustes(h); return { genero: a.genero, epoca: a.epoca, cultura: a.cultura || undefined, en: !/^es(-|$)/i.test(h.bookLang ?? h.lang), cards: h.cards, premisa: h.project.ext?.borrador?.premisa?.trim() || undefined }; };
+const ctx = (h: ToolHost): Ctx => { const a = ajustes(h); return { genero: a.genero, epoca: a.epoca, cultura: a.cultura || undefined, en: !/^es(-|$)/i.test(h.bookLang ?? h.lang), cards: h.cards, premisa: h.project.ext?.estructura?.premisa?.trim() || undefined }; };
 
 type Campo = "name" | "age" | "job" | "origin" | "virtues" | "flaw" | "backstory" | "lie" | "arc" | "trait" | "notes";
 const CAMPOS: [Campo, string, string][] = [["name", "Nombre", "Name"], ["age", "Edad", "Age"], ["job", "Oficio", "Occupation"], ["origin", "Origen", "Origin"], ["virtues", "Virtudes", "Virtues"], ["flaw", "Defecto", "Flaw"], ["backstory", "Herida", "Wound"], ["lie", "Mentira", "Lie"], ["arc", "Arco", "Arc"], ["trait", "Manía", "Quirk"], ["notes", "Quiere, teme, secreto…", "Wants, fears, secret…"]];
@@ -32,6 +32,7 @@ function Panel({ host: h }: { host: ToolHost }) {
     setCard(previo ? { ...n, ...Object.fromEntries([...bloq].filter((k) => previo[k] !== undefined).map((k) => [k, previo[k]])) } : n);
   };
   const guardar = (cs: Card[], abrir = false) => { cs.forEach((c) => h.addCard(c)); h.notify(L(h, `${cs.length} ficha(s) de personaje creada(s)`, `${cs.length} character card(s) created`)); if (abrir && cs[0]) h.openCard(cs[0].id); };
+  const nombre = (id: string) => { const c = [...grupo, ...h.cards].find((x) => x.id === id); return c?.alias ?? c?.name; }; // a link can go to a card of the project
   const culturas = a.cultura ? CULTURAS : culturasDe(a.epoca);
   const num = (k: "min" | "max", es: string, en: string) => <label>{L(h, es, en)}<input type="number" min={0} max={120} style={{ width: 70 }} value={p[k]} onChange={(e) => setP({ ...p, [k]: e.target.value })} /></label>;
   return (
@@ -66,7 +67,7 @@ function Panel({ host: h }: { host: ToolHost }) {
         {([["familia", "Familia", "Family"], ["pareja", "Pareja", "Couple"], ["banda", "Banda", "Crew"]] as [Grupo, string, string][]).map(([t, es, en]) => <button key={t} onClick={() => setGrupo(crearGrupo(ctx(h), t, tam, pedido()))}>{L(h, es, en)}</button>)}
       </div>
       {grupo.length > 0 && <>
-        <ul className="pg-grupo">{grupo.map((c) => <li key={c.id}><b>{c.name}</b> ({c.age}) — {c.job}<br /><span className="muted">{(c.links ?? []).map((l) => `${l.label} ${grupo.find((x) => x.id === l.to)?.alias ?? grupo.find((x) => x.id === l.to)?.name}`).join(" · ")}</span></li>)}</ul>
+        <ul className="pg-grupo">{grupo.map((c) => <li key={c.id}><b>{c.name}</b> ({c.age}) — {c.job}<br /><span className="muted">{(c.links ?? []).map((l) => `${l.label} ${nombre(l.to)}`).join(" · ")}</span></li>)}</ul>
         <div className="row"><button className="on" onClick={() => { guardar(grupo); setGrupo([]); }}>{L(h, "Guardar todos", "Save all")}</button></div>
       </>}
     </div>

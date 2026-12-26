@@ -7,7 +7,7 @@ import { availableParallelism } from "node:os";
 const buscar = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? buscar(`${dir}/${e.name}`) : e.name.endsWith(".test.ts") ? [`${dir}/${e.name}`] : []));
 const filtro = new RegExp(process.argv[2] ?? "");
 // La de interfaz tarda más que todas las demás juntas: empieza la primera.
-const cola = ["scripts/ui.test.mjs", ...buscar("src"), ...buscar("plugins")].filter((f) => filtro.test(f));
+const cola = ["scripts/ui.test.mjs", "scripts/ida-vuelta.mjs", ...buscar("src"), ...buscar("plugins")].filter((f) => filtro.test(f));
 if (!cola.length) { console.error("Ningún archivo de prueba coincide con el filtro."); process.exit(1); }
 
 const total = cola.length, fallos = [];

@@ -1,5 +1,6 @@
 // Leer y escribir el texto de un archivo de proyecto (.shks) en el formato 3. No toca el disco: recibe y devuelve texto.
 // Las versiones no van en el archivo (D3): se guardan en un almacén por `projectId`. Test: node src/core/format/archivo.test.ts
+import { t } from "../../i18n.ts";
 import type { Project, Version } from "../../tree.ts";
 import { fail, ok, type Result } from "../result.ts";
 import { desempaquetar, empaquetar } from "./historial.ts";
@@ -28,7 +29,7 @@ export function versionPrevia(texto: string): Previa | null {
 // alterado: el libro no coincide con su `suma` (SEG-09): lo cambió otro programa o se dañó. Sin `suma` no se sabe y se abre igual.
 export async function leerProyecto(texto: string, revs?: Almacen): Promise<Result<{ project: Project; previa: Previa | null; alterado: boolean }, ErrorFormato>> {
   let raw: any;
-  try { raw = JSON.parse(texto); } catch { return fail({ code: "NOT_PROJECT", message: "El archivo no es JSON válido." }); }
+  try { raw = JSON.parse(texto); } catch { return fail({ code: "NOT_PROJECT", message: t("arc.json") }); }
   const r = migrar(raw, { appVersion: APP_VERSION, now: new Date().toISOString(), newId: () => crypto.randomUUID() });
   if (!r.ok) return r;
   const { file, versions } = r.value;
