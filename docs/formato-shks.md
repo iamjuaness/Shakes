@@ -181,7 +181,7 @@ Las versiones se guardan sin repetir texto. `textos` es una lista de textos dist
 
 ## Lo que no va en el archivo
 
-- Las versiones. Ver «Historial». Una copia diaria o una descarga sí las lleva dentro, en `versions`.
+- Las versiones. Ver «Historial». Una copia diaria o una descarga sí las lleva dentro, en `versions`. El archivo también las lleva si el almacén del equipo está lleno.
 - La posición del cursor y el espacio de trabajo. Viven en IndexedDB, en la clave `pos:<projectId>`.
 - Los ajustes de la app.
 

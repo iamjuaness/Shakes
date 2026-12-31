@@ -12,6 +12,8 @@ import { exists, mkdir, readDir, readFile, readTextFile, remove, stat } from "@t
 // Se vigila desde el arranque y no desde App: Tauri conserva el oyente de una página recargada, y sin otro nuevo la ventana no se cerraría.
 let antesDeCerrar: (() => Promise<unknown>) | null = null;
 export const alCerrarVentana = (f: typeof antesDeCerrar) => { antesDeCerrar = f; };
+// Before the installer closes the app (it does not wait). false: there is work that is not in this computer yet.
+export const ponerASalvo = async (): Promise<boolean> => { try { return (await antesDeCerrar?.()) !== false; } catch (e) { anotar("ventana.cerrar", e); return false; } };
 export const vigilarCierre = async () => (await import("@tauri-apps/api/window")).getCurrentWindow().onCloseRequested(async () => {
   await Promise.race([Promise.resolve(antesDeCerrar?.()).catch((e) => anotar("ventana.cerrar", e)), new Promise((r) => setTimeout(r, 5000))]);
 });
@@ -48,7 +50,9 @@ class ArchivoNativo {
   async getFile() {
     const p = this.path, name = this.name;
     const lastModified = await stat(p).then((i) => i.mtime?.getTime(), () => undefined); // para detectar cambios externos
-    return { name, lastModified, text: () => readTextFile(p), arrayBuffer: async () => (await readFile(p)).buffer };
+    // The system says an error with its own words. The save must know if the file is not there: only then it writes without a comparison.
+    const texto = () => readTextFile(p).catch(async (e) => { throw (await exists(p).catch(() => true)) ? e : noExiste(name); });
+    return { name, lastModified, text: texto, arrayBuffer: async () => (await readFile(p)).buffer };
   }
   // Acumula lo escrito y lo vuelca al cerrar (texto o bytes, como un FileSystemWritableFileStream). El comando propio escribe un temporal
   // y lo renombra: si algo falla, el archivo anterior sigue entero.

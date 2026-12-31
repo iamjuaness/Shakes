@@ -1,9 +1,8 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Session, Welcome } from "./Welcome";
-import { abrirLocal, idbGet, idbSet, locales, recentAdd, type Abierto } from "./store";
-import { activar, activo, claveArchivo, claveVisto, soltar, tomar } from "./locales";
+import { abrirLocal, locales, recentAdd, type Abierto } from "./store";
+import { activar, activo, soltar, tomar } from "./locales";
 import { readHandle } from "./fileio";
-import { snapshot, type Project } from "./tree";
 import { APP_VERSION, UpdateBar } from "./SettingsPanel";
 import { Update, checkUpdate } from "./update";
 import { isDark, useSettings, useSystemDark } from "./settings";
@@ -16,28 +15,6 @@ import { useVersionNueva } from "./web/version";
 
 // El editor (TipTap y las herramientas) se carga al abrir un proyecto: la pantalla de inicio arranca antes.
 const App = lazy(() => import("./App"));
-
-const mismoTexto = (a: Project, b: Project) => JSON.stringify([a.book, a.cards]) === JSON.stringify([b.book, b.cards]);
-
-// Lo que se abre desde un archivo (o recién creado) pasa a guardarse en este equipo con sus propias claves. Si ahí ya había texto
-// de ese proyecto que no llegó a ningún archivo, no se pisa: se abre ese texto y el guardador avisa de que el archivo es distinto.
-async function alEquipo({ project, handle }: Session): Promise<Project> {
-  const id = project.file!.projectId;
-  let previo: Project | null = null;
-  if (await locales.pendiente(id)) {
-    try { previo = await locales.leer(id); } catch (e) { anotar("abrir.pendiente", e); await locales.apartar(id); }
-  }
-  if (previo && mismoTexto(previo, project)) previo = null;
-  if (!previo) await idbSet(claveVisto(id), null); // archivo recién abierto: su fecha actual es la de referencia
-  else if (handle) {
-    const visto = await idbGet<{ name: string }>(claveVisto(id));
-    if (visto?.name !== handle.name) await idbSet(claveVisto(id), { name: handle.name, m: -1, h: "" }); // nunca coincide: lo resuelve el usuario
-    project = previo;
-  } else project = { ...project, versions: snapshot({ ...project, book: previo.book, cards: previo.cards }, t("snap.local")).versions };
-  await locales.guardar(project, handle?.name);
-  await idbSet(claveArchivo(id), handle);
-  return project;
-}
 
 // Sin sesión no hay proyecto: se muestra la pantalla de inicio.
 export default function Root({ inicial }: { inicial: Abierto | null }) {
@@ -90,7 +67,7 @@ export default function Root({ inicial }: { inicial: Abierto | null }) {
     }
     const lectura = !(await tomar(id));
     if (!lectura) {
-      try { x = { ...x, project: await alEquipo(x) }; } catch (e) { anotar("guardar.proyecto", e); } // sin almacén se escribe igual: App avisa en cada guardado
+      try { x = { ...x, project: await locales.adoptar(x.project, x.handle) }; } catch (e) { anotar("guardar.proyecto", e); } // sin almacén se escribe igual: App avisa en cada guardado
     }
     recentAdd(x.handle);
     // Un proyecto sin archivo solo vive en el navegador: se le pide que no lo borre si le falta espacio (SEG-03).

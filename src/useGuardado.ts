@@ -45,7 +45,7 @@ export function useGuardado({ initial, handle: savedHandle, granted, dejar, onCl
     const h = lectura ? null : handle.current, id = idActual();
     if (h && guarda.current?.h !== h) {
       // solo el archivo de la sesión anterior arrastra la marca guardada; uno recién elegido toma la actual
-      const previo = h === savedHandle ? idbGet<(Marca & { name: string }) | null>(claveVisto(id)).then((v) => (v?.name === h.name ? { m: v!.m, h: v!.h } : undefined), () => undefined) : undefined;
+      const previo = h === savedHandle ? idbGet<(Marca & { name: string }) | null>(claveVisto(id)).then((v) => (v?.name === h.name ? { m: v!.m, h: v!.h, sigue: v!.sigue } : undefined), () => undefined) : undefined;
       guarda.current = guardador(h, previo, (m) => idbSet(claveVisto(id), { name: h.name, ...m }).catch((e) => anotar("guardar.marca", e)), almacenIdb, (texto) => respaldar(texto, id, h));
     }
     return guarda.current!;
@@ -59,15 +59,23 @@ export function useGuardado({ initial, handle: savedHandle, granted, dejar, onCl
     return ok;
   }
   // El archivo cambió fuera: se carga el del disco o se guarda el propio; la otra versión queda en Versiones.
+  // A version has the book and the cards. The rest (ideas, trash, goals) is in the complete copy that goes to «Copias apartadas».
   async function resolver(usar: "disco" | "mio") {
     try {
-      const d = await readHandle(handle.current), mio = proyecto.actual();
+      const h = handle.current, mio = proyecto.actual(), d = await readHandle(h).catch((e) => { anotar("conflicto.leer", e); return null; });
       if (usar === "disco") {
-        const versions = snapshot({ ...d, book: mio.book, cards: mio.cards }, t("snap.mine")).versions;
+        if (!d) return setWarn(t("w.ilegible"));
+        await locales.apartar(idActual(), mio);
+        const versions = snapshot({ ...d, versions: unir(mio.versions, d.versions), book: mio.book, cards: mio.cards }, t("snap.mine")).versions;
         if (!(await aDisco({ ...d, versions }, true))) return;
         load({ ...d, versions, file: { ...d.file!, projectId: idActual() } }, handle.current.name);
+      } else if (!d) { // the file is damaged (a sync that stopped in the middle): its text stays apart, and the own project goes in its place
+        const crudo: string = await h.getFile().then((f: File) => f.text());
+        if (crudo.trim()) await locales.apartar(idActual(), crudo);
+        await aDisco(mio, true);
       } else {
-        const p = { ...mio, versions: snapshot({ ...mio, book: d.book, cards: d.cards }, t("snap.disk")).versions };
+        await locales.apartar(idActual(), d);
+        const p = { ...mio, versions: snapshot({ ...mio, versions: unir(mio.versions, d.versions), book: d.book, cards: d.cards }, t("snap.disk")).versions };
         if (await aDisco(p, true)) setProject(p);
       }
     } catch (e) { anotar("conflicto", e); setWarn(t("w.file")); }
@@ -153,7 +161,7 @@ export function useGuardado({ initial, handle: savedHandle, granted, dejar, onCl
     document.addEventListener("visibilitychange", oculta);
     window.addEventListener("pagehide", diario);
     window.addEventListener("beforeunload", antes);
-    alCerrarVentana(async () => { diario(); await Promise.all([volcarRef.current(proyecto.actual()), guardarHistorial()]); }); // escritorio
+    alCerrarVentana(async () => { diario(); await Promise.all([volcarRef.current(proyecto.actual()), guardarHistorial()]); diario(); return !falta(); }); // escritorio
     return () => {
       document.removeEventListener("visibilitychange", oculta);
       window.removeEventListener("pagehide", diario);
@@ -234,15 +242,17 @@ export function useGuardado({ initial, handle: savedHandle, granted, dejar, onCl
       const anterior = handle.current ?? pending;
       if (anterior && !(await anterior.isSameEntry?.(r.handle)?.catch(() => false))) {
         const viejo = idActual(), nuevo = crypto.randomUUID();
-        if (handle.current && !conflicto) await aDisco(proyecto.actual()); // el original se queda con lo último escrito
+        // «Guardar como» is the way out when this computer or the old file fails: no failure here stops the new file.
+        const sigue = (origen: string) => (e: unknown) => { anotar(origen, e); return false; };
+        if (handle.current && !conflicto) await aDisco(proyecto.actual()).catch(sigue("guardar-como.original")); // el original se queda con lo último escrito
         const p = proyecto.actual(), copia: Project = { ...p, file: { ...p.file!, projectId: nuevo } };
-        await locales.guardar(copia, r.handle.name);
-        await idbSet(claveDePosicion(nuevo), posicion.current);
+        const enCasa = await locales.guardar(copia, r.handle.name).then(() => true, sigue("guardar-como.equipo"));
+        await idbSet(claveDePosicion(nuevo), posicion.current).catch(sigue("guardar-como.posicion"));
         await copiarAdjuntos(viejo, nuevo).catch((e) => anotar("adjuntos.copiar", e)); // without them, the app asks where the PDF is
         await tomar(nuevo);
         activar(nuevo);
         setProject((x) => ({ ...x, file: { ...x.file!, projectId: nuevo } })); // `vigilar` y los guardados que sigan ya usan la identidad nueva
-        await locales.quitar(viejo);
+        if (enCasa) await locales.quitar(viejo).catch(sigue("guardar-como.quitar")); // without the copy, the old one is the only text in this computer
         soltar(viejo);
       }
       handle.current = r.handle;

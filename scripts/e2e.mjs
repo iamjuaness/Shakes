@@ -1,6 +1,7 @@
 // Prueba la compilación de producción en Edge sin ventana (QA-02): lo que jsdom no ve, como el arranque, IndexedDB y la recarga.
 // Uso: node scripts/e2e.mjs [expresión regular de los nombres]
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { strFromU8, unzipSync } from "fflate";
 import { abrirShakes } from "./edge.mjs";
 
@@ -157,6 +158,82 @@ const pruebas = {
     assert.ok(!uno.book.children[0].content.includes("ab") && dos.book.children[0].content.includes("ab"));
     assert.deepEqual((await app.leer("locales")).map((l) => [l.projectId === dos.projectId, l.archivo, l.pendiente]), [[true, "copia.shks", false]]);
   },
+  async "D2: sin espacio en el equipo, el archivo y «Guardar como» siguen guardando"() {
+    await conArchivo("<p>Uno.</p>");
+    await app.evaluar(`IDBObjectStore.prototype.put = () => { throw new DOMException("", "QuotaExceededError"); }`);
+    await teclear("lleno");
+    await espera(1500);
+    assert.match(await capitulo("libro.shks"), /lleno/);
+    await app.elegir("rescate.shks");
+    await menu("Guardar como…");
+    let copia = ""; // the status bar has the warning of the full store
+    for (let i = 0; i < 40 && !copia; i++) { await espera(200); copia = await app.leerArchivo("rescate.shks").catch(() => ""); }
+    assert.match(copia, /lleno/);
+    await app.recargar();
+    await app.pulsar("Cargar el del disco"); // this computer has the text from before, and the file has the last one
+    await dice("lleno");
+  },
+  async "D4: cargar el del disco aparta lo que no cabe en una versión"() {
+    const p = proyecto("<p>Uno.</p>");
+    p.ext = { ideas: [{ id: "i", texto: "el farero" }] };
+    await app.abrir(p);
+    await app.escribirArchivo("libro.shks", "");
+    await app.elegir("libro.shks");
+    await app.hasta(PM, "el editor");
+    await app.tecla("s", CTRL);
+    await app.hasta(`document.querySelector(".statusbar").innerText.includes("libro.shks · Guardado")`, "el archivo guardado");
+    await app.escribirArchivo("libro.shks", archivo("<p>Otro equipo.</p>", "Mi novela", "p1"));
+    await teclear("mío");
+    await app.pulsar("Cargar el del disco");
+    await dice("Otro equipo.");
+    const copia = await app.leer((await app.claves()).find((k) => k.startsWith("rescate:")));
+    assert.deepEqual(copia.ext.ideas, p.ext.ideas);
+    assert.match(copia.book.children[0].content, /mío/);
+  },
+  async "D9: un historial dañado no impide abrir el proyecto"() {
+    await app.abrir(proyecto("<p>Uno.</p>"));
+    await teclear("sigue");
+    await espera(1200);
+    await app.guardar("rev:p1", { formato: 9, textos: ["único"] });
+    await app.recargar();
+    await app.hasta(`document.querySelector(".dialog")?.innerText.includes("no puede leer las versiones")`, "el aviso");
+    await dice("sigue");
+    assert.deepEqual(await app.leer((await app.claves()).find((k) => k.startsWith("rescate:"))), { formato: 9, textos: ["único"] });
+  },
+  async "D10: un archivo cortado no bloquea el conflicto"() {
+    await conArchivo("<p>Uno.</p>");
+    const roto = (await app.leerArchivo("libro.shks")).slice(0, 300);
+    await app.escribirArchivo("libro.shks", roto);
+    await teclear("mío");
+    await app.pulsar("Cargar el del disco");
+    await app.hasta(`document.body.innerText.includes("El archivo del disco no se puede leer")`, "el aviso");
+    assert.equal(await app.leerArchivo("libro.shks"), roto);
+    await app.pulsar("Guardar el mío");
+    await app.hasta(`![...document.querySelectorAll("button")].some((b) => b.textContent.includes("Guardar el mío"))`, "el fin del conflicto");
+    assert.match(await capitulo("libro.shks"), /mío/);
+    assert.equal(await app.leer((await app.claves()).find((k) => k.startsWith("rescate:"))), roto);
+  },
+  async "D12: cerrar entre el archivo y su marca no crea un conflicto"() {
+    await conArchivo("<p>Uno.</p>");
+    await app.fuera();
+    const sigue = createHash("sha256").update(await app.leerArchivo("libro.shks")).digest("hex");
+    await app.guardar("visto:p1", { name: "libro.shks", m: 1, h: "la de antes", sigue });
+    const { identifier } = await app.cdp("Page.addScriptToEvaluateOnNewDocument", { source: `FileSystemHandle.prototype.queryPermission = async () => "granted";` });
+    await app.inicio();
+    await teclear("después");
+    await espera(1500);
+    await app.cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+    assert.match(await capitulo("libro.shks"), /después/);
+  },
+  async "D13: los comentarios dañados no cierran la app"() {
+    for (const comentarios of [[null], { malo: 1 }]) {
+      const p = proyecto("<p>Uno.</p>");
+      p.ext = { comentarios };
+      await app.abrir(p);
+      await dice("Uno.");
+      assert.deepEqual(app.errores, []);
+    }
+  },
   async "F05: dos pestañas no se pisan"() {
     await app.abrir(proyecto("<p>Uno.</p>"));
     await teclear("primera");
@@ -309,8 +386,13 @@ const pruebas = {
   },
   async "un fallo de la app muestra la recuperación, no pierde el proyecto y queda en el registro de Ajustes"() {
     // A page that fails does not take the others with it. A failure outside the pages shows the recovery.
-    await app.abrir({ ...proyecto("<p>A salvo.</p>"), ext: { comentarios: 5 } }); // un dato que ninguna reparación conoce
+    await app.abrir(proyecto("<p>A salvo.</p>"));
+    await app.hasta(PM, "el editor");
+    await app.evaluar(`{ const F = Intl.DateTimeFormat; Intl.DateTimeFormat = function (l, o) { if (o?.weekday === "narrow") throw new TypeError("roto"); return new F(l, o); }; }`); // only the calendar of «Estadísticas» uses it
+    await app.pulsar("Editar");
+    await app.pulsar("Estadísticas");
     await app.hasta(`document.querySelector(".main [role=alert]")?.innerText.includes("Esta parte de Shakes ha fallado")`, "el aviso de la página");
+    await app.pulsar("Escribir");
     await app.pulsar("Versiones");
     await app.hasta(`!document.querySelector(".main [role=alert]") && document.querySelector(".main h1")`, "otra página");
     await app.abrir({ ...proyecto("<p>A salvo.</p>"), dailyGoal: 1, ext: { metas: { libres: 5 } } });
@@ -1576,6 +1658,7 @@ Object.assign(pruebas, {
     await app.guardar("bak:p1", { at: "2026-01-01", texto: '{"book":{"title":"El original"}}' });
     await app.recargar();
     await app.hasta(PM, "el editor");
+    await espera(1000); // the first save after the start marks it again
     for (let i = 0; i < 40 && (await app.leer("locales")).find((l) => l.projectId === "p1").pendiente; i++) await espera(100); // its file is written
     await app.evaluar(`document.querySelector("[aria-label^=Ajustes]").click()`);
     await app.pulsar("Privacidad"); await app.pulsar("Borrar los datos");

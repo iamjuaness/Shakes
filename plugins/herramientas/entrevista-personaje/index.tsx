@@ -6,6 +6,7 @@ import { Cuestionario, aMarkdown, avance } from "../../../src/comun/preguntas";
 import type { Grupo, Respuestas } from "../../../src/comun/preguntas";
 import type { ToolHost, ToolPlugin } from "../types";
 import { Empty } from "../../../src/ui/States";
+import { conSeccion } from "./notas";
 
 export const BLOQUES = (): Grupo[] => [
   { id: "pasado", titulo: L("Pasado", "Past"), preguntas: [
@@ -61,8 +62,7 @@ function Panel({ host }: { host: ToolHost }) {
     const md = aMarkdown(bloques, resp, 3);
     if (!md) return host.notify(L("Aún no hay respuestas.", "No answers yet."));
     const marca = `## ${L("Entrevista", "Interview")}`;
-    const previas = ficha.notes.includes(marca) ? ficha.notes.slice(0, ficha.notes.indexOf(marca)).trimEnd() : ficha.notes.trimEnd(); // la entrevista anterior se sustituye
-    host.patchCard(ficha.id, { notes: `${previas ? previas + "\n\n" : ""}${marca}\n\n${md}` });
+    host.patchCard(ficha.id, { notes: conSeccion(ficha.notes, marca, md, bloques.flatMap((g) => [`### ${g.titulo}`, ...g.preguntas.map((q) => `**${q}**`)])) });
     host.notify(L(`Entrevista copiada en las notas de ${ficha.name}`, `Interview copied into ${ficha.name}'s notes`));
   };
   return (

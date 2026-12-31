@@ -44,7 +44,7 @@ export function inversa(label: string, sexo?: "f" | "m"): string | null {
 }
 
 const mismo = (l: Link, to: string, label: string) => l.to === to && l.label.trim().toLowerCase() === label.trim().toLowerCase();
-const poner = (c: Card, to: string, label: string): Card => ((c.links ?? []).some((l) => mismo(l, to, label)) ? c : { ...c, links: [...(c.links ?? []), { to, label }] });
+export const poner = (c: Card, to: string, label: string): Card => ((c.links ?? []).some((l) => mismo(l, to, label)) ? c : { ...c, links: [...(c.links ?? []), { to, label }] });
 
 // Añade la relación en `a` y su inversa en `b`.
 export function enlazar(cards: Card[], a: string, b: string, label: string): Card[] {

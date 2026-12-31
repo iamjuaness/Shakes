@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { crearLocales, type Kv } from "./locales.ts";
 import { newProject, snapshot, update, type Project } from "./tree.ts";
+import { guardarVersiones, leerProyecto, serializar } from "./core/format/archivo.ts";
 
 function memoria() {
   const m = new Map<string, any>(), ls = new Map<string, string>();
@@ -12,7 +13,8 @@ function memoria() {
   };
   let reloj = 0;
   const ahora = () => new Date(Date.UTC(2026, 0, 1) + ++reloj * 1000).toISOString();
-  return { m, ls, kv, l: crearLocales(kv, { getItem: (k) => ls.get(k) ?? null, setItem: (k, v) => { ls.set(k, v); }, removeItem: (k) => { ls.delete(k); } }, ahora) };
+  const abrir = () => crearLocales(kv, { getItem: (k) => ls.get(k) ?? null, setItem: (k, v) => { ls.set(k, v); }, removeItem: (k) => { ls.delete(k); } }, ahora);
+  return { m, ls, kv, l: abrir(), abrir, mover: (s: number) => { reloj += s; } }; // abrir: the app starts again. mover: the clock of the computer changes
 }
 const con = (p: Project, html: string) => ({ ...p, book: update(p.book, p.book.children[0].id, (n) => ({ ...n, content: html })) });
 const texto = (p: Project | null) => p!.book.children[0].content;
@@ -124,5 +126,74 @@ const A = a.file!.projectId, B = b.file!.projectId;
   assert.ok(m.has(`pdf:${A}:1`));
   await l.quitar(A, true);
   assert.deepEqual([...m.keys()].filter((k) => k.startsWith("pdf:")), ["pdf:otro:1"]);
+}
+{ // D1: the clock of the computer goes back. The old journal does not win over a newer save, and it does not stay after the save.
+  const { ls, l, abrir, mover } = memoria(), diario = `shakes.diario:${A}`;
+  await l.guardar(a);
+  mover(86_400);
+  l.escribirDiario(con(a, "<p>ayer</p>"));
+  mover(-86_400);
+  const dos = abrir();
+  assert.equal(texto(await dos.leer(A)), "<p>ayer</p>");
+  const viejo = ls.get(diario)!;
+  await dos.guardar(con(a, "<p>hoy</p>"));
+  assert.ok(!ls.has(diario), "a correct save removes the journal");
+  ls.set(diario, viejo); // the app stopped between the save and the removal
+  assert.equal(texto(await abrir().leer(A)), "<p>hoy</p>");
+  ls.delete(diario);
+  const tres = abrir();
+  await tres.leer(A);
+  const guardando = tres.guardar(con(a, "<p>hoy y más</p>"));
+  tres.escribirDiario(con(a, "<p>la última letra</p>"));
+  await guardando;
+  assert.equal(texto(await abrir().leer(A)), "<p>la última letra</p>", "a journal that is newer than the save stays");
+}
+{ // D3: an old copy of the project does not remove the versions of this computer
+  const { l } = memoria(), base = newProject("book", "A"), vieja = snapshot(con(base, "<p>1</p>"), "v1");
+  let p = vieja;
+  for (const v of ["v2", "v3"]) p = snapshot(con(p, `<p>${v}</p>`), v);
+  await l.guardar(p);
+  await l.marcar(base.file!.projectId, { pendiente: false });
+  const abierto = await l.adoptar(vieja, { name: "copia.shks" });
+  assert.equal(texto(abierto), "<p>1</p>");
+  assert.deepEqual(new Set((await l.leer(base.file!.projectId))!.versions.map((v) => v.label)), new Set(["v1", "v2", "v3"]));
+}
+{ // D4: ideas, goals and the daily log are also text of the user
+  const cambios: Partial<Project>[] = [{ ext: { ideas: [{ id: "i", text: "el farero" }] } }, { goal: 90_000 }, { log: { "2026-01-01": { start: 1, end: 9 } } }];
+  for (const cambio of cambios) {
+    const { l } = memoria();
+    await l.guardar({ ...a, ...cambio }, "a.shks");
+    const p = await l.adoptar(a, { name: "a.shks" });
+    for (const [k, v] of Object.entries(cambio)) assert.deepEqual((p as any)[k], v, "what is not in the file stays");
+  }
+  // The same data in another order is not a change
+  const { m, l } = memoria();
+  await l.guardar({ ...a, ext: { uno: 1, dos: 2 } });
+  await l.adoptar({ ...a, ext: { dos: 2, uno: 1 } }, null);
+  assert.ok(![...m.keys()].some((k) => k.startsWith("rescate:")));
+  // With no file, the opened copy wins. The project that was here goes complete to «Copias apartadas».
+  const x = memoria(), previo = { ...con(a, "<p>de aquí</p>"), ext: { ideas: [{ id: "i", text: "el farero" }], papelera: [{ id: "x" }] } };
+  await x.l.guardar(previo);
+  const q = await x.l.adoptar({ ...a, versions: [] }, null), copia = x.m.get([...x.m.keys()].find((k) => k.startsWith("rescate:"))!);
+  assert.equal(texto(q), "<p>uno dos</p>");
+  assert.ok(q.versions.some((v) => v.label === "copia") && q.versions.some((v) => v.book.children[0].content === "<p>de aquí</p>"));
+  assert.deepEqual([copia.ext, texto(copia)], [previo.ext, "<p>de aquí</p>"]);
+}
+{ // D9: a damaged history does not stop the project. It goes apart as it is, and the user gets a notice.
+  for (const roto of [{ formato: 9, textos: ["único"] }, { formato: 1, textos: [], versiones: [{ id: "v", book: null }] }]) {
+    const { m, kv, l } = memoria(), aparte = () => [...m.keys()].filter((k) => k.startsWith("rescate:")).map((k) => m.get(k));
+    await l.guardar(a);
+    m.set(`rev:${A}`, roto);
+    const p = await l.leer(A);
+    assert.deepEqual([texto(p), p!.versions, p!.ext!.migracion.historial], ["<p>uno dos</p>", [], true]);
+    assert.deepEqual(aparte(), [roto]);
+    assert.equal((await l.leer(A))!.ext?.migracion, undefined, "one notice");
+    m.set(`rev:${A}`, roto);
+    const r = await leerProyecto(await serializar(a, 1), kv);
+    assert.ok(r.ok && r.value.project.ext!.migracion.historial);
+    assert.deepEqual(aparte(), [roto, roto]);
+    await guardarVersiones(kv, A, a.versions);
+    assert.equal((await l.leer(A))!.versions.length, 1);
+  }
 }
 console.log("locales ok");

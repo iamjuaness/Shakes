@@ -148,7 +148,16 @@ export function absorberMesa(ext: Record<string, any>, ahora: string): Record<st
     migrado: { ...ext.migrado, edicion: ahora }, legado: { ...ext.legado, edicion: viejo },
   };
 }
-const absorber = (ext: Record<string, any>, ahora = new Date().toISOString()) => absorberMesa(absorberTramas(ext, ahora), ahora); // the tools that are now part of the app
+// The comments: each one is an object with its texts. A value that is not a list goes to `ext.legado`. The same object if all is correct.
+const DE_COMENTARIO = ["id", "cap", "cita", "texto", "autor", "fecha"];
+function sanearComentarios(ext: Record<string, any>): Record<string, any> {
+  const { comentarios: cs, ...resto } = ext;
+  if (cs === undefined) return ext;
+  if (!Array.isArray(cs)) return cs === null ? resto : { ...resto, legado: { ...ext.legado, comentarios: cs } };
+  const sanos = cs.filter(esObjeto).map((c) => (DE_COMENTARIO.every((k) => typeof c[k] === "string") ? c : { ...c, ...Object.fromEntries(DE_COMENTARIO.map((k) => [k, String(c[k] ?? (k === "id" ? crypto.randomUUID() : ""))])) }));
+  return sanos.length === cs.length && sanos.every((c, i) => c === cs[i]) ? ext : { ...ext, comentarios: sanos };
+}
+const absorber = (ext: Record<string, any>, ahora = new Date().toISOString()) => absorberMesa(absorberTramas(sanearComentarios(ext), ahora), ahora); // the tools that are now part of the app
 
 // Un proyecto sin `format`: el de IndexedDB o un archivo 1.x. Repara lo dañado sin perder texto y no modifica la entrada. null: no es un proyecto.
 export function sanearProyecto(raw: any, newId: () => string): Project | null {

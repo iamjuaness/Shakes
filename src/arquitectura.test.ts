@@ -20,4 +20,10 @@ const csp = JSON.parse(leer("src-tauri/tauri.conf.json")).app.security.csp as st
 assert.ok(!/unsafe-eval|\shttps?:(?:\s|;)/.test(csp), csp);
 assert.deepEqual([de("script-src"), de("img-src")], [["'self'"], ["'self'", "data:", "blob:"]]);
 assert.deepEqual(de("connect-src").filter((x) => x.startsWith("https:")), ["https://api.github.com", "https://github.com", "https://*.githubusercontent.com", "https://cdn.jsdelivr.net", "https://api.crossref.org"]);
+// S1: since macOS 15 the menu of the right button does not open an app with no signature of Apple. Each guide says where the button is.
+for (const f of ["README.md", "docs/index.html", "docs/tutoriales.html"]) {
+  const s = leer(f);
+  assert.ok(s.includes("Privacidad y seguridad") && s.includes("Abrir igualmente"), f);
+  for (const l of s.split("\n").filter((x) => /clic derecho[^<*]*→ Abrir/.test(x) && /Mac|Apple|Aplicaciones/.test(x))) assert.ok(l.includes("macOS 14"), `${f}: ${l}`);
+}
 console.log("arquitectura: ok");

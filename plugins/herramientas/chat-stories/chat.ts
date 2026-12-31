@@ -62,7 +62,7 @@ export function burbujas(c: Chat): string {
 
 // Página independiente que reproduce el chat mensaje a mensaje; toca para saltar la espera.
 export function paginaHtml(h: Historia, c: Chat, es: boolean): string {
-  const ritmo = h.ritmo ?? 1;
+  const ritmo = Number(h.ritmo) || 1; // the file of the project can have any value here, and this goes in a script
   return `<!DOCTYPE html><html lang="${es ? "es" : "en"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(h.titulo)}</title>
 <style>body{margin:0;background:#222;display:flex;justify-content:center}main{width:100%;max-width:420px;min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
 header{background:var(--barra);color:var(--barraTxt);padding:12px 16px;font-weight:600;position:sticky;top:0}${cssChat(h.tema)}

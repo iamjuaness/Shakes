@@ -2,11 +2,13 @@
 // `proj:<id>` el proyecto sin versiones, `rev:<id>` sus versiones, `handle:<id>` su archivo, `visto:<id>` la marca del archivo
 // y `locales` la lista. El diario (SEG-02) guarda lo último escrito cuando la página se cierra sin tiempo para IndexedDB.
 // Sin imports de la app: el almacén se recibe. Test: node src/locales.test.ts
-import { claveVersiones, guardarVersiones, leerVersiones, type Almacen } from "./core/format/archivo.ts";
+import { abrirVersiones, claveVersiones, conAviso, guardarVersiones, type Almacen } from "./core/format/archivo.ts";
+import { unir } from "./core/format/historial.ts";
+import { anotar as apuntar } from "./diagnostico.ts";
 import { t } from "./i18n.ts";
 import { claveDePosicion } from "./posicion.ts";
 import { esObjeto, esquemaDe, sanearProyecto } from "./core/format/migrar.ts";
-import { ESQUEMA, nuevaMeta, totalWords, type Project, type Version } from "./tree.ts";
+import { ESQUEMA, nuevaMeta, snapshot, totalWords, type Project, type Version } from "./tree.ts";
 
 // pendiente: hay cambios que no están en un archivo. abierto: no se cerró, así que se reabre al arrancar.
 export interface Local { projectId: string; titulo: string; palabras: number; modificado: string; archivo?: string; pendiente: boolean; abierto: boolean }
@@ -26,16 +28,25 @@ const claveDiario = (id: string) => `shakes.diario:${id}`;
 const nuevoId = () => crypto.randomUUID();
 const sinVersiones = ({ versions: _, ...p }: Project) => p;
 const idDe = (p: Project) => p.file!.projectId;
+// Do two projects have the same work of the user? The order of the keys, the last place and the notices do not count.
+const enOrden = (_: string, v: unknown) => (esObjeto(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
+const trabajo = ({ book, cards, goal, dailyGoal, log, ext = {} }: Project) => JSON.stringify([book, cards, goal, dailyGoal, log, { ...ext, migracion: undefined }], enOrden);
 
 export type Locales = ReturnType<typeof crearLocales>;
 export function crearLocales(kv: Kv, ls: Texto | null, ahora = () => new Date().toISOString()) {
   const versiones = new Map<string, Version[]>(); // las últimas leídas o escritas de cada proyecto: solo se escriben si cambian
   let cola: Promise<unknown> = Promise.resolve();
 
-  const lista = async (): Promise<Local[]> => { const v = await kv.get("locales"); return (Array.isArray(v) ? v : []).filter((l) => esObjeto(l) && typeof l.projectId === "string"); };
+  // The dates put the saves in order. If the clock of the computer goes back, a new date is still later than each date that the app wrote or read.
+  let ultima = 0;
+  const ver = (at: unknown) => { const n = typeof at === "string" ? Date.parse(at) : NaN; if (n > ultima) ultima = n; };
+  const marca = () => new Date((ultima = Math.max(Date.parse(ahora()), ultima + 1))).toISOString();
+
+  const lista = async (): Promise<Local[]> => { const v = await kv.get("locales"), l = (Array.isArray(v) ? v : []).filter((l) => esObjeto(l) && typeof l.projectId === "string"); for (const x of l) ver(x.modificado); return l; };
   const marcar = (id: string, cambio: Partial<Local>) => kv.cambiar("locales", (v) => (Array.isArray(v) ? v : []).map((l) => (l?.projectId === id ? { ...l, ...cambio } : l)));
   const anotar = (l: Local) => kv.cambiar("locales", (v) => [...(Array.isArray(v) ? v : []).filter((x) => x?.projectId !== l.projectId), l]);
-  const diarioDe = (id: string): Diario | null => { try { const d = JSON.parse(ls?.getItem(claveDiario(id)) ?? "null"); return typeof d?.at === "string" ? d : null; } catch { return null; } };
+  const crudo = (id: string): string | null => { try { return ls?.getItem(claveDiario(id)) ?? null; } catch { return null; } };
+  const diarioDe = (id: string): Diario | null => { try { const d = JSON.parse(crudo(id) ?? "null"); ver(d?.at); return typeof d?.at === "string" ? d : null; } catch { return null; } };
   const borrarDiario = (id: string) => { try { ls?.removeItem(claveDiario(id)); } catch { /* sin almacenamiento no hay diario */ } };
   // Before the app writes in the format 3, a copy of what the 2.x left. It is not the key of the file (`bak:<id>`): the two can be different.
   const respaldar = async (id: string, raw: any) => { if (esquemaDe(raw) < ESQUEMA) await kv.set(`bak:${id}:local`, { at: ahora(), texto: JSON.stringify(raw) }); };
@@ -51,11 +62,14 @@ export function crearLocales(kv: Kv, ls: Texto | null, ahora = () => new Date().
 
     // Guarda en serie: una escritura vieja nunca termina después de una nueva. Queda pendiente hasta que se escriba su archivo.
     guardar(p: Project, archivo?: string): Promise<void> {
-      const id = idDe(p), at = ahora();
+      const id = idDe(p), previo = crudo(id);
+      if (previo) diarioDe(id); // its date
+      const at = marca();
       const r = cola.then(async () => {
         if (versiones.get(id) !== p.versions) { await guardarVersiones(kv, id, p.versions); versiones.set(id, p.versions); }
         await kv.set(claveProyecto(id), sinVersiones(p));
         await anotar({ projectId: id, titulo: p.book.title, palabras: totalWords(p.book), modificado: at, ...(archivo ? { archivo } : {}), pendiente: true, abierto: true });
+        if (previo && crudo(id) === previo) borrarDiario(id); // this save has what the journal had. A journal that came during the save is newer and stays.
       });
       cola = r.catch(() => {});
       return r;
@@ -67,9 +81,34 @@ export function crearLocales(kv: Kv, ls: Texto | null, ahora = () => new Date().
       const delDiario = sanearProyecto(d?.proyecto, nuevoId), p = delDiario ?? sanearProyecto(raw, nuevoId);
       if (p) await respaldar(id, delDiario ? d!.proyecto : raw);
       if (!p) { if (raw === undefined || raw === null) return null; throw new Error(t("arc.dañado")); }
-      const versions = await leerVersiones(kv, id);
+      const { versions, apartado } = await abrirVersiones(kv, id);
       versiones.set(id, versions);
-      return { ...p, versions, file: { ...nuevaMeta(), ...p.file, projectId: id } };
+      return { ...p, versions, ...(apartado ? { ext: conAviso(p.ext) } : {}), file: { ...nuevaMeta(), ...p.file, projectId: id } };
+    },
+    // Lo que se abre desde un archivo (o recién creado) pasa a guardarse en este equipo con sus propias claves. Si ahí ya había trabajo
+    // de ese proyecto que no llegó a ningún archivo, no se pisa: se abre ese trabajo y el guardador avisa de que el archivo es distinto.
+    // Without a file, the project that opens wins, and the one that was here goes complete to «Copias apartadas». The versions of the two stay.
+    async adoptar(project: Project, handle: any): Promise<Project> {
+      const id = idDe(project);
+      let previo: Project | null = null;
+      if (await this.pendiente(id)) {
+        try { previo = await this.leer(id); } catch (e) { apuntar("abrir.pendiente", e); await this.apartar(id); }
+      }
+      if (previo && trabajo(previo) === trabajo(project)) previo = null;
+      const versions = unir(project.versions, previo?.versions ?? (await abrirVersiones(kv, id)).versions);
+      project = { ...project, versions };
+      if (!previo) await kv.set(claveVisto(id), null); // archivo recién abierto: su fecha actual es la de referencia
+      else if (handle) {
+        const visto = await kv.get(claveVisto(id));
+        if (visto?.name !== handle.name) await kv.set(claveVisto(id), { name: handle.name, m: -1, h: "" }); // nunca coincide: lo resuelve el usuario
+        project = { ...previo, versions };
+      } else {
+        await this.apartar(id, previo);
+        project = { ...project, versions: snapshot({ ...project, book: previo.book, cards: previo.cards }, t("snap.local")).versions };
+      }
+      await this.guardar(project, handle?.name);
+      await kv.set(claveArchivo(id), handle);
+      return project;
     },
     // true: hay texto de este proyecto que no está en ningún archivo.
     pendiente: async (id: string) => !!(await lista()).find((l) => l.projectId === id)?.pendiente || !!(await nuevo(id)),
@@ -83,12 +122,13 @@ export function crearLocales(kv: Kv, ls: Texto | null, ahora = () => new Date().
       borrarDiario(id);
     },
     // Lo dañado se copia aparte antes de que otro proyecto con el mismo id use su clave.
-    async apartar(id: string): Promise<void> { await kv.set(`rescate:${ahora()}`, await kv.get(claveProyecto(id))); },
+    // `otro`: a project, or the text of a file, that goes out in place of what is stored. Its versions are in the history.
+    async apartar(id: string, otro?: Project | string): Promise<void> { await kv.set(`rescate:${marca()}`, otro === undefined ? await kv.get(claveProyecto(id)) : typeof otro === "string" ? otro : sinVersiones(otro)); },
 
     // Escritura síncrona: termina aunque la página se cierre. false: no cupo.
     // Se guarda el proyecto entero y no solo el capítulo: así tampoco se pierden una ficha o un título recién cambiados.
     escribirDiario(p: Project): boolean {
-      try { ls!.setItem(claveDiario(idDe(p)), JSON.stringify({ at: ahora(), proyecto: sinVersiones(p) } satisfies Diario)); return true; } catch { return false; }
+      try { ls!.setItem(claveDiario(idDe(p)), JSON.stringify({ at: marca(), proyecto: sinVersiones(p) } satisfies Diario)); return true; } catch { return false; }
     },
 
     // Pasa el proyecto único de la 2.1 (`project`, `handle`, `visto`) a sus claves. Borra lo antiguo solo tras comprobar lo nuevo.

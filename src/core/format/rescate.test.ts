@@ -33,6 +33,18 @@ assert.equal(rescatar(roto)!.project.cards.length, 1);
 // Entero pero no válido (falta el identificador): el libro completo
 const { projectId: _, ...sin } = JSON.parse(entero);
 assert.equal(scenes(rescatar(JSON.stringify(sin))!.project.book).length, 40);
+{ // D11: the file ends after the text of a chapter, in the data that follow it. The text is complete.
+  const sinHijos = { ...cap(1), id: "z", children: undefined }, uno = { ...cap(2), escenas: { "c2~1": { titulo: "x", fecha: { año: 1 } } } }, orden = ({ content, children, ...n }: any) => ({ ...n, content, resumen: "largo", children });
+  const s = await serializar({ ...p, ext: {}, book: { ...book, children: [orden(cap(0)), orden(uno)] } }, 1), desde = s.lastIndexOf('"content":"'), tras = s.indexOf('","resumen"', desde);
+  for (const donde of [tras, tras + 1, tras + 4, s.indexOf('"children"', tras) + 3]) {
+    const r = rescatar(s.slice(0, donde));
+    assert.deepEqual(r && scenes(r.project.book).map((x) => x.scene.content), [cap(0).content, uno.content], `cut at ${donde}`);
+  }
+  // Nodes with no list of children
+  const r = rescatar(`{"book":{"id":"b","kind":"book","title":"L","children":[${JSON.stringify(sinHijos)},${JSON.stringify({ ...sinHijos, id: "y" })},{"id":"q","kind":"part","title":"P"},`);
+  assert.equal(r?.capitulos, 2);
+  assert.equal(rescatar(`{"book":${JSON.stringify({ id: "b", kind: "book", title: "L", children: [{ ...cap(3), children: { malo: 1 } }, null] })},"cards":[],x`)?.capitulos, 1);
+}
 // Nada que rescatar
 for (const x of ["", "{", "hola", '{"a":1}', "[]"]) assert.equal(rescatar(x), null);
 console.log("rescate ok");
