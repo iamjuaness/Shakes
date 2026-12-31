@@ -245,7 +245,8 @@ export function leerWord(entrada: string, partes: PartesDocx = {}): Word {
     if (ENTERAS.has(nombre) && !cierra && !sola) {
       const sigue = ETIQUETA.lastIndex, hasta = (n: string, de: number) => xml.indexOf(`</${n}>`, de);
       let fin = hasta(nombre, sigue);
-      if (nombre === "w:rPr" && xml.slice(sigue, fin).includes("<w:rPrChange")) fin = hasta(nombre, hasta("w:rPrChange", fin)); // the old format is inside
+      // The old format is inside, and it can be an empty element. The search starts at this element: `fin` never goes back.
+      if (nombre === "w:rPr" && xml.slice(sigue, fin).includes("<w:rPrChange")) { const c = hasta("w:rPrChange", sigue); if (c >= 0) fin = hasta(nombre, c); }
       if (fin < 0) continue;
       dentro = xml.slice(ETIQUETA.lastIndex, fin);
       ETIQUETA.lastIndex = fin + nombre.length + 3;

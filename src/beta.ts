@@ -2,6 +2,7 @@
 // (seleccionar texto y reaccionar, comentar el capítulo, marcar dónde dejó de leer) y devolver un .json con sus notas.
 // Shakes junta las respuestas de varios lectores en los comentarios del proyecto. Sin servidor: todo viaja en archivos.
 // Test: node src/beta.test.ts
+import { xhtmlBody, type Xhtml } from "./export.ts";
 import { htmlFinal, scenes } from "./tree.ts";
 import type { Node } from "./tree.ts";
 import type { Comentario } from "./revision.ts";
@@ -12,8 +13,10 @@ export const ICONO: Record<TipoBeta, string> = { gusta: "❤", confuso: "?", abu
 export interface ComentarioBeta extends Comentario { tipo?: TipoBeta; lector?: boolean }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-// Notas al pie como superíndice con su texto al pasar el ratón; imágenes y tablas tal cual.
-const limpiar = (html: string) => html.replace(/<span[^>]*data-pie="([^"]*)"[^>]*>(?:<\/span>)?/g, (_, n) => { let x = n; try { x = decodeURIComponent(n); } catch { /* nota con % suelto */ } return `<sup title="${esc(x.replace(/[\u0002\u0003]/g, ""))}">*</sup>`; });
+// Notas al pie como superíndice con su texto al pasar el ratón. The text goes through the reader of the exports, which makes the page again from its
+// blocks: a script or an event in the project of another person does not reach the page.
+const PAGINA: Xhtml = { nota: (n) => `<sup title="${esc(n.replace(/[\u0002\u0003]/g, ""))}">*</sup>`, imagen: (i) => i.src, entrada: () => "", escena: () => "" };
+const limpiar = (c: Node) => xhtmlBody({ id: c.id, kind: c.kind, title: "", content: htmlFinal(c.content), children: [] }, undefined, 0, PAGINA);
 
 const TX = {
   es: { nombre: "Tu nombre", hola: "Gracias por leer. Selecciona cualquier frase para reaccionar o comentar. Al final de cada capítulo puedes dejar tu opinión.", gusta: "Me gusta", confuso: "Confuso", aburre: "Aburrido", paro: "Aquí dejé de leer", comentar: "Comentar…", pide: "Tu comentario", general: "¿Qué te pareció este capítulo?", enviar: "Descargar mis comentarios", envia: "Descarga el archivo y envíaselo a quien escribió el libro.", n: "comentarios", n1: "comentario", borrar: "Quitar", indice: "Capítulos", falta: "Escribe tu nombre arriba antes de descargar." },
@@ -24,7 +27,7 @@ const TX = {
 export function htmlLectores(obra: Node, lang: "es" | "en", autor = ""): string {
   const x = TX[lang];
   const caps = scenes(obra);
-  const cuerpo = caps.map(({ scene: c }) => `<section data-cap="${esc(c.id)}" data-titulo="${esc(c.title)}"><h2>${esc(c.title)}</h2>${limpiar(htmlFinal(c.content))}
+  const cuerpo = caps.map(({ scene: c }) => `<section data-cap="${esc(c.id)}" data-titulo="${esc(c.title)}"><h2>${esc(c.title)}</h2>${limpiar(c)}
 <div class="fin"><textarea rows="3" placeholder="${esc(x.general)}"></textarea><button type="button" class="paro">✋ ${esc(x.paro)}</button><ul class="notas"></ul></div></section>`).join("\n");
   const indice = caps.map(({ scene: c }) => `<li><a href="#" data-ir="${esc(c.id)}">${esc(c.title)}</a></li>`).join("");
   return `<!DOCTYPE html>
@@ -38,6 +41,7 @@ header input{font:inherit;padding:5px 8px;border:1px solid #ccc;border-radius:6p
 header .spacer{flex:1}
 button{font:14px system-ui,sans-serif;padding:6px 10px;border:1px solid #d6d1ea;border-radius:6px;background:#fff;cursor:pointer}
 button.on{background:#6240d8;color:#fff;border-color:#6240d8}
+.imagen{text-align:center}.imagen img{max-width:100%}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:.3em}
 h1{font-size:30px;line-height:1.2}h2{margin-top:2.4em;line-height:1.25}
 .fin{border-top:1px dashed #ccc;margin-top:2em;padding-top:1em;font:14px system-ui,sans-serif}
 .fin textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #ccc;border-radius:6px}

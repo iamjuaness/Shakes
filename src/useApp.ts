@@ -57,12 +57,12 @@ export function useApp(props: AppProps) {
   const registro = useRegistro(datos, paneles, flash);
   const piezas = usePiezas(datos, paneles, setStatus);
   // What the user must know about a migration: the dates that have no order (CRO-01), and where the data of «Borrador de historia» are (UNI-07). One time.
-  const migracion: { fechas?: string[]; borrador?: number } | undefined = project.ext?.migracion;
+  const migracion: { fechas?: string[]; borrador?: number; historial?: boolean } | undefined = project.ext?.migracion;
   useEffect(() => {
     if (!migracion || lectura) return;
     setProject((p) => { const { migracion: _, ...ext } = p.ext ?? {}; return { ...p, ext }; });
-    const { fechas = [], borrador: n } = migracion;
-    const partes = [n === undefined ? "" : t(n ? "mig.borrador" : "mig.borrador.sin", { n }), fechas.length ? t("mig.aviso", { l: "\n• " + fechas.slice(0, 20).join("\n• ") + (fechas.length > 20 ? "\n…" : "") }) : ""].filter(Boolean);
+    const { fechas = [], borrador: n, historial } = migracion;
+    const partes = [n === undefined ? "" : t(n ? "mig.borrador" : "mig.borrador.sin", { n }), fechas.length ? t("mig.aviso", { l: "\n• " + fechas.slice(0, 20).join("\n• ") + (fechas.length > 20 ? "\n…" : "") }) : "", historial ? t("mig.historial") : ""].filter(Boolean);
     if (partes.length) void avisar(partes.join("\n\n"));
   }, [migracion]); // eslint-disable-line react-hooks/exhaustive-deps
 

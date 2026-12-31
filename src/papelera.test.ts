@@ -38,6 +38,17 @@ assert.deepEqual([q.cards.length, q.cards[0].links], [1, []]);
 q = devolver(q, leerPapelera(q)[0].id);
 assert.deepEqual(q.cards.map((c) => [c.name, c.links?.[0]?.to]), [["Ana", "2"], ["Eva", "1"]]);
 
+{ // D15: a relation with a name of the user comes back also from the other card
+  const link = (to: string, label: string) => ({ to, label }), base = { ...p, cards: [{ ...ana, links: [link("2", "le debe dinero a")] }, { ...eva, links: [link("1", "sospecha de")] }] };
+  const vinculos = (x: Project) => Object.fromEntries(x.cards.map((c) => [c.name, c.links?.map((l) => l.to + l.label)])), todo = vinculos(base);
+  const devuelve = (x: Project, nombre: string) => devolver(x, leerPapelera(x).find((y) => y.ficha?.name === nombre)!.id);
+  for (const [id, nombre] of [["1", "Ana"], ["2", "Eva"]]) assert.deepEqual(vinculos(devuelve(tirarFicha(base, id), nombre)), todo);
+  for (const [a, b] of [["1", "2"], ["2", "1"]]) for (const [x, y] of [["Ana", "Eva"], ["Eva", "Ana"]]) assert.deepEqual(vinculos(devuelve(devuelve(tirarFicha(tirarFicha(base, a), b), x), y)), todo, `${a}${b}${x}`);
+  const rota = tirarFicha(base, "1");
+  (rota.ext!.papelera[0] as any).entrantes = [null, { de: 5 }, { de: "9", label: "x" }];
+  assert.equal(devolver(rota, leerPapelera(rota)[0].id).cards.length, 2);
+}
+
 // Si el capítulo ya volvió por una versión, devolverlo crea otro y no repite el id
 q = tirar(p, "a");
 q = devolver({ ...q, book: p.book }, leerPapelera(q)[0].id);

@@ -36,12 +36,17 @@ export async function checkUpdate(current: string): Promise<Update | null> {
 }
 
 // En escritorio con actualizador firmado: descarga, comprueba la firma e instala (la app se cierra), previa
-// confirmación. Sin él (o si falla), abre el instalador o la página de la release en el navegador.
-export async function openUpdate(u: Update, confirmar?: () => Promise<boolean>) {
+// confirmación. `aSalvo` runs after the download, because the user can write during it: with false, nothing is installed. Sin él (o si falla), abre el instalador o la página de la release en el navegador.
+export async function openUpdate(u: Update, confirmar?: () => Promise<boolean>, aSalvo: () => Promise<boolean> = async () => true) {
   if (confirmar && "__TAURI_INTERNALS__" in globalThis) {
     try {
       const firmada = await (await import("@tauri-apps/plugin-updater")).check();
-      if (firmada) { if (await confirmar()) await firmada.downloadAndInstall(); return; }
+      if (firmada) {
+        if (!(await confirmar())) return;
+        await firmada.download();
+        if (await aSalvo()) await firmada.install();
+        return;
+      }
     } catch (e) { anotar("actualizar.instalar", e); /* actualizador sin activar o sin latest.json: descarga a mano */ }
   }
   await abrirFuera(u.asset ?? u.page);

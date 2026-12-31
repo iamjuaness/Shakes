@@ -139,7 +139,7 @@ Descarga desde la [**web de Shakes**](https://iamjuaness.github.io/Shakes/) o de
 
 **Mac (macOS 10.15 o posterior, Intel y Apple Silicon):** abre `Shakes_<versión>_universal.dmg` y arrastra Shakes a *Aplicaciones*.
 
-> La app aún no está firmada por Apple. La primera vez ábrela con *clic derecho → Abrir*. Si macOS dice que «está dañada», ejecuta `xattr -cr /Applications/Shakes.app`.
+> La app aún no está firmada por Apple. La primera vez, ábrela y cierra el aviso. Después entra en *Ajustes del Sistema → Privacidad y seguridad* y pulsa *Abrir igualmente*. En macOS 14 o anterior también vale *clic derecho → Abrir*. Si macOS dice que «está dañada», ejecuta `xattr -cr /Applications/Shakes.app`.
 
 **Sin virus:** antes de publicarse, cada instalador pasa por [VirusTotal](https://www.virustotal.com) (unos 70 antivirus). Los enlaces a los informes están al final de las notas de cada release. Cómo funciona: [`docs/virustotal.md`](docs/virustotal.md).
 

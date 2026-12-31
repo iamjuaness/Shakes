@@ -4,8 +4,8 @@ import type { Key, Lang } from "./i18n";
 import { DENSIDADES, LETRAS, getBackupDir, getProjectsDir, saveSettings, setBackupDir, setProjectsDir, useSettings } from "./settings";
 import type { Letra } from "./settings";
 import { Update, checkUpdate, openUpdate } from "./update";
-import { choose, confirmAsk } from "./dialog";
-import { enTauri } from "./tauriFs";
+import { avisar, choose, confirmAsk } from "./dialog";
+import { enTauri, ponerASalvo } from "./tauriFs";
 import type { Apartada } from "./datosEquipo";
 import { hayOtras } from "./locales";
 import { saveBlob } from "./fileio";
@@ -24,7 +24,7 @@ import type { IconName } from "./ui/Icon";
 const w = window as any;
 export const APP_VERSION: string = version;
 const datosEquipo = () => import("./datosEquipo"); // it reads whole projects: the start screen does not need it
-const actualizar = (u: Update) => openUpdate(u, () => confirmAsk(t("up.confirm", { v: u.version })));
+const actualizar = (u: Update) => openUpdate(u, () => confirmAsk(t("up.confirm", { v: u.version })), async () => (await ponerASalvo()) || (await avisar(t("up.sinGuardar")), false));
 
 // Aviso de versión nueva: se muestra arriba en todas las pantallas. «Actualizar» descarga el instalador de la release.
 export function UpdateBar({ update, onHide, onNotes }: { update: Update; onHide: () => void; onNotes: () => void }) {

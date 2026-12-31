@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { copiaEn, escribirHistorial, esperaAutoguardado, guardador, leerHistorial, nombreCopia, podarCopias, sobran, ultimaCopia } from "./guardado.ts";
-import { leerVersiones } from "./core/format/archivo.ts";
+import { copiaEn, escribirHistorial, esperaAutoguardado, guardador, leerHistorial, nombreCopia, podarCopias, sobran, ultimaCopia, type Marca } from "./guardado.ts";
+import { leerProyecto, leerVersiones } from "./core/format/archivo.ts";
 import { newProject, snapshot } from "./tree.ts";
 
 const disco = () => {
@@ -19,7 +19,7 @@ const anotadas: (number | undefined)[] = [];
 const g = guardador(h, undefined, (m) => anotadas.push(m.m));
 // dos escrituras seguidas no se ven una a otra como cambio externo
 assert.deepEqual(await Promise.all([g.guardar(p), g.guardar(p)]), [true, true]);
-assert.deepEqual(anotadas, [100, 101, 102]); // la primera es la marca al abrir
+assert.deepEqual(anotadas, [100, 100, 101, 101, 102]); // la primera es la marca al abrir; antes de cada escritura se anota lo que se va a escribir
 a.m = 500; a.texto = "otro equipo";
 assert.equal(await g.guardar(p), false, "cambió fuera: no se pisa");
 assert.equal(a.texto, "otro equipo");
@@ -102,11 +102,56 @@ assert.equal((await leerVersiones(revs, p.file!.projectId)).length, 1);
 assert.equal(JSON.parse(d3.a.texto).revision, 1);
 await g3.guardar(pv);
 assert.equal(JSON.parse(d3.a.texto).revision, 2);
-// si el almacén falla, el archivo no se toca
-const roto = guardador(d3.h, undefined, undefined, { get: async () => undefined, set: async () => { throw new Error("sin espacio"); } });
-const antes = d3.a.texto;
-await assert.rejects(roto.guardar(snapshot(pv, "otra")), /sin espacio/);
-assert.equal(d3.a.texto, antes);
+{ // D2: if the store has no space, the file gets the text and the versions. When the store works again, the versions go back to it.
+  let lleno = true;
+  const m = new Map<string, unknown>(), otra = snapshot(pv, "otra"), g = guardador(d3.h, undefined, undefined, { get: async (k) => m.get(k), set: async (k, v) => { if (lleno) throw new Error("sin espacio"); m.set(k, v); } });
+  assert.equal(await g.guardar(otra), true);
+  const r = await leerProyecto(d3.a.texto);
+  assert.deepEqual(r.ok && r.value.project.versions.map((v) => v.id), otra.versions.map((v) => v.id));
+  lleno = false;
+  assert.equal(await g.guardar(otra), true);
+  assert.ok(!("versions" in JSON.parse(d3.a.texto)) && m.size === 1);
+}
+{ // D5: a file that cannot be read now is not a file that does not exist
+  const error = (n: string) => async () => { throw new DOMException("", n); }, d = disco(), g = guardador(d.h), leer = d.h.getFile;
+  await g.guardar(p);
+  d.a.m = 900; d.a.texto = "otro equipo";
+  d.h.getFile = error("NotReadableError");
+  await assert.rejects(g.guardar(p), { name: "NotReadableError" });
+  assert.equal(d.a.texto, "otro equipo");
+  d.h.getFile = leer;
+  assert.equal(await g.guardar(p), false, "the next save sees the change");
+  d.h.getFile = error("NotFoundError");
+  assert.equal(await g.guardar(p), true, "the user deleted the file: the app writes it again");
+  assert.notEqual(d.a.texto, "otro equipo");
+  // It could not be read when it opened: the app does not know what it had
+  const e = disco(), bien = e.h.getFile;
+  e.a.texto = "otro equipo";
+  e.h.getFile = error("NotReadableError");
+  const g2 = guardador(e.h);
+  await new Promise((r) => setTimeout(r, 5));
+  e.h.getFile = bien;
+  assert.equal(await g2.guardar(p), false);
+  // The copy of a file of an older format needs its text
+  const v = disco(), g3 = guardador(v.h, undefined, undefined, undefined, async () => {}), lee = v.h.getFile;
+  let n = 0;
+  v.h.getFile = async () => { if (++n > 2) throw new DOMException("", "NotReadableError"); return lee(); };
+  await assert.rejects(g3.guardar(p), { name: "NotReadableError" });
+  assert.equal(v.a.texto, "");
+}
+{ // D12: the app closes after the file is written and before its mark is saved. That is not a change from outside.
+  const d = disco();
+  let marca: Marca | undefined, cerrada = false;
+  const g = guardador(d.h, undefined, async (m) => { if (!cerrada) marca = m; });
+  await g.guardar(p);
+  const abrir = d.h.createWritable;
+  d.h.createWritable = async () => { const w = await abrir(); return { ...w, close: async () => { await w.close(); cerrada = true; } }; };
+  await g.guardar({ ...p, goal: 5 });
+  d.h.createWritable = abrir;
+  assert.equal(await guardador(d.h, marca).guardar(p), true);
+  d.a.m = 900; d.a.texto = "otro equipo";
+  assert.equal(await guardador(d.h, marca).guardar(p), false, "a real change is still a change");
+}
 // tope de 3 s: seguir escribiendo no aplaza el guardado para siempre
 assert.equal(esperaAutoguardado(1000, 1000), 600);
 assert.equal(esperaAutoguardado(1000, 3700), 300);

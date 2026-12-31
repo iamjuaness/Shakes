@@ -76,5 +76,8 @@ const limpio = (s: string) => assert.ok(!/[{}|]/.test(s), "sin marcas sin resolv
   const html = C.paginaHtml({ id: "1", titulo: "<Título>", guion: g, tema: "oscuro" }, c, true);
   assert.ok(html.includes("&lt;Título&gt;") && !html.includes("<Título>"), "escapa el título");
   assert.ok(C.burbujas(c).includes('class="b yo"'));
+  // P6: the speed comes from the file of the project. It is a number or it is 1.
+  const vel = (ritmo: any) => /,V=(.*?);let i=0/.exec(C.paginaHtml({ id: "1", titulo: "", guion: g, tema: "sms", ritmo }, c, true))![1];
+  assert.deepEqual([vel(0.5), vel(undefined), vel("1;alert(1)"), vel("</script><script>alert(1)")], ["0.5", "1", "1", "1"]);
   console.log("chat ok");
 }

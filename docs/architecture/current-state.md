@@ -30,6 +30,7 @@ Shakes es una sola app web. Se entrega de dos formas:
 | Archivo del proyecto | `<nombre>.shks`, donde lo pone el usuario | `src/guardado.ts` |
 | Historial, solo en el escritorio | `<nombre>.shks-historial`, junto al proyecto | `src/fileio.ts` |
 | Copia diaria | La carpeta que elige el usuario | `src/guardado.ts` |
+| Copias apartadas: un proyecto, un archivo o un historial que otro sustituye | IndexedDB, clave `rescate:<fecha>` | `src/locales.ts` |
 | Copia antes de una migración | IndexedDB, clave `bak:<id>`. En el escritorio, también un `.bak`. | `src/fileio.ts` |
 | PDF de las fuentes | IndexedDB, clave `pdf:<proyecto>:<id>` | `src/investigacion/adjuntos.ts` |
 | Diccionarios que se descargan | IndexedDB, clave `dic:<idioma>@<versión>` | `src/spell.ts`, `src/huellas.ts` |

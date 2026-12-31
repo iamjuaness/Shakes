@@ -10,6 +10,21 @@ import { SCHEMA_VERSION, aArchivo, aProyecto, migrar, sanearVersiones, type Erro
 export interface Almacen { get(k: string): Promise<any>; set(k: string, v: unknown): Promise<void> }
 export const claveVersiones = (id: string) => `rev:${id}`;
 export const leerVersiones = async (a: Almacen, id: string): Promise<Version[]> => sanearVersiones(desempaquetar(await a.get(claveVersiones(id))), () => crypto.randomUUID());
+// A history that Shakes cannot read does not stop the project (it is damaged, or a newer Shakes wrote it). It goes as it is to «Copias apartadas».
+export async function abrirVersiones(a: Almacen, id: string): Promise<{ versions: Version[]; apartado: boolean }> {
+  try { return { versions: await leerVersiones(a, id), apartado: false }; }
+  catch {
+    const raw = await a.get(claveVersiones(id)); // if the store itself fails, this fails again: nothing is lost
+    const clave = (ms: number) => `rescate:${new Date(ms).toISOString()}`;
+    let ms = Date.now();
+    while ((await a.get(clave(ms))) !== undefined) ms++; // never on top of another copy
+    await a.set(clave(ms), raw);
+    await a.set(claveVersiones(id), null);
+    return { versions: [], apartado: true };
+  }
+}
+// The app shows this notice one time and takes it out of `ext`.
+export const conAviso = (ext: Project["ext"]) => ({ ...ext, migracion: { ...ext?.migracion, historial: true } });
 export const guardarVersiones = (a: Almacen, id: string, versiones: Version[]) => a.set(claveVersiones(id), empaquetar(versiones));
 
 export const resumen = async (texto: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto)))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -36,7 +51,9 @@ export async function leerProyecto(texto: string, revs?: Almacen): Promise<Resul
   const era1x = raw?.format === undefined;
   // Un archivo con `versions` dentro (copia diaria o descarga) es autocontenido y gana al almacén.
   const dentro = !era1x && Array.isArray(raw.versions) ? raw.versions : undefined;
-  const vs = era1x ? versions : dentro ? sanearVersiones(dentro, () => crypto.randomUUID()) : revs ? await leerVersiones(revs, file.projectId) : [];
+  const propias = !era1x && !dentro && revs ? await abrirVersiones(revs, file.projectId) : null;
+  const vs = era1x ? versions : dentro ? sanearVersiones(dentro, () => crypto.randomUUID()) : propias?.versions ?? [];
+  if (propias?.apartado) file.ext = conAviso(file.ext);
   const alterado = typeof raw?.suma === "string" && raw.suma !== (await resumen(JSON.stringify(raw.book)));
   return ok({ project: aProyecto(file, vs), previa: era1x ? "1.x" : raw.schemaVersion < SCHEMA_VERSION ? "2.x" : null, alterado });
 }

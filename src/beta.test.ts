@@ -14,6 +14,14 @@ assert.ok(html.includes("Mi &lt;novela&gt;"), "título escapado");
 assert.ok(html.includes('<sup title="una nota">*</sup>'), "nota al pie legible");
 assert.ok(!/<\/script>[\s\S]*<\/script>/.test(html.replace(/<script>[\s\S]*?<\/script>/, "")), "un solo script");
 
+{ // P6: the text of a project from another person does not run in the page
+  const foto = '<img src="data:image/png;base64,AAAA" alt="faro">', malo = { ...p.book, children: [{ ...c1, title: '"><script>x</script>', content: '<p>Hola<script>alert(1)</script> <a href="javascript:alert(1)">a</a> <em onclick="x()">b</em></p><img src="x" onerror="alert(1)"><iframe src="https://x"></iframe>' + foto + "<table><tr><td><p>celda</p></td></tr></table>" }] };
+  const h = htmlLectores(malo, "es"), d = new JSDOM(h).window.document, texto = d.querySelector("section")!;
+  assert.deepEqual([d.querySelectorAll("script").length, texto.querySelectorAll("script,iframe").length], [1, 0]);
+  assert.ok(![...d.querySelectorAll("*")].some((x) => [...x.attributes].some((y) => /^on/.test(y.name) || /^javascript:/i.test(y.value))));
+  assert.ok(texto.querySelector('img[alt="faro"]') && texto.querySelector("td")!.textContent === "celda" && texto.querySelector("em")!.textContent === "b");
+}
+
 // La copia funciona en un navegador: nombre, «dejé de leer», comentario general y descarga.
 const dom = new JSDOM(html, { runScripts: "dangerously", url: "http://localhost/" });
 const w = dom.window;

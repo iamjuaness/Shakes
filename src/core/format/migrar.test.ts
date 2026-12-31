@@ -148,5 +148,14 @@ console.log("migrar ok");
   const c = uno.value.file.book.children[0];
   assert.deepEqual([c.content, c.inicial, c.goal, c.summary], ['<p>a</p><hr data-escena="s3"><p>b</p>', "s1", 50, "Llega"]);
   assert.deepEqual(c.escenas, { s1: { titulo: "Llegada", resumen: "Llega", fecha: { año: 2020, mes: 1, dia: 1 } }, s3: { titulo: "Fuga", meta: 50 } });
+  { // D13: comments that another program damaged. What is not a list goes to `ext.legado`.
+    const con = (comentarios: unknown) => sanearProyecto({ ...clon(p), ext: { comentarios } }, ctx.newId)!.ext!;
+    const bueno = { id: "k", cap: "c", cita: "El", texto: "t", autor: "Ana", fecha: "2026" };
+    assert.deepEqual(con([null, 5, bueno]).comentarios, [bueno]);
+    assert.deepEqual({ ...con([{ id: "k", cap: "c", texto: 5 }]).comentarios[0] }, { id: "k", cap: "c", cita: "", texto: "5", autor: "", fecha: "" });
+    assert.deepEqual([con({ a: 1 }).comentarios, con({ a: 1 }).legado], [undefined, { comentarios: { a: 1 } }]);
+    const f = migrar({ ...clon(r.value.file), ext: { comentarios: [null] } }, ctx);
+    assert.deepEqual(f.ok && f.value.file.ext.comentarios, []);
+  }
   console.log("migrar 2 a 3 ok");
 }

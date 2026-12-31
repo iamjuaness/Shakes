@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { compareVersions, parseRelease } from "./update.ts";
+import { compareVersions, openUpdate, parseRelease } from "./update.ts";
 import { EN, KEYS, ponerTeclas, setLang, t } from "./i18n.ts";
 
 assert.ok(compareVersions("0.10.0", "0.9.9") > 0 && compareVersions("v1.0.0", "1.0.0") === 0 && compareVersions("0.5.0", "0.5.1") < 0);
@@ -13,6 +13,19 @@ assert.equal(parseRelease(rel, "0.6.0"), null, "misma versión: sin aviso");
 assert.equal(parseRelease({ ...rel, draft: true }, "0.5.0"), null, "borrador");
 assert.equal(parseRelease({ ...rel, html_url: "http://evil" }, "0.5.0")?.page, "https://github.com/iamjuaness/Shakes/releases", "url no https de GitHub: se ignora");
 assert.equal(parseRelease({ ...rel, assets: [{ name: "a.exe", browser_download_url: "http://x" }] }, "0.5.0", false)?.asset, undefined, "solo https");
+
+{ // D14: first the download, then the save, and the installer only if the text is safe. The last letters can come during the download.
+  const { mockIPC } = await import("@tauri-apps/api/mocks"), pasos: string[] = [];
+  (globalThis as any).window ??= globalThis;
+  mockIPC((cmd) => { pasos.push(cmd.replace(/^plugin:/, "")); return cmd.endsWith("|check") ? { rid: 1, currentVersion: "0.5.0", version: "0.6.0", rawJson: {} } : cmd.endsWith("|download") ? 2 : null; });
+  const u = parseRelease(rel, "0.5.0")!, hace = (nombre: string, r: boolean) => async () => { pasos.push(nombre); return r; };
+  await openUpdate(u, hace("confirmar", true), hace("guardar", true));
+  assert.deepEqual(pasos.splice(0), ["updater|check", "confirmar", "updater|download", "guardar", "updater|install"]);
+  await openUpdate(u, hace("confirmar", true), hace("guardar", false));
+  assert.deepEqual(pasos.splice(0), ["updater|check", "confirmar", "updater|download", "guardar"]);
+  await openUpdate(u, hace("confirmar", false), hace("guardar", true));
+  assert.deepEqual(pasos.splice(0), ["updater|check", "confirmar"]);
+}
 
 // i18n: mismas claves y mismos marcadores {x} en ambos idiomas
 const ph = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join();

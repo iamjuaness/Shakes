@@ -9,14 +9,18 @@ import { sanearVersiones } from "./core/format/migrar.ts";
 
 // Cómo quedó el archivo la última vez: fecha (si el sistema la da) y resumen SHA-256 de su contenido.
 // Misma fecha: no cambió. Otra fecha, o ninguna: decide el contenido (la nube y los antivirus cambian la fecha sin tocar el texto).
-export interface Marca { m?: number; h?: string }
+// `sigue`: the content that a write in progress puts there. If the app closes before it saves the new mark, that content is not a change from outside.
+export interface Marca { m?: number; h?: string; sigue?: string }
+const DESCONOCIDA: Marca = { m: -1, h: "" }; // no file is equal to it: the user decides
+const noExiste = (e: any) => e?.name === "NotFoundError";
 const fecha = async (h: any): Promise<number | undefined> => (await h.getFile()).lastModified;
 async function marcaDe(h: any): Promise<Marca> { const f = await h.getFile(); return { m: f.lastModified, h: await resumen(await f.text()) }; }
 async function cambio(h: any, visto: Marca): Promise<boolean> {
   const f = await h.getFile();
   if (visto.m !== undefined && f.lastModified === visto.m) return false;
-  if (visto.h === undefined) return visto.m !== undefined && f.lastModified !== undefined; // marca antigua, sin contenido: basta la fecha
-  return (await resumen(await f.text())) !== visto.h;
+  if (visto.h === undefined && !visto.sigue) return visto.m !== undefined && f.lastModified !== undefined; // marca antigua, sin contenido: basta la fecha
+  const ahora = await resumen(await f.text());
+  return ahora !== visto.h && ahora !== visto.sigue;
 }
 
 async function escribir(h: any, texto: string) {
@@ -30,32 +34,37 @@ export type Guardador = ReturnType<typeof guardador>;
 // por eso hay que crear el guardador al abrir el archivo, no al primer guardado. `alMarcar` recibe cada marca nueva.
 // `revs`: almacén de versiones (sin él, no se guardan).
 // `respaldar` gets the text of a file of an older format before the first write. If it fails, the file does not change.
-export function guardador(h: any, previo?: Marca | Promise<Marca | undefined>, alMarcar: (m: Marca) => void = () => {}, revs?: Almacen, respaldar?: (texto: string) => Promise<void>) {
+export function guardador(h: any, previo?: Marca | Promise<Marca | undefined>, alMarcar: (m: Marca) => unknown = () => {}, revs?: Almacen, respaldar?: (texto: string) => Promise<void>) {
   let respaldado = !respaldar;
   let visto: Marca | undefined;
   let revision = 0;
   let versiones: Project["versions"] | undefined; // las últimas que se escribieron en el almacén
   let cola: Promise<unknown> = Promise.resolve(previo)
     .then(async (v) => { visto = v; if (!v) alMarcar(visto = await marcaDe(h)); })
-    .catch((e) => anotar("archivo.marca", e));
+    .catch((e) => { anotar("archivo.marca", e); if (!noExiste(e)) visto = DESCONOCIDA; });
   return {
     h,
     // false: el archivo cambió fuera de Shakes y no se ha escrito (salvo `forzar`).
     guardar(p: Project, forzar = false): Promise<boolean> {
       const r = cola.then(async () => {
-        if (!forzar && visto && (await cambio(h, visto).catch((e) => { anotar("archivo.leer", e); return false; }))) return false; // no se puede leer (borrado): se escribe
+        // Borrado: se escribe otra vez. Any other failure (the cloud, the antivirus) is an error: the file can have changes that nobody read.
+        if (!forzar && visto && (await cambio(h, visto).catch((e) => { if (!noExiste(e)) throw e; return false; }))) return false;
         revision = Math.max(revision, p.file?.revision ?? 0) + 1;
-        // Primero las versiones: si falla el almacén se lanza y el archivo no pierde las suyas.
-        if (revs && p.file && p.versions !== versiones) { await guardarVersiones(revs, p.file.projectId, p.versions); versiones = p.versions; }
+        // Primero las versiones. If the store fails (no space), they go in the file with the text, and the next save tries the store again.
+        let dentro = !revs;
+        if (revs && p.file && p.versions !== versiones) {
+          try { await guardarVersiones(revs, p.file.projectId, p.versions); versiones = p.versions; } catch (e) { anotar("guardar.versiones", e); dentro = true; }
+        }
         if (!respaldado) {
-          const original = await h.getFile().then((f: File) => f.text()).catch((e: unknown) => { anotar("archivo.leer", e); return ""; }); // a file that is not there has nothing to keep
+          const original = await h.getFile().then((f: File) => f.text()).catch((e: unknown) => { if (!noExiste(e)) throw e; return ""; }); // a file that is not there has nothing to keep
           if (original.trim() && versionPrevia(original)) await respaldar!(original);
           respaldado = true;
         }
-        const texto = await serializar(p, revision, !revs);
+        const texto = await serializar(p, revision, dentro), sigue = await resumen(texto);
+        await alMarcar((visto = { ...visto, sigue }));
         await escribir(h, texto);
-        visto = { m: await fecha(h).catch(() => undefined), h: await resumen(texto) };
-        alMarcar(visto);
+        visto = { m: await fecha(h).catch(() => undefined), h: sigue };
+        void alMarcar(visto);
         return true;
       });
       cola = r.catch(() => {});

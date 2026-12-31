@@ -10,7 +10,8 @@ import { leerWord } from "../../src/leerWord.ts";
 import { toFountain, toLatex } from "../../src/formatos.ts";
 import { carta, dossierMd } from "./kit-publicacion/dossier.ts";
 import { generar } from "../../src/comun/nombres.ts";
-import { cardToMd, nombreArchivo } from "./obsidian-sync/obsidian.ts";
+import { cardToMd, nombreArchivo, nombresLibres } from "./obsidian-sync/obsidian.ts";
+import { conSeccion } from "./entrevista-personaje/notas.ts";
 import { resumir } from "./resumen-escenas/resumen.ts";
 import { csv, limite, resumen as resumenEnvios, vencidos } from "./envios/envios.ts";
 import type { Envio } from "./envios/envios.ts";
@@ -132,6 +133,24 @@ assert.ok(md2.includes("hermana de: [[Rosa]]") && md2.includes("- Esc 1") && md2
 { // the tags and the fields of the user (FIC-01)
   const rosa = { id: "2", type: "character", name: "Rosa", notes: "" }, md = cardToMd({ id: "1", type: "object", name: "Bola", notes: "", etiquetas: ["magia negra", 'a"b'] }, [rosa], [], [["Coste", "Una vela"], ["Maestra", "Rosa"], ["Uso", "Uno.\nDos."]], "Hechizo: fuego");
   assert.equal(md, '---\ntipo: "Hechizo: fuego"\nfuente: Shakes\ntags:\n  - "magia-negra"\n  - "a\\"b"\n---\n\n# Bola\n\n**Coste:** Una vela\n\n**Maestra:** [[Rosa]]\n\n### Uso\nUno.\nDos.\n');
+}
+
+{ // D7: two cards with one name are two files, and a note that Shakes did not write stays
+  const c = (id: string, name: string, notes = "") => ({ id, type: "character", name, notes, links: [{ to: "2", label: "hermana de" }] }), fichas = [c("1", "Ana"), c("2", "ANA"), c("3", "Eva"), c("4", "a/b"), c("5", "a:b")];
+  const carpeta: Record<string, string> = { "eva.md": "# Mis apuntes", "ana.md": "---\ntipo: Personaje\nfuente: Shakes\n---\n", "a-b.md": "---\naliases: x\n---\nfuente: Shakes" };
+  const nombres = await nombresLibres(fichas, async (f) => carpeta[f.toLowerCase()] ?? null);
+  assert.deepEqual([...nombres.values()], ["Ana", "ANA 2", "Eva 2", "a-b 2", "a-b 3"]);
+  assert.ok(cardToMd(fichas[0], fichas, [], [["Maestra", "Eva"]], undefined, nombres).includes("hermana de: [[ANA 2|ANA]]"));
+  assert.ok(cardToMd(fichas[0], fichas, [], [["Maestra", "Eva"]], undefined, nombres).includes("**Maestra:** [[Eva 2|Eva]]"));
+}
+{ // D6: the interview goes in its place, and what the user wrote around it stays
+  const M = "## Entrevista", fijas = ["### Voz", "**¿Habla mucho?**", "**¿Qué repite?**"], md = (a: string) => `### Voz\n\n**¿Habla mucho?**\n\n${a}`;
+  assert.equal(conSeccion("", M, md("sí"), fijas), `${M}\n\n${md("sí")}`);
+  const uno = conSeccion("Antes.", M, md("sí"), fijas), escrito = `${uno}\n\nUna nota mía.\n\n**Ojo**\n\nOtra.\n\n## Final\n\nMuere.`;
+  assert.equal(uno, `Antes.\n\n${M}\n\n${md("sí")}`);
+  assert.equal(conSeccion(uno, M, md("sí"), fijas), uno);
+  assert.equal(conSeccion(escrito, M, md("no"), fijas), escrito.replace("sí", "no"));
+  assert.equal(conSeccion("Las ## Entrevistas", M, md("sí"), fijas), `Las ## Entrevistas\n\n${M}\n\n${md("sí")}`);
 }
 
 // resumen

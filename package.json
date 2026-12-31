@@ -3,7 +3,7 @@
   "private": true,
   "license": "GPL-3.0-only",
   "author": "iamjuaness",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "type": "module",
   "scripts": {
     "dev": "vite",

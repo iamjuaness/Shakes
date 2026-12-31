@@ -86,6 +86,8 @@ const nota = `<span data-pie="${encodeURIComponent("Una nota.")}"></span>`, uno 
   const h = leerWord(p(`<w:del ${quien}>${r("Viejo").replace(/w:t\b/g, "w:delText")}</w:del><w:ins ${quien}>${r("Nuevo")}</w:ins>`, '<w:pStyle w:val="Heading1"/>'));
   assert.deepEqual(h.bloques, [{ h: true, n: 1, t: "Nuevo", original: "Viejo" }], "a title has no marks: the file says its two texts");
   assert.equal(leerWord(p(r("negrita", `<w:rPrChange ${quien}><w:rPr><w:b/></w:rPr></w:rPrChange>`))).bloques[0].html?.includes("<strong>"), false, "the old format is not the format");
+  // D8: the old format had nothing. Word writes it as an empty element, and more changes can follow.
+  for (const viejo of ["<w:rPr/>", "<w:rPr></w:rPr>"]) assert.equal(leerWord(p(r("negrita", `<w:b/><w:rPrChange ${quien}>${viejo}</w:rPrChange>`) + r("cursiva", `<w:i/><w:rPrChange ${quien}><w:rPr/></w:rPrChange>`))).bloques[0].html?.replace(/<\/?span[^>]*>/g, ""), "<strong>negrita</strong><em>cursiva</em>");
   const enlace = p('<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> HYPERLINK "https://faro.example/" </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>' + r("faro", '<w:u w:val="single"/>') + '<w:r><w:fldChar w:fldCharType="end"/></w:r>' + r("."));
   assert.equal(leerWord(enlace).bloques[0].html, '<a href="https://faro.example/">faro</a>.');
   assert.equal(leerWord(p(`<w:hyperlink r:id="r1">${r("malo")}</w:hyperlink>`), { relaciones: '<Relationship Id="r1" Target="javascript:alert(1)"/>' }).bloques[0].html, "malo");

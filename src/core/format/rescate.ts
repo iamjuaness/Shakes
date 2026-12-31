@@ -2,10 +2,17 @@
 // Un archivo cortado conserva sus partes, y del capítulo del corte se recupera lo que llegó a escribirse.
 // Nunca escribe el archivo. Test: node src/core/format/rescate.test.ts
 import { CARD_TYPES, conTexto, find, scenes, totalWords, type Card, type Kind, type Node, type Project } from "../../tree.ts";
-import { sanearProyecto } from "./migrar.ts";
+import { esObjeto, sanearProyecto } from "./migrar.ts";
 
 const OBRAS = ["blank", "book", "script", "saga", "universe"], GRUPOS = [...OBRAS, "part", "act"];
 
+// A damaged node can have no list of children, or a bad one.
+const conHijos = (n: Node): Node => ({ ...n, children: (Array.isArray(n.children) ? n.children : []).filter(esObjeto).map((x) => conHijos(x as unknown as Node)) });
+// Where a text ends: its closing quote, or the end of the file.
+function finTexto(s: string, i: number): number {
+  while (i < s.length && s.charCodeAt(i) !== 34) i += s.charCodeAt(i) === 92 ? 2 : 1;
+  return Math.min(i, s.length);
+}
 // Dónde termina el objeto que empieza en `i`. -1: está cortado.
 function fin(s: string, i: number): number {
   let prof = 0;
@@ -36,7 +43,7 @@ export function rescatar(texto: string): Rescate | null {
     const f = fin(texto, m.index), o = f > 0 ? leer(texto.slice(m.index, f)) : null;
     if (o?.borrado !== undefined || (o?.book && o.at !== undefined)) { inicio.lastIndex = f; continue; } // papelera y versiones: no son el libro
     if (o && esNodo(o) && (GRUPOS.includes(o.kind) || typeof o.content === "string")) {
-      poner(o);
+      poner(conHijos(o));
       inicio.lastIndex = f;
     } else if (o && CARD_TYPES.includes(o.type) && typeof o.name === "string") {
       cards.push(o);
@@ -49,10 +56,13 @@ export function rescatar(texto: string): Rescate | null {
       }
     }
   }
-  // El capítulo del corte: su texto acaba donde acaba el archivo.
-  const c = texto.lastIndexOf('"content":"'), ini = texto.lastIndexOf('{"', c), cola = c < 0 ? null : texto.slice(c + 11);
-  if (cola && ini >= 0 && !/(?<!\\)(?:\\\\)*"/.test(cola)) {
-    const n = leer(texto.slice(ini, c).replace(/,\s*$/, "") + "}"), html = leer('"' + cola.replace(/\\(u[\da-f]{0,3})?$/i, "") + '"');
+  // El capítulo del corte: su texto acaba donde acaba el archivo, or it is complete and the cut is in the data that follow it.
+  const c = texto.lastIndexOf('"content":"'), cola = c < 0 ? "" : texto.slice(c + 11, finTexto(texto, c + 11));
+  if (cola) {
+    // The data of the scenes come before the text: the start of the chapter is the first «{» that gives a title.
+    let ini = texto.lastIndexOf('{"', c), n: any = null;
+    for (let k = 0; k < 2000 && ini >= 0 && typeof n?.title !== "string"; k++, ini = ini ? texto.lastIndexOf('{"', ini - 1) : -1) n = leer(texto.slice(ini, c).replace(/,\s*$/, "") + "}");
+    const html = leer('"' + cola.replace(/\\(u[\da-f]{0,3})?$/i, "") + '"');
     if (typeof n?.title === "string" && conTexto(n.kind as Kind) && html) poner({ ...n, content: html.replace(/<[^>]*$/, ""), children: [] });
   }
   if (!raiz) return null;

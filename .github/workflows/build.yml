@@ -179,7 +179,7 @@ jobs:
           [ -n "$(ls epub)" ]
           for f in epub/*.epub; do echo "$f"; java -jar "epubcheck-$VERSION/epubcheck.jar" --failonwarnings "$f"; done
 
-  # Mac: un solo .dmg universal (Intel y Apple Silicon). Sin firma de Apple: la primera vez se abre con clic derecho → Abrir.
+  # Mac: un solo .dmg universal (Intel y Apple Silicon). Sin firma de Apple: la primera vez se abre desde Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente.
   macos:
     runs-on: macos-latest
     steps:

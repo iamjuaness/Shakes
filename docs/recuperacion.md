@@ -26,6 +26,17 @@ Para volver a Shakes 2.1:
 | «Not a project» | El archivo no es un proyecto de Shakes. | Comprueba que abres el archivo correcto. |
 | Versión demasiado nueva | El archivo viene de una versión de Shakes más nueva. | Actualiza Shakes. No edites el archivo a mano. |
 
+## El archivo cambió fuera de Shakes
+
+Shakes no escribe en ese archivo hasta que eliges una de estas acciones:
+
+- «Cargar el del disco» abre el proyecto del archivo.
+- «Guardar el mío» escribe tu proyecto en el archivo.
+
+El proyecto que no eliges queda en **Versiones**. Una copia completa, con sus ideas y su papelera, queda en Ajustes › Recuperación, en «Copias apartadas».
+
+Si el archivo está cortado, elige «Guardar el mío». Shakes aparta antes el contenido del archivo.
+
 ## Recuperar texto
 
 **Algo que acabas de borrar o mover**
@@ -64,6 +75,8 @@ En el escritorio también puedes copiar el `.shks` y el `.shks-historial` juntos
 ## Proyecto dañado en el navegador
 
 Shakes no sustituye un proyecto que no puede leer. Muestra una pantalla con cuatro acciones: reintentar, descargar los datos, abrir una copia e ir al inicio.
+
+Si Shakes no puede leer las versiones, abre el proyecto sin ellas y muestra un aviso. El historial dañado va a «Copias apartadas».
 
 Los originales que Shakes apartó están en Ajustes › Recuperación, en «Copias apartadas». Esas copias no se borran solas.
 
