@@ -10,6 +10,34 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 
 
 
+## [3.0.1] - 2026-12-31
+Esta versión corrige fallas que podían perder texto o bloquear la app. Actualiza si usas la 3.0.0. El formato de archivo no cambia.
+
+### Corregido
+- **Guardar**
+  - Con el reloj del equipo mal ajustado, un texto antiguo podía sustituir al nuevo al recargar.
+  - Con el almacén del equipo lleno, «Guardar como…» creaba un archivo vacío. Ahora el archivo sale completo, con sus versiones.
+  - Si Shakes no podía leer el archivo antes de guardar, escribía encima del trabajo de otro equipo. Ahora avisa y lo intenta de nuevo.
+  - Cerrar la app justo después de guardar podía crear un conflicto falso.
+- **Abrir y recuperar**
+  - Abrir una copia antigua de un proyecto borraba sus versiones posteriores. Ahora Shakes las une.
+  - Al resolver un conflicto se perdían las ideas, la papelera y otros datos. Ahora el proyecto que descartas va completo a «Copias apartadas».
+  - Un historial dañado ya no impide abrir el proyecto. Shakes lo aparta y te avisa.
+  - Con un archivo cortado, «Guardar el mío» ya funciona. Shakes aparta antes lo que había en el disco.
+  - El rescate recupera también un capítulo con el texto completo y los datos cortados.
+  - Shakes repara los comentarios dañados al abrir el proyecto.
+  - Una ficha que restauras de la papelera recupera también sus relaciones con nombre propio.
+- **Actualizar**: Shakes guarda tus proyectos antes de instalar una versión nueva. Si no puede guardarlos, no instala.
+- **Importar Word**: un archivo con cambios de formato registrados bloqueaba la app.
+- **Entrevista de personaje**: «Pasar a las notas» borraba lo que habías escrito debajo.
+- **Obsidian**: la exportación escribía encima de una nota con el mismo nombre. Ahora numera la ficha y conserva tu nota. También muestra los errores.
+
+### Seguridad
+- El HTML para lectores beta y el de Chat Stories ya no ejecutan código que venga dentro de un proyecto.
+
+### Documentación
+- La guía de instalación en Mac explica «Abrir igualmente», que hace falta desde macOS 15.
+
 ## [3.0.0] - 2026-12-24
 **Precaución.** Esta versión escribe un formato de archivo nuevo. Shakes 2.0 y 2.1 no abren esos archivos. Shakes guarda una copia del original antes de convertirlo.
 
